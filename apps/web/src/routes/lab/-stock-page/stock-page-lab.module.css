@@ -1,0 +1,18 @@
+.page {
+  --page-max-inline-size: 48rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-16);
+  padding-block: var(--space-10);
+  padding-inline: max(
+    clamp(var(--space-4), 4vw, var(--space-8)),
+    (100% - var(--page-max-inline-size)) / 2
+  );
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-16);
+}

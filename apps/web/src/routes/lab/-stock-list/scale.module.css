@@ -1,7 +1,3 @@
-.scale {
-  --font-size-title-medium: 1rem;
-}
-
 .gain {
   color: var(--color-feedback-gain);
 }
