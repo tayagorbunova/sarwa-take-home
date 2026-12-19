@@ -1,10 +1,10 @@
-import { useSyncExternalStore } from "react";
 import { m } from "@/paraglide/messages.js";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
-import { chooseTheme, readThemeChoice, subscribeToThemeChoice } from "./theme-choice.ts";
+import { chooseTheme } from "./theme-choice.ts";
+import { useThemeChoice } from "./use-theme-choice.ts";
 
 export function ThemeToggle() {
-  const choice = useSyncExternalStore(subscribeToThemeChoice, readThemeChoice);
+  const choice = useThemeChoice();
 
   return (
     <SegmentedControl

@@ -1,0 +1,15 @@
+.scale {
+  --font-size-title-medium: 1rem;
+}
+
+.gain {
+  color: var(--color-feedback-gain);
+}
+
+.loss {
+  color: var(--color-feedback-loss);
+}
+
+.flat {
+  color: var(--color-text-muted);
+}
