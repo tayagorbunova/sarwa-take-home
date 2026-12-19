@@ -121,18 +121,27 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
       oxlint:
         specifier: ^1.98.0
         version: 1.98.0(oxlint-tsgolint@7.1.2000)
       oxlint-tsgolint:
         specifier: ^7.0.2009
         version: 7.1.2000
+      playwright:
+        specifier: ^1.66.1
+        version: 1.66.1
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
+      stylelint:
+        specifier: ^18.2.0
+        version: 18.2.0
       taya-dev-standards:
-        specifier: github:tayagorbunova/taya-dev-standards#v0.4.1
-        version: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0)
+        specifier: github:tayagorbunova/taya-dev-standards#v0.4.2
+        version: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913(axe-core@4.14.1)(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -161,6 +170,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@base-ui/react':
+        specifier: ^1.9.0
+        version: 1.9.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fontsource-variable/google-sans-flex':
+        specifier: ^5.3.5
+        version: 5.3.5
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -182,7 +197,7 @@ importers:
         version: 1.66.1
       '@rolldown/plugin-babel':
         specifier: ^0.3.2
-        version: 0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
+        version: 0.3.2(@babel/core@8.1.8)(@babel/runtime@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
       '@sarwa-take-home/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -200,7 +215,7 @@ importers:
         version: 19.3.0(@types/react@19.3.4)
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(@babel/runtime@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
@@ -319,6 +334,9 @@ packages:
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
+  '@babel/runtime@8.1.8':
+    resolution: {integrity: sha512-Ic76uDp4SBqEaSlti7RZxkC7ncrBzYlSVU3ZuSvvDqk2VKMjYBvFPuAYVLC8gXcky9Y4EBK6bLye4chPwLIyWQ==}
+
   '@babel/template@7.29.17':
     resolution: {integrity: sha512-D4nOLKOzIBwn7/Z78h3UPEwzFObmPVTukBJ9+63BijgMVeLj6mQ77FJb6YCZ4QBo6VjAk/yj4QnpKusTcBy6vA==}
     engines: {node: '>=6.9.0'}
@@ -342,6 +360,33 @@ packages:
   '@babel/types@8.1.8':
     resolution: {integrity: sha512-w3mTVpalNxUkJYefGAdlRZv+58cxy/DbyR1/78a98hZosWRkGxWGy4Kj4kuMxB0N25vOrKo26G1TU4N+43Loqw==}
     engines: {node: ^22.18.0 || >=24.11.0}
+
+  '@base-ui/react@1.9.0':
+    resolution: {integrity: sha512-S8CSYosASBKtpL8SWUfS78rFElfLijiCgA7oHOK22jCJ95FULsYyKwBNFOgudt0RA+/7yNc7F81bOvQnRgbBiQ==}
+    engines: {node: '>=14.0.0'}
+    peerDependencies:
+      '@date-fns/tz': ^1.2.0
+      '@types/react': ^17 || ^18 || ^19
+      date-fns: ^4.0.0
+      react: ^17 || ^18 || ^19
+      react-dom: ^17 || ^18 || ^19
+    peerDependenciesMeta:
+      '@date-fns/tz':
+        optional: true
+      '@types/react':
+        optional: true
+      date-fns:
+        optional: true
+
+  '@base-ui/utils@0.5.0':
+    resolution: {integrity: sha512-dYGGcEttjkYiMoa5nHm8vLaJ2UcuTWxo3BFAwOYXeRg/q7UVVvA6cacEIXEs3FgBfK1CGtW1ptElqs7wsx+t9A==}
+    peerDependencies:
+      '@types/react': ^17 || ^18 || ^19
+      react: ^17 || ^18 || ^19
+      react-dom: ^17 || ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@bytecodealliance/jco-node-fs-darwin-arm64@0.3.2':
     resolution: {integrity: sha512-WXQq1tRVUWhbK+ImH0G8Kni2AR0sdokLf/KyXRw5P6n4A9ZbgMHOuPfN/PEsYgw4eosuTAonutK0xILk/hA81A==}
@@ -493,6 +538,24 @@ packages:
 
   '@fastify/static@11.0.0':
     resolution: {integrity: sha512-QCa8K1wesN35bBXnI0zmXJWjUoisrTtiaXJpbGBUjWH6vATzQ9B0Z4GVjmoF08N7CtLHAOvUWzpUqxrFIJBuMQ==}
+
+  '@floating-ui/core@1.8.1':
+    resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
+
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
+
+  '@floating-ui/react-dom@2.1.10':
+    resolution: {integrity: sha512-rbjyfi7cBNlrZQ1lV1v1WDz3U8C9licdR8uN0f2c3k3Oe7ows+ZEX8wXeMAeJDPaum007laTEP2P3KesMNOd3Q==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/google-sans-flex@5.3.5':
+    resolution: {integrity: sha512-M+OUgwQEUT/v24G9hBqaBH0VmGjCiKZA7ecv3lMoaVXf4QXk7fjoIPmkIdWyascy/mGNCGeyAm7zqoPdzcxPIg==}
 
   '@inlang/paraglide-js@3.5.1':
     resolution: {integrity: sha512-zm5ybmb7LFY1K/6LwP4ePJ0BX0zrNH7+xqT4pv+Qsw1KE/IrMKoqLXl8K9YN3qQunD+wRXM+08nAWDjHfQ7ozw==}
@@ -1250,6 +1313,10 @@ packages:
   avvio@9.3.1:
     resolution: {integrity: sha512-QyTKW61/qlba+cUQBm/sT9X8lri4UdomqSDwCnrnj1IvLVDRRiXRkz4CgBRWB+/cmfC7SK5WQc8T1vSdGvaUcQ==}
 
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
+
   babel-dead-code-elimination@1.0.12:
     resolution: {integrity: sha512-GERT7L2TiYcYDtYk1IpD+ASAYXjKbLTDPhBtYj7X1NuRMDTMtAx9kyBenub1Ev41lo91OHCKdmP+egTDmfQ7Ig==}
 
@@ -1742,6 +1809,9 @@ packages:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
 
+  reselect@5.3.0:
+    resolution: {integrity: sha512-XGoLeRAVzUTcJ1qkxPQhDJyIZ5d6zzZD9nT7AEZOaaU9UbWclhycElmhO+VD5bFeLuzhPBaOV2oXC8uG35ZSpg==}
+
   ret@0.5.1:
     resolution: {integrity: sha512-Z/nyvABwcRnRD2mMP7Kz6G1dFZZqX1mNErOnxF42OCQKE07b9k9hK9SQxHL3LFEZUdzQaLM4dId1E/E6Vm4WhA==}
     engines: {node: '>=10'}
@@ -1830,9 +1900,9 @@ packages:
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
-  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa:
-    resolution: {gitHosted: true, integrity: sha512-QoF+bWmzMoDZ2QZBXTYCMckGSzaxtC8+k/axN/VRbjZA61Dl187eaXP9m1GrrZCJ8lR7hIF2WVEVjOmZBXc28w==, tarball: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa}
-    version: 0.4.1
+  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913:
+    resolution: {gitHosted: true, integrity: sha512-ZjY4MstsX92N655WmFB1gMfmcEp5EhM6xz6Zx4StoN2aKMPxt/hpy9T5hE9zAe611YHyJEApAVDyyYtxCA17sg==, tarball: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913}
+    version: 0.4.2
     hasBin: true
     peerDependencies:
       axe-core: ^4.6.0
@@ -2197,6 +2267,8 @@ snapshots:
     dependencies:
       '@babel/types': 8.1.8
 
+  '@babel/runtime@8.1.8': {}
+
   '@babel/template@7.29.17':
     dependencies:
       '@babel/code-frame': 7.29.20
@@ -2240,6 +2312,29 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 8.1.8
       '@babel/helper-validator-identifier': 8.1.8
+
+  '@base-ui/react@1.9.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@babel/runtime': 8.1.8
+      '@base-ui/utils': 0.5.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@floating-ui/react-dom': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@floating-ui/utils': 0.2.13
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      use-sync-external-store: 1.7.0(react@19.3.1)
+    optionalDependencies:
+      '@types/react': 19.3.4
+
+  '@base-ui/utils@0.5.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@babel/runtime': 8.1.8
+      '@floating-ui/utils': 0.2.13
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      reselect: 5.3.0
+      use-sync-external-store: 1.7.0(react@19.3.1)
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   '@bytecodealliance/jco-node-fs-darwin-arm64@0.3.2':
     optional: true
@@ -2384,6 +2479,25 @@ snapshots:
       fastify-plugin: 6.0.1
       fastq: 1.20.5
       glob: 14.0.9
+
+  '@floating-ui/core@1.8.1':
+    dependencies:
+      '@floating-ui/utils': 0.2.13
+
+  '@floating-ui/dom@1.8.1':
+    dependencies:
+      '@floating-ui/core': 1.8.1
+      '@floating-ui/utils': 0.2.13
+
+  '@floating-ui/react-dom@2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@floating-ui/dom': 1.8.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/google-sans-flex@5.3.5': {}
 
   '@inlang/paraglide-js@3.5.1(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
     dependencies:
@@ -2653,13 +2767,14 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.5.1':
     optional: true
 
-  '@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
+  '@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(@babel/runtime@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
     dependencies:
       '@babel/core': 8.1.8
       artichokie: 0.4.6
       picomatch: 4.0.7
       rolldown: 1.5.1
     optionalDependencies:
+      '@babel/runtime': 8.1.8
       vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)
 
   '@rolldown/pluginutils@1.1.2': {}
@@ -2841,12 +2956,12 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-react@6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
+  '@vitejs/plugin-react@6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(@babel/runtime@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
       vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)
     optionalDependencies:
-      '@rolldown/plugin-babel': 0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
+      '@rolldown/plugin-babel': 0.3.2(@babel/core@8.1.8)(@babel/runtime@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
       babel-plugin-react-compiler: 1.0.0
 
   '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
@@ -2891,6 +3006,8 @@ snapshots:
     dependencies:
       '@fastify/error': 4.3.0
       fastq: 1.20.5
+
+  axe-core@4.14.1: {}
 
   babel-dead-code-elimination@1.0.12:
     dependencies:
@@ -3327,6 +3444,8 @@ snapshots:
 
   require-from-string@2.0.2: {}
 
+  reselect@5.3.0: {}
+
   ret@0.5.1: {}
 
   reusify@1.1.0: {}
@@ -3419,7 +3538,7 @@ snapshots:
       tinyglobby: 0.2.17
       write-file-atomic: 8.0.0
 
-  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0):
+  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913(axe-core@4.14.1)(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0):
     dependencies:
       oxlint: 1.98.0(oxlint-tsgolint@7.1.2000)
       oxlint-tsgolint: 7.1.2000
@@ -3427,6 +3546,7 @@ snapshots:
       stylelint: 18.2.0
       stylelint-config-recommended: 19.1.0(stylelint@18.2.0)
     optionalDependencies:
+      axe-core: 4.14.1
       playwright: 1.66.1
 
   thread-stream@4.2.1:

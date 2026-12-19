@@ -1,0 +1,72 @@
+import { GallerySection } from "./gallery-section.tsx";
+import { readToken } from "./read-token.ts";
+import styles from "./shape-section.module.css";
+import { TokenList, TokenRow } from "./token-list.tsx";
+
+const SPACES = [
+  "--space-1",
+  "--space-2",
+  "--space-3",
+  "--space-4",
+  "--space-6",
+  "--space-8",
+  "--space-10",
+  "--space-16",
+];
+
+const RADII = ["--radius-sm", "--radius-full"];
+
+export function ShapeSection() {
+  return (
+    <GallerySection
+      title="Space, corners and focus"
+      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Keyboard focus shows as a ring set slightly apart from the element."
+    >
+      <TokenList>
+        {SPACES.map((name) => (
+          <TokenRow
+            key={name}
+            name={name}
+            detail={readToken(name)}
+            sample={
+              <span
+                aria-hidden="true"
+                className={styles.space}
+                style={{ inlineSize: `var(${name})` }}
+              />
+            }
+          />
+        ))}
+        {RADII.map((name) => (
+          <TokenRow
+            key={name}
+            name={name}
+            detail={readToken(name)}
+            sample={
+              <span
+                aria-hidden="true"
+                className={styles.corner}
+                style={{ borderRadius: `var(${name})` }}
+              />
+            }
+          />
+        ))}
+        <TokenRow
+          name="--focus-ring-color"
+          detail="The ring around the element with keyboard focus"
+          sample={<span aria-hidden="true" className={styles.focusRing} />}
+        />
+        <TokenRow
+          name="--focus-ring-width"
+          detail={readToken("--focus-ring-width")}
+          sample={<span aria-hidden="true" className={styles.focusRing} />}
+        />
+        <TokenRow
+          name="--focus-ring-offset"
+          detail={`${readToken("--focus-ring-offset")} between the ring and the element`}
+          sample={<span aria-hidden="true" className={styles.focusRing} />}
+        />
+      </TokenList>
+    </GallerySection>
+  );
+}

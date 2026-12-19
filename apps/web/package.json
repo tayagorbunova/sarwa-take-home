@@ -12,6 +12,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@fontsource-variable/google-sans-flex": "^5.3.5",
     "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -21,8 +23,8 @@
     "@inlang/paraglide-js": "^3.5.1",
     "@playwright/test": "^1.66.0",
     "@rolldown/plugin-babel": "^0.3.2",
-    "@tanstack/router-plugin": "^1.170.1",
     "@sarwa-take-home/contracts": "workspace:*",
+    "@tanstack/router-plugin": "^1.170.1",
     "@types/node": "catalog:",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

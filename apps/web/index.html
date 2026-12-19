@@ -3,7 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mini trading app</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      {
+        const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+        const applySavedTheme = () => {
+          colorSchemeMeta.content = localStorage.getItem("theme") ?? "light dark";
+        };
+
+        applySavedTheme();
+        addEventListener("storage", applySavedTheme);
+      }
+    </script>
+    <title>Sarwa take-home</title>
   </head>
   <body>
     <div id="root"></div>

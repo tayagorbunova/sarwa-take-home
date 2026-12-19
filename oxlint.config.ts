@@ -6,6 +6,8 @@ type ImportPattern = { group: string[]; message: string };
 
 const WEB_SOURCE = "apps/web/src";
 
+const ROUTE_PRIVATE_PREFIX = "-";
+
 const FEATURES_FOLDER = new URL(`./${WEB_SOURCE}/features/`, import.meta.url);
 
 const ROUTE_IMPORTS: ImportPattern = {
@@ -15,12 +17,23 @@ const ROUTE_IMPORTS: ImportPattern = {
 
 const FEATURE_IMPORTS: ImportPattern = {
   group: ["@/features", "@/features/**"],
-  message: "Market and shared code never import features.",
+  message: "Market, ui and shared code never import features.",
 };
 
 const MARKET_IMPORTS: ImportPattern = {
   group: ["@/market", "@/market/**"],
-  message: "Shared code never imports the market layer.",
+  message: "Ui and shared code never import the market layer.",
+};
+
+const UI_IMPORTS: ImportPattern = {
+  group: ["@/ui", "@/ui/**"],
+  message:
+    "Shared code never imports ui: components build on shared code, not the other way round.",
+};
+
+const BASE_UI_IMPORTS: ImportPattern = {
+  group: ["@base-ui/react", "@base-ui/react/**"],
+  message: "Use Base UI only inside src/ui; import the ui component instead.",
 };
 
 const FEATURE_INTERNAL_IMPORTS: ImportPattern = {
@@ -61,27 +74,44 @@ export default defineConfig({
   overrides: [
     {
       files: [`${WEB_SOURCE}/**`],
-      rules: { "import/no-relative-parent-imports": "error" },
+      rules: {
+        "import/no-relative-parent-imports": "error",
+        ...restrictImports(BASE_UI_IMPORTS),
+      },
     },
     {
       files: inWebSource("routes"),
-      rules: restrictImports(FEATURE_INTERNAL_IMPORTS),
+      rules: restrictImports(FEATURE_INTERNAL_IMPORTS, BASE_UI_IMPORTS),
+    },
+    {
+      files: inWebSource(`routes/**/${ROUTE_PRIVATE_PREFIX}*`),
+      rules: { "standards/kebab-case-folders": "off" },
     },
     {
       files: inWebSource("features"),
-      rules: restrictImports(ROUTE_IMPORTS, FEATURE_IMPORTS),
+      rules: restrictImports(ROUTE_IMPORTS, FEATURE_IMPORTS, BASE_UI_IMPORTS),
     },
     ...featureNames().map((feature) => ({
       files: inWebSource(`features/${feature}`),
-      rules: restrictImports(ROUTE_IMPORTS, otherFeatureImports(feature)),
+      rules: restrictImports(ROUTE_IMPORTS, otherFeatureImports(feature), BASE_UI_IMPORTS),
     })),
     {
       files: inWebSource("market"),
-      rules: restrictImports(ROUTE_IMPORTS, FEATURE_IMPORTS),
+      rules: restrictImports(ROUTE_IMPORTS, FEATURE_IMPORTS, BASE_UI_IMPORTS),
+    },
+    {
+      files: inWebSource("ui"),
+      rules: restrictImports(ROUTE_IMPORTS, FEATURE_IMPORTS, MARKET_IMPORTS),
     },
     {
       files: inWebSource("shared"),
-      rules: restrictImports(ROUTE_IMPORTS, FEATURE_IMPORTS, MARKET_IMPORTS),
+      rules: restrictImports(
+        ROUTE_IMPORTS,
+        FEATURE_IMPORTS,
+        MARKET_IMPORTS,
+        UI_IMPORTS,
+        BASE_UI_IMPORTS,
+      ),
     },
   ],
 });
