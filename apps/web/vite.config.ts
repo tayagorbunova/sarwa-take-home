@@ -1,0 +1,28 @@
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
+import babel from "@rolldown/plugin-babel";
+import { API_PREFIX, LOCAL_SERVER_PORT } from "@sarwa-take-home/contracts";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    paraglideVitePlugin({
+      project: "./project.inlang",
+      outdir: "./src/paraglide",
+      emitTsDeclarations: true,
+      outputStructure: "message-modules",
+    }),
+  ],
+  resolve: {
+    tsconfigPaths: true,
+  },
+  server: {
+    proxy: {
+      [API_PREFIX]: { target: `http://localhost:${LOCAL_SERVER_PORT}`, ws: true },
+    },
+  },
+});
