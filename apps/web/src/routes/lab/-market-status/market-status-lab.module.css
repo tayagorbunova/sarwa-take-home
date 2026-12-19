@@ -1,0 +1,28 @@
+.page {
+  --page-max-inline-size: 48rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-10);
+  padding-block: var(--space-10);
+  padding-inline: max(
+    clamp(var(--space-4), 4vw, var(--space-8)),
+    (100% - var(--page-max-inline-size)) / 2
+  );
+}
+
+.stockPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.stockPage[data-place="end"] {
+  gap: var(--space-10);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-10);
+}

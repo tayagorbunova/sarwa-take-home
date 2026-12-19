@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type History,
   mockHistory,
@@ -26,6 +26,7 @@ import {
   spokenChange,
 } from "./readout.ts";
 import styles from "./stock-top.module.css";
+import { TextButton } from "./text-button.tsx";
 import hidden from "./visually-hidden.module.css";
 
 export const STOCK_CHOICES = ["AAPL", "LLY", "ABBV", "BRK.B"] as const;
@@ -45,12 +46,22 @@ export type StockTopLook = {
   timeLabels: boolean;
 };
 
+export const APPROVED_LOOK: StockTopLook = {
+  priceSize: "display small",
+  chartHeight: 248,
+  lineWidth: 2,
+  fill: false,
+  periods: "below",
+  timeLabels: true,
+};
+
 type StockTopProps = {
   look: StockTopLook;
   stock: MockStock;
   quote: MockQuote;
   clock: number;
   historyStatus: HistoryStatus;
+  status?: ReactNode;
 };
 
 type ChartAreaProps = {
@@ -81,11 +92,7 @@ function ChartArea({ status }: ChartAreaProps) {
       <p role="status" className={messageClass}>
         {CHART_MESSAGES[status]}
       </p>
-      {status === "failed" && (
-        <button type="button" className={styles.textButton}>
-          Try again
-        </button>
-      )}
+      {status === "failed" && <TextButton>Try again</TextButton>}
     </div>
   );
 }
@@ -140,7 +147,7 @@ function historyFor(
   return status === "ready" ? mockHistory(stock, period, livePrice, clock) : null;
 }
 
-export function StockTop({ look, stock, quote, clock, historyStatus }: StockTopProps) {
+export function StockTop({ look, stock, quote, clock, historyStatus, status }: StockTopProps) {
   const [period, setPeriod] = useState<Period>("1D");
   const [selection, setSelection] = useState<ChartSelection>(NO_SELECTION);
   const [hasSwitchedPeriod, setHasSwitchedPeriod] = useState(false);
@@ -225,6 +232,7 @@ export function StockTop({ look, stock, quote, clock, historyStatus }: StockTopP
           pointing={shownPoint !== undefined}
           loading={historyStatus === "loading" && baseline === null}
         />
+        {status}
       </div>
 
       {look.periods === "above" && periods}

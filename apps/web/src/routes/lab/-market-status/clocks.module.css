@@ -1,0 +1,71 @@
+.clocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.status {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.state {
+  --placeholder-inline-size: 7rem;
+
+  min-block-size: 1lh;
+  font-size: var(--font-size-body-large);
+  line-height: var(--line-height-body-large);
+  letter-spacing: var(--letter-spacing-body-large);
+}
+
+.left {
+  --placeholder-inline-size: 9rem;
+
+  min-block-size: 1lh;
+  font-variant-numeric: tabular-nums;
+}
+
+.left,
+.face dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-medium);
+  line-height: var(--line-height-body-medium);
+  letter-spacing: var(--letter-spacing-body-medium);
+}
+
+.status[aria-busy="true"] .state::before,
+.status[aria-busy="true"] .left::before {
+  content: "";
+  display: block;
+  inline-size: var(--placeholder-inline-size);
+  block-size: 0.75em;
+  margin-block: calc((1lh - 0.75em) / 2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-soft);
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+}
+
+.faces {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.face {
+  display: grid;
+}
+
+.face dd {
+  --widest-clock: 4.75em;
+
+  min-inline-size: var(--widest-clock);
+  font-size: var(--font-size-body-large);
+  line-height: var(--line-height-body-large);
+  letter-spacing: var(--letter-spacing-body-large);
+  font-variant-numeric: tabular-nums;
+}

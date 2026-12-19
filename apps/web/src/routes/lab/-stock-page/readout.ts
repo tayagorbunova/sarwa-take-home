@@ -100,12 +100,16 @@ function hasClockTimes(period: Period) {
   return period === "1D" || period === "1W" || period === "1M";
 }
 
-function closeLabel(close: SessionClose, clock: number) {
-  if (DATE_KEY.format(close.time) === DATE_KEY.format(clock)) {
-    return "Today";
-  }
+export function isSameNewYorkDay(first: number, second: number) {
+  return DATE_KEY.format(first) === DATE_KEY.format(second);
+}
 
-  return LONG_WEEKDAY.format(close.time);
+export function weekdayName(time: number) {
+  return LONG_WEEKDAY.format(time);
+}
+
+function closeLabel(close: SessionClose, clock: number) {
+  return isSameNewYorkDay(close.time, clock) ? "Today" : weekdayName(close.time);
 }
 
 export function dayLines(

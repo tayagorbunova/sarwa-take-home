@@ -20,11 +20,11 @@ export type History = {
 
 const MINUTE = 60_000;
 
-const HOUR = 60 * MINUTE;
+export const HOUR = 60 * MINUTE;
 
 export const DAY = 24 * HOUR;
 
-const NEW_YORK_WINTER_OFFSET = 5 * HOUR;
+export const NEW_YORK_WINTER_OFFSET = 5 * HOUR;
 
 const TODAY = Date.UTC(2026, 11, 18);
 
@@ -42,20 +42,55 @@ export const LAB_CLOCKS = {
   weekend: OPENING + 39 * HOUR,
 };
 
-const EVENING_HOURS_BEFORE_MIDNIGHT = 4;
+export const EVENING_HOURS_BEFORE_MIDNIGHT = 4;
+
+const PRE_MARKET_OPEN_HOUR = 8;
+
+export const REGULAR_OPEN_HOUR = 13.5;
+
+const CLOSE_HOUR = 20;
+
+const HOURS_PER_DAY = 24;
+
+export const SESSION_HOURS = [
+  { session: "overnight", start: 0, end: PRE_MARKET_OPEN_HOUR },
+  { session: "pre-market", start: PRE_MARKET_OPEN_HOUR, end: REGULAR_OPEN_HOUR },
+  { session: "regular", start: REGULAR_OPEN_HOUR, end: CLOSE_HOUR },
+  { session: "after-hours", start: CLOSE_HOUR, end: HOURS_PER_DAY },
+] as const satisfies readonly { session: Session; start: number; end: number }[];
+
+const SESSION_WEIGHTS: Record<Session, number> = {
+  overnight: 0.3,
+  "pre-market": 0.5,
+  regular: 1,
+  "after-hours": 0.4,
+};
 
 const STEP_MINUTES = 5;
 
-const STEPS_PER_DAY = (24 * 60) / STEP_MINUTES;
+const MINUTES_PER_HOUR = 60;
 
-const CLOSE_MINUTE = 20 * 60;
+const STEPS_PER_DAY = (HOURS_PER_DAY * MINUTES_PER_HOUR) / STEP_MINUTES;
 
-const SESSION_STARTS = [
-  { session: "overnight", minute: 0, weight: 0.3 },
-  { session: "pre-market", minute: 8 * 60, weight: 0.5 },
-  { session: "regular", minute: 13.5 * 60, weight: 1 },
-  { session: "after-hours", minute: CLOSE_MINUTE, weight: 0.4 },
-] as const satisfies readonly { session: Session; minute: number; weight: number }[];
+const REGULAR_OPEN_MINUTE = REGULAR_OPEN_HOUR * MINUTES_PER_HOUR;
+
+const CLOSE_MINUTE = CLOSE_HOUR * MINUTES_PER_HOUR;
+
+const REGULAR_OPEN_STEP = REGULAR_OPEN_MINUTE / STEP_MINUTES;
+
+const CLOSE_STEP = CLOSE_MINUTE / STEP_MINUTES;
+
+const REGULAR_SESSION_MS = (CLOSE_MINUTE - REGULAR_OPEN_MINUTE) * MINUTE;
+
+const MEASURED_AVERAGE_VOLUMES: Record<string, number> = { AAPL: 43_700_000 };
+
+const QUIETEST_AVERAGE_VOLUME = 2_000_000;
+
+const BUSIEST_AVERAGE_VOLUME = 80_000_000;
+
+const QUIETEST_DAY = 0.7;
+
+const BUSIEST_DAY = 1.3;
 
 const STEP_VOLATILITY = 0.0012;
 
@@ -88,6 +123,22 @@ type StockHistory = {
   paths: readonly DayPath[];
 };
 
+export type PriceRange = {
+  low: number;
+  high: number;
+};
+
+export type KeyNumbersSession = { state: "open" } | { state: "closed"; closeTime: number };
+
+export type KeyNumbers = {
+  session: KeyNumbersSession;
+  open: number;
+  previousClose: number;
+  dayRange: PriceRange;
+  yearRange: PriceRange;
+  volume: number;
+};
+
 export type SessionClose = {
   time: number;
   price: number;
@@ -104,12 +155,14 @@ function tradeTime(clock: number) {
   return OPENING + tradeStep(clock) * STEP_MINUTES * MINUTE;
 }
 
-function sessionStart(minuteOfDay: number) {
-  return SESSION_STARTS.findLast((start) => start.minute <= minuteOfDay) ?? SESSION_STARTS[0];
+function sessionStartingBy(minuteOfDay: number): Session {
+  const hour = minuteOfDay / MINUTES_PER_HOUR;
+
+  return (SESSION_HOURS.findLast((span) => span.start <= hour) ?? SESSION_HOURS[0]).session;
 }
 
 function sessionAt(minuteOfDay: number): Session {
-  return minuteOfDay === CLOSE_MINUTE ? "regular" : sessionStart(minuteOfDay).session;
+  return minuteOfDay === CLOSE_MINUTE ? "regular" : sessionStartingBy(minuteOfDay);
 }
 
 function dayOpening(day: number) {
@@ -164,18 +217,17 @@ function cents(price: number) {
 function stepWeights(fromStep: number, toStep: number) {
   return Array.from(
     { length: toStep - fromStep },
-    (_, index) => sessionStart((fromStep + index + 1) * STEP_MINUTES).weight,
+    (_, index) => SESSION_WEIGHTS[sessionStartingBy((fromStep + index + 1) * STEP_MINUTES)],
   );
 }
 
 function dayPath(random: () => number, opening: number, close: number, evening: number) {
-  const closeStep = CLOSE_MINUTE / STEP_MINUTES;
-  const toClose = logBridge(random, opening, close, stepWeights(0, closeStep), STEP_VOLATILITY);
+  const toClose = logBridge(random, opening, close, stepWeights(0, CLOSE_STEP), STEP_VOLATILITY);
   const toEvening = logBridge(
     random,
     close,
     evening,
-    stepWeights(closeStep, STEPS_PER_DAY),
+    stepWeights(CLOSE_STEP, STEPS_PER_DAY),
     STEP_VOLATILITY,
   );
 
@@ -216,7 +268,6 @@ function buildHistory(stock: MockStock): StockHistory {
   }
 
   const nowStep = tradeStep(LAB_NOW);
-  const closeStep = CLOSE_MINUTE / STEP_MINUTES;
   const toNow = logBridge(
     random,
     evenings.at(-1) ?? stock.previousClose,
@@ -225,20 +276,20 @@ function buildHistory(stock: MockStock): StockHistory {
     STEP_VOLATILITY,
   );
   const todayClose =
-    stock.price * Math.exp(gaussian(random) * STEP_VOLATILITY * Math.sqrt(closeStep - nowStep));
+    stock.price * Math.exp(gaussian(random) * STEP_VOLATILITY * Math.sqrt(CLOSE_STEP - nowStep));
   const todayEvening = todayClose * Math.exp(gaussian(random) * EVENING_VOLATILITY);
   const toClose = logBridge(
     random,
     stock.price,
     todayClose,
-    stepWeights(nowStep, closeStep),
+    stepWeights(nowStep, CLOSE_STEP),
     STEP_VOLATILITY,
   );
   const toEvening = logBridge(
     random,
     todayClose,
     todayEvening,
-    stepWeights(closeStep, STEPS_PER_DAY),
+    stepWeights(CLOSE_STEP, STEPS_PER_DAY),
     STEP_VOLATILITY,
   );
   paths.push({
@@ -338,10 +389,9 @@ export function mockPriceAt(stock: MockStock, clock: number) {
 
 export function mockLastClose(stock: MockStock, clock: number): SessionClose {
   const history = stockHistory(stock);
-  const closeStep = CLOSE_MINUTE / STEP_MINUTES;
-  const todayClose = history.paths.at(-1)?.prices[closeStep];
+  const todayClose = history.paths.at(-1)?.prices[CLOSE_STEP];
 
-  if (tradeStep(clock) >= closeStep && todayClose !== undefined) {
+  if (tradeStep(clock) >= CLOSE_STEP && todayClose !== undefined) {
     return {
       time: OPENING + CLOSE_MINUTE * MINUTE,
       price: cents(todayClose),
@@ -369,4 +419,61 @@ export function mockHistory(
   const live: HistoryPoint = { time, price: livePrice, session: mockSession(clock) };
 
   return { period, points: [...points, live] };
+}
+
+function regularPrices(prices: readonly number[], untilStep: number) {
+  return prices.slice(REGULAR_OPEN_STEP, Math.min(untilStep, CLOSE_STEP) + 1);
+}
+
+function rangeOf(prices: readonly number[]): PriceRange {
+  return { low: cents(Math.min(...prices)), high: cents(Math.max(...prices)) };
+}
+
+function averageVolume(stock: MockStock) {
+  const random = seededRandom(`${stock.symbol}-volume`);
+  const spread = BUSIEST_AVERAGE_VOLUME - QUIETEST_AVERAGE_VOLUME;
+
+  return MEASURED_AVERAGE_VOLUMES[stock.symbol] ?? QUIETEST_AVERAGE_VOLUME + random() * spread;
+}
+
+function dayVolume(stock: MockStock, day: number) {
+  const random = seededRandom(`${stock.symbol}-${day}-volume`);
+
+  return averageVolume(stock) * (QUIETEST_DAY + random() * (BUSIEST_DAY - QUIETEST_DAY));
+}
+
+export function mockKeyNumbers(stock: MockStock, clock: number, livePrice: number): KeyNumbers {
+  const history = stockHistory(stock);
+  const step = tradeStep(clock);
+  const hasOpenedToday = step >= REGULAR_OPEN_STEP;
+  const isOpen = hasOpenedToday && step < CLOSE_STEP;
+  const sessionIndex = hasOpenedToday ? -1 : -2;
+  const path = history.paths.at(sessionIndex) ?? { day: TODAY, prices: [] };
+  const regularOpen = dayOpening(path.day) + REGULAR_OPEN_MINUTE * MINUTE;
+  const dayPrices = isOpen
+    ? [...regularPrices(path.prices, step), livePrice]
+    : regularPrices(path.prices, CLOSE_STEP);
+  const yearPrices = [
+    ...history.closes.slice(-WINDOWS["1Y"]).map(({ close }) => close),
+    ...history.paths
+      .slice(0, sessionIndex)
+      .flatMap((past) => regularPrices(past.prices, CLOSE_STEP)),
+    ...dayPrices,
+  ];
+  const shareTraded = isOpen ? Math.max(clock - regularOpen, 0) / REGULAR_SESSION_MS : 1;
+  const previousClose = hasOpenedToday
+    ? stock.previousClose
+    : cents(history.closes.at(-2)?.close ?? stock.previousClose);
+  const session: KeyNumbersSession = isOpen
+    ? { state: "open" }
+    : { state: "closed", closeTime: dayOpening(path.day) + CLOSE_MINUTE * MINUTE };
+
+  return {
+    session,
+    open: cents(path.prices[REGULAR_OPEN_STEP] ?? previousClose),
+    previousClose,
+    dayRange: rangeOf(dayPrices),
+    yearRange: rangeOf(yearPrices),
+    volume: Math.round(dayVolume(stock, path.day) * shareTraded),
+  };
 }
