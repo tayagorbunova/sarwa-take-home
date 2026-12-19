@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentsRouteImport } from './routes/components'
+import { Route as LabKeyNumbersRouteImport } from './routes/lab/key-numbers'
+import { Route as LabMarketStatusRouteImport } from './routes/lab/market-status'
 import { Route as LabStockListRouteImport } from './routes/lab/stock-list'
 import { Route as LabStockPageRouteImport } from './routes/lab/stock-page'
 
@@ -22,6 +24,16 @@ const IndexRoute = IndexRouteImport.update({
 const ComponentsRoute = ComponentsRouteImport.update({
   id: '/components',
   path: '/components',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabKeyNumbersRoute = LabKeyNumbersRouteImport.update({
+  id: '/lab/key-numbers',
+  path: '/lab/key-numbers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabMarketStatusRoute = LabMarketStatusRouteImport.update({
+  id: '/lab/market-status',
+  path: '/lab/market-status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabStockListRoute = LabStockListRouteImport.update({
@@ -38,12 +50,16 @@ const LabStockPageRoute = LabStockPageRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
+  '/lab/key-numbers': typeof LabKeyNumbersRoute
+  '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
+  '/lab/key-numbers': typeof LabKeyNumbersRoute
+  '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
 }
@@ -51,20 +67,43 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
+  '/lab/key-numbers': typeof LabKeyNumbersRoute
+  '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/components' | '/lab/stock-list' | '/lab/stock-page'
+  fullPaths:
+    | '/'
+    | '/components'
+    | '/lab/key-numbers'
+    | '/lab/market-status'
+    | '/lab/stock-list'
+    | '/lab/stock-page'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/components' | '/lab/stock-list' | '/lab/stock-page'
-  id: '__root__' | '/' | '/components' | '/lab/stock-list' | '/lab/stock-page'
+  to:
+    | '/'
+    | '/components'
+    | '/lab/key-numbers'
+    | '/lab/market-status'
+    | '/lab/stock-list'
+    | '/lab/stock-page'
+  id:
+    | '__root__'
+    | '/'
+    | '/components'
+    | '/lab/key-numbers'
+    | '/lab/market-status'
+    | '/lab/stock-list'
+    | '/lab/stock-page'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComponentsRoute: typeof ComponentsRoute
+  LabKeyNumbersRoute: typeof LabKeyNumbersRoute
+  LabMarketStatusRoute: typeof LabMarketStatusRoute
   LabStockListRoute: typeof LabStockListRoute
   LabStockPageRoute: typeof LabStockPageRoute
 }
@@ -83,6 +122,20 @@ declare module '@tanstack/react-router' {
       path: '/components'
       fullPath: '/components'
       preLoaderRoute: typeof ComponentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/key-numbers': {
+      id: '/lab/key-numbers'
+      path: '/lab/key-numbers'
+      fullPath: '/lab/key-numbers'
+      preLoaderRoute: typeof LabKeyNumbersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/market-status': {
+      id: '/lab/market-status'
+      path: '/lab/market-status'
+      fullPath: '/lab/market-status'
+      preLoaderRoute: typeof LabMarketStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lab/stock-list': {
@@ -105,6 +158,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComponentsRoute: ComponentsRoute,
+  LabKeyNumbersRoute: LabKeyNumbersRoute,
+  LabMarketStatusRoute: LabMarketStatusRoute,
   LabStockListRoute: LabStockListRoute,
   LabStockPageRoute: LabStockPageRoute,
 }

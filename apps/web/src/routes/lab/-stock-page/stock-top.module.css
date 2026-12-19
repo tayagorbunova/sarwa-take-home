@@ -141,47 +141,6 @@
   margin-block-start: var(--space-4);
 }
 
-.textButton {
-  min-block-size: 2.75rem;
-  padding-inline: var(--space-3);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-label-large);
-  line-height: var(--line-height-label-large);
-  letter-spacing: var(--letter-spacing-label-large);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-normal),
-    scale var(--duration-fast) var(--easing-out);
-
-  @media (pointer: fine) {
-    min-block-size: 2.25rem;
-  }
-}
-
-@media (hover: hover) {
-  .textButton:hover {
-    background: var(--color-surface-soft);
-  }
-}
-
-.textButton:focus-visible {
-  background: var(--color-surface-soft);
-}
-
-.textButton:active {
-  scale: 0.96;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .textButton:active {
-    scale: none;
-  }
-}
-
 .chartArea {
   display: grid;
   place-content: center;
