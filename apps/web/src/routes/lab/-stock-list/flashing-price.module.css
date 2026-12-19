@@ -1,0 +1,36 @@
+.price {
+  --flash-gain: light-dark(oklch(48% 0.164 145), var(--color-feedback-gain));
+  --flash-loss: light-dark(oklch(50% 0.208 29.48), var(--color-feedback-loss));
+  --flash-gain-tint: color-mix(in oklab, var(--flash-gain) 10%, transparent);
+  --flash-loss-tint: color-mix(in oklab, var(--flash-loss) 10%, transparent);
+
+  margin-inline: calc(-1 * var(--space-1));
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.up {
+  animation-name: flash-up;
+  animation-timing-function: ease-out;
+}
+
+.down {
+  animation-name: flash-down;
+  animation-timing-function: ease-out;
+}
+
+@keyframes flash-up {
+  0%,
+  40% {
+    background-color: var(--flash-gain-tint);
+    color: var(--flash-gain);
+  }
+}
+
+@keyframes flash-down {
+  0%,
+  40% {
+    background-color: var(--flash-loss-tint);
+    color: var(--flash-loss);
+  }
+}

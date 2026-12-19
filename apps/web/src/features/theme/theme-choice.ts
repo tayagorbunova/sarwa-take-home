@@ -4,7 +4,9 @@ const META_SELECTOR = 'meta[name="color-scheme"]';
 
 const SYSTEM_COLOR_SCHEME = "light dark";
 
-export type ThemeChoice = "system" | "light" | "dark";
+export const THEME_CHOICES = ["system", "light", "dark"] as const;
+
+export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 function colorSchemeMeta() {
   const meta = document.querySelector(META_SELECTOR);
