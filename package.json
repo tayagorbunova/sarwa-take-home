@@ -18,7 +18,7 @@
     "build": "pnpm --recursive --if-present run build",
     "start": "pnpm --filter @sarwa-take-home/server start",
     "typecheck": "tsc && pnpm --recursive --if-present run typecheck",
-    "lint": "oxlint",
+    "lint": "oxlint && stylelint \"apps/*/src/**/*.css\"",
     "test": "pnpm --recursive --if-present run test",
     "e2e": "pnpm --recursive --if-present run e2e",
     "format": "prettier --write .",
@@ -28,9 +28,12 @@
   "prettier": "taya-dev-standards/prettier",
   "devDependencies": {
     "@types/node": "catalog:",
+    "axe-core": "^4.14.1",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
+    "stylelint": "^18.2.0",
     "taya-dev-standards": "github:tayagorbunova/taya-dev-standards#v0.4.1",
     "typescript": "catalog:"
   }

@@ -4,5 +4,5 @@
     "module": "nodenext",
     "types": ["node"]
   },
-  "include": ["oxlint.config.ts"]
+  "include": ["oxlint.config.ts", "stylelint.config.ts"]
 }

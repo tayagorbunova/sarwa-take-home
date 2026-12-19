@@ -1,0 +1,19 @@
+.space {
+  block-size: var(--space-4);
+  background-color: var(--color-surface-inverse);
+}
+
+.corner {
+  inline-size: 2.5rem;
+  aspect-ratio: 1;
+  background-color: var(--color-surface-inverse);
+}
+
+.focusRing {
+  inline-size: 2.5rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-soft);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
