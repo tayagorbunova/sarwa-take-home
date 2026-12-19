@@ -1,0 +1,22 @@
+{
+  "name": "@sarwa-take-home/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "NODE_ENV=production node src/main.ts",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@sarwa-take-home/contracts": "workspace:*",
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "^5.1.2"
+  }
+}
