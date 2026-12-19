@@ -34,7 +34,7 @@
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "stylelint": "^18.2.0",
-    "taya-dev-standards": "github:tayagorbunova/taya-dev-standards#v0.4.1",
+    "taya-dev-standards": "github:tayagorbunova/taya-dev-standards#v0.4.2",
     "typescript": "catalog:"
   }
 }

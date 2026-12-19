@@ -140,8 +140,8 @@ importers:
         specifier: ^18.2.0
         version: 18.2.0
       taya-dev-standards:
-        specifier: github:tayagorbunova/taya-dev-standards#v0.4.1
-        version: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa(axe-core@4.14.1)(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0)
+        specifier: github:tayagorbunova/taya-dev-standards#v0.4.2
+        version: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913(axe-core@4.14.1)(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1900,9 +1900,9 @@ packages:
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
-  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa:
-    resolution: {gitHosted: true, integrity: sha512-QoF+bWmzMoDZ2QZBXTYCMckGSzaxtC8+k/axN/VRbjZA61Dl187eaXP9m1GrrZCJ8lR7hIF2WVEVjOmZBXc28w==, tarball: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa}
-    version: 0.4.1
+  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913:
+    resolution: {gitHosted: true, integrity: sha512-ZjY4MstsX92N655WmFB1gMfmcEp5EhM6xz6Zx4StoN2aKMPxt/hpy9T5hE9zAe611YHyJEApAVDyyYtxCA17sg==, tarball: https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913}
+    version: 0.4.2
     hasBin: true
     peerDependencies:
       axe-core: ^4.6.0
@@ -3538,7 +3538,7 @@ snapshots:
       tinyglobby: 0.2.17
       write-file-atomic: 8.0.0
 
-  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/cd3478c2a404dc92a6bc12314fbe5e7773ef0afa(axe-core@4.14.1)(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0):
+  taya-dev-standards@https://codeload.github.com/tayagorbunova/taya-dev-standards/tar.gz/54e301487f0b0d578e2cfd0f9746595dd9262913(axe-core@4.14.1)(oxlint-tsgolint@7.1.2000)(oxlint@1.98.0(oxlint-tsgolint@7.1.2000))(playwright@1.66.1)(prettier@3.10.3)(stylelint@18.2.0):
     dependencies:
       oxlint: 1.98.0(oxlint-tsgolint@7.1.2000)
       oxlint-tsgolint: 7.1.2000
