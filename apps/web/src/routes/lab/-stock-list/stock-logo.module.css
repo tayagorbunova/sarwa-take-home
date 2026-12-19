@@ -1,4 +1,6 @@
 .logo {
+  --font-size-title-medium: 1rem;
+
   display: grid;
   place-items: center;
   inline-size: var(--logo-size, 2.5rem);

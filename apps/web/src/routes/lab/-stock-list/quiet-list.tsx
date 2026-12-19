@@ -2,7 +2,13 @@ import type { MockQuote } from "@/routes/lab/-mock/mock-market.ts";
 import type { Controls, ValuesOf } from "@/routes/lab/-switcher/controls.ts";
 import { cssVariables, pxToRem } from "@/routes/lab/-switcher/css-variables.ts";
 import { FlashingPrice } from "./flashing-price.tsx";
-import { CHANGE_FORMATS, type ChangeFormat, changeDirection, formatChange } from "./format.ts";
+import {
+  CHANGE_FORMATS,
+  type ChangeFormat,
+  changeDirection,
+  formatChange,
+  sinceClose,
+} from "./format.ts";
 import styles from "./quiet-list.module.css";
 import scale from "./scale.module.css";
 import { Sparkline } from "./sparkline.tsx";
@@ -76,13 +82,13 @@ function listAttributes(values: QuietValues) {
 
 function ChangeText({ quote, format }: ChangeTextProps) {
   if (format !== "both") {
-    return formatChange(quote, format);
+    return formatChange(sinceClose(quote), format);
   }
 
   return (
     <>
-      <span className={styles.wide}>{formatChange(quote, "both")}</span>
-      <span className={styles.narrow}>{formatChange(quote, "percent")}</span>
+      <span className={styles.wide}>{formatChange(sinceClose(quote), "both")}</span>
+      <span className={styles.narrow}>{formatChange(sinceClose(quote), "percent")}</span>
     </>
   );
 }
@@ -121,7 +127,7 @@ export function QuietList({ values, quotes }: QuietListProps) {
               <div className={styles.trend}>
                 <Sparkline
                   points={sampleLine(quote.points, values.lineInterval)}
-                  direction={changeDirection(quote)}
+                  direction={changeDirection(sinceClose(quote))}
                   kind={values.trendLine}
                 />
               </div>
@@ -131,7 +137,7 @@ export function QuietList({ values, quotes }: QuietListProps) {
               <span className={styles.price}>
                 <FlashingPrice quote={quote} flashMs={values.flash} />
               </span>
-              <span className={`${styles.change} ${scale[changeDirection(quote)]}`}>
+              <span className={`${styles.change} ${scale[changeDirection(sinceClose(quote))]}`}>
                 <ChangeText quote={quote} format={values.change} />
               </span>
             </div>
