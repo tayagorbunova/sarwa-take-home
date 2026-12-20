@@ -31,7 +31,7 @@ type FramedProps = {
   children: ReactNode;
 };
 
-function Framed({ navWidth, moveMs, children }: FramedProps) {
+export function Framed({ navWidth, moveMs, children }: FramedProps) {
   return (
     <Move durationMs={moveMs}>
       <NavFrame navWidth={navWidth}>{children}</NavFrame>

@@ -16,9 +16,10 @@ export type HistoryPoint = {
 export type History = {
   period: Period;
   points: readonly HistoryPoint[];
+  liveRange: PriceRange;
 };
 
-const MINUTE = 60_000;
+export const MINUTE = 60_000;
 
 export const HOUR = 60 * MINUTE;
 
@@ -26,7 +27,7 @@ export const DAY = 24 * HOUR;
 
 export const NEW_YORK_WINTER_OFFSET = 5 * HOUR;
 
-const TODAY = Date.UTC(2026, 11, 18);
+export const TODAY = Date.UTC(2026, 11, 18);
 
 export const LAB_NOW = TODAY + 14 * HOUR + 5 * MINUTE + NEW_YORK_WINTER_OFFSET;
 
@@ -59,14 +60,14 @@ export const SESSION_HOURS = [
   { session: "after-hours", start: CLOSE_HOUR, end: HOURS_PER_DAY },
 ] as const satisfies readonly { session: Session; start: number; end: number }[];
 
-const SESSION_WEIGHTS: Record<Session, number> = {
+export const SESSION_WEIGHTS: Record<Session, number> = {
   overnight: 0.3,
   "pre-market": 0.5,
   regular: 1,
   "after-hours": 0.4,
 };
 
-const STEP_MINUTES = 5;
+export const STEP_MINUTES = 5;
 
 const MINUTES_PER_HOUR = 60;
 
@@ -76,9 +77,9 @@ const REGULAR_OPEN_MINUTE = REGULAR_OPEN_HOUR * MINUTES_PER_HOUR;
 
 const CLOSE_MINUTE = CLOSE_HOUR * MINUTES_PER_HOUR;
 
-const REGULAR_OPEN_STEP = REGULAR_OPEN_MINUTE / STEP_MINUTES;
+export const REGULAR_OPEN_STEP = REGULAR_OPEN_MINUTE / STEP_MINUTES;
 
-const CLOSE_STEP = CLOSE_MINUTE / STEP_MINUTES;
+export const CLOSE_STEP = CLOSE_MINUTE / STEP_MINUTES;
 
 const REGULAR_SESSION_MS = (CLOSE_MINUTE - REGULAR_OPEN_MINUTE) * MINUTE;
 
@@ -92,9 +93,9 @@ const QUIETEST_DAY = 0.7;
 
 const BUSIEST_DAY = 1.3;
 
-const STEP_VOLATILITY = 0.0012;
+export const STEP_VOLATILITY = 0.0012;
 
-const DAILY_VOLATILITY = 0.017;
+export const DAILY_VOLATILITY = 0.017;
 
 const EVENING_VOLATILITY = 0.003;
 
@@ -108,17 +109,17 @@ const WINDOWS = { "1W": 5 * HALF_HOURS_PER_DAY, "1M": 21, "3M": 62, "1Y": 251, "
 
 const HOURLY_MINUTES = new Set([14, 15, 16, 17, 18, 19, 20].map((hour) => hour * 60));
 
-type DayPath = {
+export type DayPath = {
   day: number;
   prices: readonly number[];
 };
 
-type DailyClose = {
+export type DailyClose = {
   day: number;
   close: number;
 };
 
-type StockHistory = {
+export type StockHistory = {
   closes: readonly DailyClose[];
   paths: readonly DayPath[];
 };
@@ -145,7 +146,7 @@ export type SessionClose = {
   previousClose: number;
 };
 
-function tradeStep(clock: number) {
+export function tradeStep(clock: number) {
   const step = Math.floor((clock - OPENING) / (STEP_MINUTES * MINUTE));
 
   return Math.min(STEPS_PER_DAY - 1, Math.max(0, step));
@@ -161,11 +162,11 @@ function sessionStartingBy(minuteOfDay: number): Session {
   return (SESSION_HOURS.findLast((span) => span.start <= hour) ?? SESSION_HOURS[0]).session;
 }
 
-function sessionAt(minuteOfDay: number): Session {
+export function sessionAt(minuteOfDay: number): Session {
   return minuteOfDay === CLOSE_MINUTE ? "regular" : sessionStartingBy(minuteOfDay);
 }
 
-function dayOpening(day: number) {
+export function dayOpening(day: number) {
   return day - EVENING_HOURS_BEFORE_MIDNIGHT * HOUR + NEW_YORK_WINTER_OFFSET;
 }
 
@@ -210,7 +211,7 @@ function logBridge(
   );
 }
 
-function cents(price: number) {
+export function cents(price: number) {
   return Math.round(price * 100) / 100;
 }
 
@@ -302,7 +303,7 @@ function buildHistory(stock: MockStock): StockHistory {
 
 const histories = new Map<string, StockHistory>();
 
-function stockHistory(stock: MockStock) {
+export function stockHistory(stock: MockStock) {
   const key = `${stock.symbol} ${stock.price} ${stock.previousClose}`;
   const cached = histories.get(key);
 
@@ -413,12 +414,13 @@ export function mockHistory(
   period: Period,
   livePrice: number,
   clock: number,
+  liveRange: PriceRange = { low: livePrice, high: livePrice },
 ): History {
   const time = tradeTime(clock);
   const points = pastPoints(stockHistory(stock), period, time).filter((point) => point.time < time);
   const live: HistoryPoint = { time, price: livePrice, session: mockSession(clock) };
 
-  return { period, points: [...points, live] };
+  return { period, points: [...points, live], liveRange };
 }
 
 function regularPrices(prices: readonly number[], untilStep: number) {
@@ -442,7 +444,12 @@ function dayVolume(stock: MockStock, day: number) {
   return averageVolume(stock) * (QUIETEST_DAY + random() * (BUSIEST_DAY - QUIETEST_DAY));
 }
 
-export function mockKeyNumbers(stock: MockStock, clock: number, livePrice: number): KeyNumbers {
+export function mockKeyNumbers(
+  stock: MockStock,
+  clock: number,
+  livePrice: number,
+  liveRange: PriceRange = { low: livePrice, high: livePrice },
+): KeyNumbers {
   const history = stockHistory(stock);
   const step = tradeStep(clock);
   const hasOpenedToday = step >= REGULAR_OPEN_STEP;
@@ -451,7 +458,7 @@ export function mockKeyNumbers(stock: MockStock, clock: number, livePrice: numbe
   const path = history.paths.at(sessionIndex) ?? { day: TODAY, prices: [] };
   const regularOpen = dayOpening(path.day) + REGULAR_OPEN_MINUTE * MINUTE;
   const dayPrices = isOpen
-    ? [...regularPrices(path.prices, step), livePrice]
+    ? [...regularPrices(path.prices, step), liveRange.low, liveRange.high, livePrice]
     : regularPrices(path.prices, CLOSE_STEP);
   const yearPrices = [
     ...history.closes.slice(-WINDOWS["1Y"]).map(({ close }) => close),

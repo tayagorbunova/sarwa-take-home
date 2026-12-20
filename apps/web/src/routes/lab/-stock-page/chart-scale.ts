@@ -25,13 +25,15 @@ export function linearScale(domain: Range, range: Range): Scale {
   };
 }
 
-export function priceRange(settled: readonly number[], live: number): Range {
-  const prices = settled.length > 0 ? settled : [live];
+export function priceRange(settled: readonly number[], live: readonly number[]): Range {
+  const prices = settled.length > 0 ? settled : live;
   const low = Math.min(...prices);
   const high = Math.max(...prices);
+  const liveHigh = Math.max(...live);
+  const liveLow = Math.min(...live);
   const padding = (high - low) * RANGE_PADDING || high * 0.01;
-  const stepsAbove = Math.max(0, Math.ceil((live - high - padding) / padding));
-  const stepsBelow = Math.max(0, Math.ceil((low - padding - live) / padding));
+  const stepsAbove = Math.max(0, Math.ceil((liveHigh - high - padding) / padding));
+  const stepsBelow = Math.max(0, Math.ceil((low - padding - liveLow) / padding));
 
   return [low - padding * (1 + stepsBelow), high + padding * (1 + stepsAbove)];
 }

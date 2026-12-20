@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { cssVariables } from "@/routes/lab/-switcher/css-variables.ts";
+import { useLabApp } from "./lab-app.ts";
 import { type LabSection, useLabSection } from "./lab-section.ts";
 import styles from "./nav-frame.module.css";
 import { ThemeSwitch } from "./theme-switch.tsx";
@@ -12,24 +13,25 @@ type NavFrameProps = {
 
 type Section = {
   section: LabSection;
-  to: string;
+  path: string;
   label: string;
 };
 
 const SECTIONS = [
-  { section: "app", to: "/lab/layout", label: "App" },
-  { section: "components", to: "/lab/layout/components", label: "Components" },
-  { section: "docs", to: "/lab/layout/docs", label: "Docs" },
+  { section: "app", path: "", label: "App" },
+  { section: "components", path: "/components", label: "Components" },
+  { section: "docs", path: "/docs", label: "Docs" },
 ] as const satisfies readonly Section[];
 
 export function NavFrame({ navWidth, children }: NavFrameProps) {
+  const app = useLabApp();
   const current = useLabSection();
 
   return (
     <div className={styles.frame} style={cssVariables({ "--nav-width": `${navWidth}rem` })}>
       <div className={styles.bar}>
         <Link
-          to="/lab/layout"
+          to={app}
           search={{}}
           activeOptions={{ exact: true, includeSearch: false }}
           className={styles.name}
@@ -41,7 +43,7 @@ export function NavFrame({ navWidth, children }: NavFrameProps) {
             {SECTIONS.map((item) => (
               <li key={item.section}>
                 <Link
-                  to={item.to}
+                  to={`${app}${item.path}`}
                   search={{}}
                   activeOptions={{ exact: true, includeSearch: false }}
                   aria-current={item.section === current && "page"}

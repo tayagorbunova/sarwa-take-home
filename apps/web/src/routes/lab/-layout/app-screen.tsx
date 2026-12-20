@@ -1,6 +1,6 @@
 import { useParams } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { MOCK_STOCKS } from "@/routes/lab/-mock/stocks.ts";
+import type { ComponentType, ReactNode } from "react";
+import { MOCK_STOCKS, type MockStock } from "@/routes/lab/-mock/stocks.ts";
 import styles from "./app-screen.module.css";
 import { ListColumn } from "./list-column.tsx";
 import { StockNotFound } from "./stock-not-found.tsx";
@@ -22,8 +22,12 @@ export function ListScreen() {
   );
 }
 
-export function StockScreen() {
-  const { symbol } = useParams({ from: "/lab/layout/stocks/$symbol" });
+type StockScreenProps = {
+  Pane?: ComponentType<{ stock: MockStock }>;
+};
+
+export function StockScreen({ Pane = StockPane }: StockScreenProps) {
+  const { symbol = "" } = useParams({ strict: false });
   const stock = MOCK_STOCKS.find((candidate) => candidate.symbol === symbol);
 
   if (!stock) {
@@ -36,7 +40,7 @@ export function StockScreen() {
 
   return (
     <ScreenColumn>
-      <StockPane key={stock.symbol} stock={stock} />
+      <Pane key={stock.symbol} stock={stock} />
     </ScreenColumn>
   );
 }

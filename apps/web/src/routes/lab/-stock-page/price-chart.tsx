@@ -1,17 +1,19 @@
 import {
   type ChangeEvent,
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useEffectEvent,
   useId,
   useRef,
   useState,
 } from "react";
+import type { CandleHistory } from "@/routes/lab/-mock/mock-candles.ts";
 import type { History } from "@/routes/lab/-mock/mock-history.ts";
 import type { Direction } from "@/routes/lab/-stock-list/format.ts";
+import { type CandleLook, CandleMarks } from "./candle-marks.tsx";
 import { linearScale, niceTicks, pathThrough, priceRange, type Range } from "./chart-scale.ts";
 import styles from "./price-chart.module.css";
-import { pointTime } from "./readout.ts";
 import hidden from "./visually-hidden.module.css";
 import { type Mark, timeAxis } from "./time-axis.ts";
 import { useElementSize } from "./use-element-size.ts";
@@ -23,17 +25,27 @@ export type ChartSelection = {
 
 export const NO_SELECTION: ChartSelection = { hovered: null, pinned: null };
 
+export type PointBox = {
+  place: "cursor" | "corner";
+  render: (index: number) => ReactNode;
+};
+
+export type ChartSeries =
+  | { kind: "line"; history: History; fill: boolean }
+  | { kind: "candles"; history: CandleHistory; look: CandleLook };
+
 type PriceChartProps = {
   label: string;
   summary: string;
   describePoint: (index: number) => string;
-  history: History;
+  timeTag: (index: number) => string;
+  pointBox?: PointBox;
+  series: ChartSeries;
   baseline: number;
   showBaseline: boolean;
   direction: Direction;
   timeLabels: boolean;
   priceLabels: boolean;
-  fill: boolean;
   selection: ChartSelection;
   onSelectionChange: (selection: ChartSelection) => void;
 };
@@ -76,6 +88,8 @@ const TAG_HEIGHT = 20;
 
 const TAG_PADDING = 6;
 
+const BOX_GAP = 12;
+
 type Tag = {
   text: string;
   centerX: number;
@@ -113,6 +127,18 @@ function HoverTime({ tag }: { tag: Tag }) {
   );
 }
 
+function liveExtremes(series: ChartSeries, baseline: number) {
+  if (series.kind === "candles") {
+    const candle = series.history.points.at(-1);
+
+    return candle ? [candle.high, candle.low] : [baseline];
+  }
+
+  const price = series.history.points.at(-1)?.price ?? baseline;
+
+  return [price, series.history.liveRange.low, series.history.liveRange.high];
+}
+
 function priceAxis(range: Range, plotHeight: number) {
   const ticks = niceTicks(range, Math.max(2, Math.round(plotHeight / PRICE_LABEL_SPACING)), CENT);
   const format = ticks.step >= 1 ? WHOLE_DOLLARS : CENTS;
@@ -146,13 +172,14 @@ export function PriceChart({
   label,
   summary,
   describePoint,
-  history,
+  timeTag,
+  pointBox,
+  series,
   baseline,
   showBaseline,
   direction,
   timeLabels,
   priceLabels,
-  fill,
   selection,
   onSelectionChange,
 }: PriceChartProps) {
@@ -180,10 +207,15 @@ export function PriceChart({
     return () => document.removeEventListener("pointerdown", clearPin);
   }, [selection.pinned]);
 
-  const axis = timeAxis(history);
-  const settled = history.points.slice(0, -1).map((point) => point.price);
-  const livePrice = history.points.at(-1)?.price ?? baseline;
-  const yRange: Range = priceRange(showBaseline ? [...settled, baseline] : settled, livePrice);
+  const history = series.history;
+  const axis = timeAxis(history, series.kind === "candles" ? "slots" : "points");
+  const lastIndex = history.points.length - 1;
+  const settled =
+    series.kind === "candles"
+      ? series.history.points.slice(0, -1).flatMap((candle) => [candle.high, candle.low])
+      : history.points.slice(0, -1).map((point) => point.price);
+  const live = liveExtremes(series, baseline);
+  const yRange: Range = priceRange(showBaseline ? [...settled, baseline] : settled, live);
   const top = EDGE + LABEL_ROW;
   const bottom = Math.max(top, height - EDGE - (timeLabels ? LABEL_ROW : 0));
   const prices = priceLabels ? priceAxis(yRange, bottom - top) : NO_PRICE_AXIS;
@@ -193,17 +225,28 @@ export function PriceChart({
   const linePoints = history.points.map(
     (point, index) => [x.at(axis.position(index)), y.at(point.price)] as const,
   );
+  const centers = linePoints.map(([center]) => center);
+  const slot = Math.abs((centers[1] ?? plot.end) - (centers[0] ?? plot.start));
   const line = pathThrough(linePoints);
   const lastPoint = linePoints.at(-1) ?? [0, 0];
   const firstPoint = linePoints[0] ?? [0, 0];
-  const lastIndex = history.points.length - 1;
   const shownPoint = shownIndex === null ? null : linePoints[shownIndex];
   const labelY = height - LABEL_ROW / 2;
   const hoveredPoint = shownIndex === null ? undefined : history.points[shownIndex];
   const tag =
-    hoveredPoint && shownPoint
-      ? tagAt(pointTime(history.period, hoveredPoint), shownPoint[0], width)
+    !pointBox && hoveredPoint && shownPoint && shownIndex !== null
+      ? tagAt(timeTag(shownIndex), shownPoint[0], width)
       : null;
+  const box = shownIndex !== null && shownPoint ? pointBox?.render(shownIndex) : undefined;
+  const boxSide = shownPoint && shownPoint[0] > (plot.start + plot.end) / 2 ? "start" : "end";
+  const boxPosition =
+    pointBox?.place === "corner" || !shownPoint
+      ? { top: plot.top, left: plot.start }
+      : {
+          top: plot.top,
+          left: boxSide === "end" ? shownPoint[0] + BOX_GAP : undefined,
+          right: boxSide === "start" ? width - shownPoint[0] + BOX_GAP : undefined,
+        };
 
   function indexAt(event: PointerEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -362,7 +405,7 @@ export function PriceChart({
             />
           )}
 
-          {fill && (
+          {series.kind === "line" && series.fill && (
             <>
               <defs>
                 <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
@@ -377,28 +420,46 @@ export function PriceChart({
             </>
           )}
 
-          <path d={line} className={styles.line} />
-
           {shownPoint && (
-            <>
-              <line
-                x1={shownPoint[0]}
-                x2={shownPoint[0]}
-                y1={plot.top - EDGE}
-                y2={plot.bottom + EDGE}
-                className={styles.cursor}
-              />
-              <circle
-                cx={shownPoint[0]}
-                cy={shownPoint[1]}
-                r={CURSOR_DOT_RADIUS}
-                className={styles.dot}
-              />
-            </>
+            <line
+              x1={shownPoint[0]}
+              x2={shownPoint[0]}
+              y1={plot.top - EDGE}
+              y2={plot.bottom + EDGE}
+              className={styles.cursor}
+            />
+          )}
+
+          {series.kind === "line" && <path d={line} className={styles.line} />}
+
+          {series.kind === "candles" && (
+            <CandleMarks
+              candles={series.history.points}
+              centers={centers}
+              slot={slot}
+              y={y}
+              look={series.look}
+              shownIndex={shownIndex}
+            />
+          )}
+
+          {series.kind === "line" && shownPoint && (
+            <circle
+              cx={shownPoint[0]}
+              cy={shownPoint[1]}
+              r={CURSOR_DOT_RADIUS}
+              className={styles.dot}
+            />
           )}
 
           {tag && <HoverTime tag={tag} />}
         </svg>
+      )}
+
+      {box && (
+        <div className={styles.box} style={boxPosition}>
+          {box}
+        </div>
       )}
     </div>
   );

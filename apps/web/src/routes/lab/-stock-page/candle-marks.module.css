@@ -1,0 +1,31 @@
+.candles {
+  --candle-loss-color: var(--color-feedback-loss);
+  --candle-flat-color: var(--color-text-muted);
+}
+
+.gain {
+  color: var(--color-chart-gain);
+}
+
+.loss {
+  color: var(--candle-loss-color);
+}
+
+.flat {
+  color: var(--candle-flat-color);
+}
+
+.wick {
+  stroke: currentColor;
+  stroke-width: var(--wick-width, 1px);
+  shape-rendering: crispEdges;
+}
+
+.body {
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+
+.faded {
+  opacity: 0.3;
+}
