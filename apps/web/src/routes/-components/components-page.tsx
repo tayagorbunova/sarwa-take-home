@@ -6,6 +6,7 @@ import { NavigationSection } from "./navigation-section.tsx";
 import { SearchFieldSection } from "./search-field-section.tsx";
 import { SegmentedControlSection } from "./segmented-control-section.tsx";
 import { ShapeSection } from "./shape-section.tsx";
+import { SkeletonSection } from "./skeleton-section.tsx";
 import { SparklineSection } from "./sparkline-section.tsx";
 import { TypeSection } from "./type-section.tsx";
 import { VisuallyHiddenSection } from "./visually-hidden-section.tsx";
@@ -30,6 +31,7 @@ export function ComponentsPage() {
       <SparklineSection />
       <SearchFieldSection />
       <VisuallyHiddenSection />
+      <SkeletonSection />
     </div>
   );
 }
