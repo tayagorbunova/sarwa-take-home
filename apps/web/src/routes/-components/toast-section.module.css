@@ -1,0 +1,12 @@
+.stage {
+  contain: layout;
+  inline-size: 18rem;
+  max-inline-size: 100%;
+  block-size: 8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  &[data-size="tall"] {
+    block-size: 14rem;
+  }
+}
