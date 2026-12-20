@@ -4,31 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)" />
     <script>
       {
-        const LIGHT_PAGE = "#ffffff";
-        const DARK_PAGE = "#101010";
         const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
-        const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-        const darkSystem = matchMedia("(prefers-color-scheme: dark)");
-
         const applySavedTheme = () => {
           colorSchemeMeta.content = localStorage.getItem("theme") ?? "light dark";
         };
 
-        const matchThemeColor = () => {
-          const choice = colorSchemeMeta.content;
-          const isDark = choice === "dark" || (choice !== "light" && darkSystem.matches);
-
-          themeColorMeta.content = isDark ? DARK_PAGE : LIGHT_PAGE;
-        };
-
-        new MutationObserver(matchThemeColor).observe(colorSchemeMeta, {
-          attributeFilter: ["content"],
-        });
-        darkSystem.addEventListener("change", matchThemeColor);
-        matchThemeColor();
         applySavedTheme();
         addEventListener("storage", applySavedTheme);
       }
