@@ -1,0 +1,170 @@
+import {
+  candleHistorySchema,
+  periodSchema,
+  priceHistorySchema,
+  type Stock,
+  statisticsSchema,
+  stockListSchema,
+} from "@sarwa-take-home/contracts";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
+import { buildServer } from "../server.ts";
+
+const THURSDAY_AFTERNOON = Date.UTC(2026, 11, 17, 19, 5);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(THURSDAY_AFTERNOON);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function startServer() {
+  const server = buildServer({});
+  onTestFinished(() => server.close());
+
+  return server;
+}
+
+async function getJson(url: string, server = startServer()) {
+  const response = await server.inject({ url });
+
+  return { status: response.statusCode, body: response.json<unknown>() };
+}
+
+async function listedStock(symbol: string, server = startServer()): Promise<Stock> {
+  const { body } = await getJson("/api/stocks", server);
+  const stocks = stockListSchema.parse(body);
+  const stock = stocks.find((listed) => listed.symbol === symbol);
+
+  if (!stock) {
+    throw new Error(`${symbol} is not listed`);
+  }
+
+  return stock;
+}
+
+test("returns the same price for the same moment after a restart", async () => {
+  const before = await getJson("/api/stocks/AAPL/history?period=1D");
+  vi.setSystemTime(THURSDAY_AFTERNOON + 60 * 60 * 1000);
+  const afterRestart = await getJson("/api/stocks/AAPL/history?period=1D&clockOffset=-3600000");
+
+  expect(before.status).toBe(200);
+  expect(afterRestart.body).toEqual(before.body);
+});
+
+test("the 1Y history starts at the close a year back", async () => {
+  const { body } = await getJson("/api/stocks/AAPL/history?period=1Y");
+  const history = priceHistorySchema.parse(body);
+  const closeAYearBack = Date.UTC(2025, 11, 17, 21);
+
+  expect(history.points[0]?.time).toBe(closeAYearBack);
+});
+
+test.each(periodSchema.options)("%s history ends at the live price", async (period) => {
+  const server = startServer();
+  const stock = await listedStock("AAPL", server);
+  const { body } = await getJson(`/api/stocks/AAPL/history?period=${period}`, server);
+  const history = priceHistorySchema.parse(body);
+
+  expect(history.points.at(-1)?.price).toBe(stock.quote.price);
+});
+
+test("the 1D history starts at 8 PM the evening before, with a point every 5 minutes", async () => {
+  const { body } = await getJson("/api/stocks/AAPL/history?period=1D");
+  const history = priceHistorySchema.parse(body);
+  const wednesdayEvening = Date.UTC(2026, 11, 17, 1);
+
+  expect(history.points[0]?.time).toBe(wednesdayEvening);
+  expect(history.points[1]?.time).toBe(wednesdayEvening + 5 * 60_000);
+});
+
+test("uses Apple's real close on December 18, 2026", async () => {
+  vi.setSystemTime(Date.UTC(2026, 11, 21, 15));
+  const { body } = await getJson("/api/stocks/AAPL/history?period=3M");
+  const history = priceHistorySchema.parse(body);
+  const fridayClose = Date.UTC(2026, 11, 18, 21);
+
+  expect(history.points.find((point) => point.time === fridayClose)?.price).toBe("337.76");
+});
+
+test("SpaceX's history starts at its close on its listing day, June 12, 2026", async () => {
+  const { body } = await getJson("/api/stocks/SPCX/history?period=5Y");
+  const history = priceHistorySchema.parse(body);
+
+  expect(history.points[0]).toEqual({
+    time: Date.UTC(2026, 5, 12, 20),
+    price: "160.95",
+    session: "regular",
+  });
+});
+
+test.each(periodSchema.options)(
+  "every %s candle's high and low hold its open and close",
+  async (period) => {
+    const { body } = await getJson(`/api/stocks/TSLA/candles?period=${period}`);
+    const { candles } = candleHistorySchema.parse(body);
+
+    expect(candles.length).toBeGreaterThan(0);
+
+    for (const candle of candles) {
+      const prices = [candle.open, candle.close].map(Number);
+
+      expect(Number(candle.high)).toBeGreaterThanOrEqual(Math.max(...prices));
+      expect(Number(candle.low)).toBeLessThanOrEqual(Math.min(...prices));
+    }
+  },
+);
+
+test.each(["1D", "1W", "1M"])("the last %s candle follows the live price", async (period) => {
+  const server = startServer();
+  const stock = await listedStock("NVDA", server);
+  const { body } = await getJson(`/api/stocks/NVDA/candles?period=${period}`, server);
+  const { candles } = candleHistorySchema.parse(body);
+
+  expect(candles.at(-1)?.close).toBe(stock.quote.price);
+});
+
+test("returns 404 for a stock it doesn't list", async () => {
+  const { status } = await getJson("/api/stocks/ZZZZ/history?period=1D");
+
+  expect(status).toBe(404);
+});
+
+test.each(["AAPL", "MA", "ANT"])(
+  "%s's finished day has the open, high, low and close of its real trades",
+  async (symbol) => {
+    vi.setSystemTime(Date.UTC(2026, 11, 19, 17));
+    const server = startServer();
+    const { regularSession } = (await listedStock(symbol, server)).quote;
+    const { body } = await getJson(`/api/stocks/${symbol}/candles?period=1D`, server);
+    const opening = Date.UTC(2026, 11, 18, 14, 30);
+    const closing = Date.UTC(2026, 11, 18, 21);
+    const regular = candleHistorySchema
+      .parse(body)
+      .candles.filter((candle) => candle.time >= opening && candle.time < closing);
+
+    expect(regularSession.date).toBe("2026-12-18");
+    expect(regularSession.open).toBe(regular[0]?.open);
+    expect(regularSession.high).toBe(
+      Math.max(...regular.map((candle) => Number(candle.high))).toFixed(2),
+    );
+    expect(regularSession.low).toBe(
+      Math.min(...regular.map((candle) => Number(candle.low))).toFixed(2),
+    );
+    expect(regularSession.close).toBe(regular.at(-1)?.close);
+  },
+);
+
+test("the 52-week range spans the past year's candles", async () => {
+  const server = startServer();
+  const statistics = await getJson("/api/stocks/AAPL/statistics", server);
+  const year = await getJson("/api/stocks/AAPL/candles?period=1Y", server);
+  const { candles } = candleHistorySchema.parse(year.body);
+
+  expect(statisticsSchema.parse(statistics.body).fiftyTwoWeekRange).toEqual({
+    low: Math.min(...candles.map((candle) => Number(candle.low))).toFixed(2),
+    high: Math.max(...candles.map((candle) => Number(candle.high))).toFixed(2),
+  });
+});
