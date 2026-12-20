@@ -4,6 +4,7 @@ import { ColourSection } from "./colour-section.tsx";
 import styles from "./components-page.module.css";
 import { FlashingPriceSection } from "./flashing-price-section.tsx";
 import { IconButtonSection } from "./icon-button-section.tsx";
+import { MarketStatusSection } from "./market-status-section.tsx";
 import { MotionSection } from "./motion-section.tsx";
 import { NavigationSection } from "./navigation-section.tsx";
 import { SearchFieldSection } from "./search-field-section.tsx";
@@ -40,6 +41,7 @@ export function ComponentsPage() {
       <StockLogoSection />
       <FlashingPriceSection />
       <ChangeTextSection />
+      <MarketStatusSection />
     </div>
   );
 }
