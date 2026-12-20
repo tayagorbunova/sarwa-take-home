@@ -2,15 +2,20 @@ import type { MarketStatus, Quote, Stock } from "@sarwa-take-home/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
-import { PriceStream } from "./price-stream.ts";
+import { type Connection, PriceStream } from "./price-stream.ts";
 import { stockListQuery } from "./stock-list.ts";
 
 type LivePrices = {
   quotes: Partial<Record<string, Quote>>;
   market: MarketStatus | undefined;
+  connection: Connection;
 };
 
-const useLivePricesStore = create<LivePrices>()(() => ({ quotes: {}, market: undefined }));
+const useLivePricesStore = create<LivePrices>()(() => ({
+  quotes: {},
+  market: undefined,
+  connection: { kind: "live" },
+}));
 
 function listedSymbols(stocks: Stock[]) {
   return stocks.map((stock) => stock.symbol);
@@ -60,6 +65,9 @@ export function useLivePrices() {
       onReconnect: () => {
         void queryClient.invalidateQueries({ queryKey: stockListQuery.queryKey });
       },
+      onConnection: (connection) => {
+        useLivePricesStore.setState({ connection });
+      },
     });
 
     stream.current = opened;
@@ -85,4 +93,8 @@ export function useLatestQuote(listed: Quote) {
 
 export function useMarketStatus() {
   return useLivePricesStore((state) => state.market);
+}
+
+export function useConnection() {
+  return useLivePricesStore((state) => state.connection);
 }
