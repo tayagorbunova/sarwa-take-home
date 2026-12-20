@@ -57,6 +57,7 @@ type QuietListProps = {
   values: QuietValues;
   quotes: readonly MockQuote[];
   renderLink?: (props: RowLinkProps) => ReactNode;
+  frozen?: boolean;
 };
 
 type ChangeTextProps = {
@@ -109,10 +110,10 @@ function HashLink({ quote, className }: RowLinkProps) {
   );
 }
 
-export function QuietList({ values, quotes, renderLink = HashLink }: QuietListProps) {
+export function QuietList({ values, quotes, renderLink = HashLink, frozen }: QuietListProps) {
   return (
     <div className={styles.frame}>
-      <ul role="list" {...listAttributes(values)}>
+      <ul role="list" data-frozen={frozen} {...listAttributes(values)}>
         {quotes.map((quote) => (
           <li
             key={quote.symbol}

@@ -8,6 +8,7 @@ import { ThemeSwitch } from "./theme-switch.tsx";
 
 type NavFrameProps = {
   navWidth: number;
+  end?: ReactNode;
   children: ReactNode;
 };
 
@@ -23,7 +24,7 @@ const SECTIONS = [
   { section: "docs", path: "/docs", label: "Docs" },
 ] as const satisfies readonly Section[];
 
-export function NavFrame({ navWidth, children }: NavFrameProps) {
+export function NavFrame({ navWidth, end, children }: NavFrameProps) {
   const app = useLabApp();
   const current = useLabSection();
 
@@ -57,6 +58,7 @@ export function NavFrame({ navWidth, children }: NavFrameProps) {
         </nav>
         <div className={styles.end}>
           <ThemeSwitch />
+          {end}
         </div>
       </div>
       <div className={styles.content}>{children}</div>

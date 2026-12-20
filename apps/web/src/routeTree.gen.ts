@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentsRouteImport } from './routes/components'
 import { Route as LabCandlesRouteImport } from './routes/lab/candles'
+import { Route as LabConnectionRouteImport } from './routes/lab/connection'
+import { Route as LabDemoPanelRouteImport } from './routes/lab/demo-panel'
 import { Route as LabKeyNumbersRouteImport } from './routes/lab/key-numbers'
 import { Route as LabLayoutRouteImport } from './routes/lab/layout'
 import { Route as LabMarketStatusRouteImport } from './routes/lab/market-status'
@@ -20,10 +22,18 @@ import { Route as LabStockPageRouteImport } from './routes/lab/stock-page'
 import { Route as LabCandlesIndexRouteImport } from './routes/lab/candles/index'
 import { Route as LabCandlesComponentsRouteImport } from './routes/lab/candles/components'
 import { Route as LabCandlesDocsRouteImport } from './routes/lab/candles/docs'
+import { Route as LabConnectionIndexRouteImport } from './routes/lab/connection/index'
+import { Route as LabConnectionComponentsRouteImport } from './routes/lab/connection/components'
+import { Route as LabConnectionDocsRouteImport } from './routes/lab/connection/docs'
+import { Route as LabDemoPanelIndexRouteImport } from './routes/lab/demo-panel/index'
+import { Route as LabDemoPanelComponentsRouteImport } from './routes/lab/demo-panel/components'
+import { Route as LabDemoPanelDocsRouteImport } from './routes/lab/demo-panel/docs'
 import { Route as LabLayoutIndexRouteImport } from './routes/lab/layout/index'
 import { Route as LabLayoutComponentsRouteImport } from './routes/lab/layout/components'
 import { Route as LabLayoutDocsRouteImport } from './routes/lab/layout/docs'
 import { Route as LabCandlesStocksSymbolRouteImport } from './routes/lab/candles/stocks.$symbol'
+import { Route as LabConnectionStocksSymbolRouteImport } from './routes/lab/connection/stocks.$symbol'
+import { Route as LabDemoPanelStocksSymbolRouteImport } from './routes/lab/demo-panel/stocks.$symbol'
 import { Route as LabLayoutStocksSymbolRouteImport } from './routes/lab/layout/stocks.$symbol'
 
 const IndexRoute = IndexRouteImport.update({
@@ -39,6 +49,16 @@ const ComponentsRoute = ComponentsRouteImport.update({
 const LabCandlesRoute = LabCandlesRouteImport.update({
   id: '/lab/candles',
   path: '/lab/candles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabConnectionRoute = LabConnectionRouteImport.update({
+  id: '/lab/connection',
+  path: '/lab/connection',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabDemoPanelRoute = LabDemoPanelRouteImport.update({
+  id: '/lab/demo-panel',
+  path: '/lab/demo-panel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabKeyNumbersRoute = LabKeyNumbersRouteImport.update({
@@ -81,6 +101,36 @@ const LabCandlesDocsRoute = LabCandlesDocsRouteImport.update({
   path: '/docs',
   getParentRoute: () => LabCandlesRoute,
 } as any)
+const LabConnectionIndexRoute = LabConnectionIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LabConnectionRoute,
+} as any)
+const LabConnectionComponentsRoute = LabConnectionComponentsRouteImport.update({
+  id: '/components',
+  path: '/components',
+  getParentRoute: () => LabConnectionRoute,
+} as any)
+const LabConnectionDocsRoute = LabConnectionDocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => LabConnectionRoute,
+} as any)
+const LabDemoPanelIndexRoute = LabDemoPanelIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LabDemoPanelRoute,
+} as any)
+const LabDemoPanelComponentsRoute = LabDemoPanelComponentsRouteImport.update({
+  id: '/components',
+  path: '/components',
+  getParentRoute: () => LabDemoPanelRoute,
+} as any)
+const LabDemoPanelDocsRoute = LabDemoPanelDocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => LabDemoPanelRoute,
+} as any)
 const LabLayoutIndexRoute = LabLayoutIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -101,6 +151,18 @@ const LabCandlesStocksSymbolRoute = LabCandlesStocksSymbolRouteImport.update({
   path: '/stocks/$symbol',
   getParentRoute: () => LabCandlesRoute,
 } as any)
+const LabConnectionStocksSymbolRoute =
+  LabConnectionStocksSymbolRouteImport.update({
+    id: '/stocks/$symbol',
+    path: '/stocks/$symbol',
+    getParentRoute: () => LabConnectionRoute,
+  } as any)
+const LabDemoPanelStocksSymbolRoute =
+  LabDemoPanelStocksSymbolRouteImport.update({
+    id: '/stocks/$symbol',
+    path: '/stocks/$symbol',
+    getParentRoute: () => LabDemoPanelRoute,
+  } as any)
 const LabLayoutStocksSymbolRoute = LabLayoutStocksSymbolRouteImport.update({
   id: '/stocks/$symbol',
   path: '/stocks/$symbol',
@@ -111,6 +173,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/lab/candles': typeof LabCandlesRouteWithChildren
+  '/lab/connection': typeof LabConnectionRouteWithChildren
+  '/lab/demo-panel': typeof LabDemoPanelRouteWithChildren
   '/lab/key-numbers': typeof LabKeyNumbersRoute
   '/lab/layout': typeof LabLayoutRouteWithChildren
   '/lab/market-status': typeof LabMarketStatusRoute
@@ -118,11 +182,19 @@ export interface FileRoutesByFullPath {
   '/lab/stock-page': typeof LabStockPageRoute
   '/lab/candles/components': typeof LabCandlesComponentsRoute
   '/lab/candles/docs': typeof LabCandlesDocsRoute
+  '/lab/connection/components': typeof LabConnectionComponentsRoute
+  '/lab/connection/docs': typeof LabConnectionDocsRoute
+  '/lab/demo-panel/components': typeof LabDemoPanelComponentsRoute
+  '/lab/demo-panel/docs': typeof LabDemoPanelDocsRoute
   '/lab/layout/components': typeof LabLayoutComponentsRoute
   '/lab/layout/docs': typeof LabLayoutDocsRoute
   '/lab/candles/': typeof LabCandlesIndexRoute
+  '/lab/connection/': typeof LabConnectionIndexRoute
+  '/lab/demo-panel/': typeof LabDemoPanelIndexRoute
   '/lab/layout/': typeof LabLayoutIndexRoute
   '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
+  '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
+  '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRoutesByTo {
@@ -134,11 +206,19 @@ export interface FileRoutesByTo {
   '/lab/stock-page': typeof LabStockPageRoute
   '/lab/candles/components': typeof LabCandlesComponentsRoute
   '/lab/candles/docs': typeof LabCandlesDocsRoute
+  '/lab/connection/components': typeof LabConnectionComponentsRoute
+  '/lab/connection/docs': typeof LabConnectionDocsRoute
+  '/lab/demo-panel/components': typeof LabDemoPanelComponentsRoute
+  '/lab/demo-panel/docs': typeof LabDemoPanelDocsRoute
   '/lab/layout/components': typeof LabLayoutComponentsRoute
   '/lab/layout/docs': typeof LabLayoutDocsRoute
   '/lab/candles': typeof LabCandlesIndexRoute
+  '/lab/connection': typeof LabConnectionIndexRoute
+  '/lab/demo-panel': typeof LabDemoPanelIndexRoute
   '/lab/layout': typeof LabLayoutIndexRoute
   '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
+  '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
+  '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRoutesById {
@@ -146,6 +226,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/lab/candles': typeof LabCandlesRouteWithChildren
+  '/lab/connection': typeof LabConnectionRouteWithChildren
+  '/lab/demo-panel': typeof LabDemoPanelRouteWithChildren
   '/lab/key-numbers': typeof LabKeyNumbersRoute
   '/lab/layout': typeof LabLayoutRouteWithChildren
   '/lab/market-status': typeof LabMarketStatusRoute
@@ -153,11 +235,19 @@ export interface FileRoutesById {
   '/lab/stock-page': typeof LabStockPageRoute
   '/lab/candles/components': typeof LabCandlesComponentsRoute
   '/lab/candles/docs': typeof LabCandlesDocsRoute
+  '/lab/connection/components': typeof LabConnectionComponentsRoute
+  '/lab/connection/docs': typeof LabConnectionDocsRoute
+  '/lab/demo-panel/components': typeof LabDemoPanelComponentsRoute
+  '/lab/demo-panel/docs': typeof LabDemoPanelDocsRoute
   '/lab/layout/components': typeof LabLayoutComponentsRoute
   '/lab/layout/docs': typeof LabLayoutDocsRoute
   '/lab/candles/': typeof LabCandlesIndexRoute
+  '/lab/connection/': typeof LabConnectionIndexRoute
+  '/lab/demo-panel/': typeof LabDemoPanelIndexRoute
   '/lab/layout/': typeof LabLayoutIndexRoute
   '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
+  '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
+  '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRouteTypes {
@@ -166,6 +256,8 @@ export interface FileRouteTypes {
     | '/'
     | '/components'
     | '/lab/candles'
+    | '/lab/connection'
+    | '/lab/demo-panel'
     | '/lab/key-numbers'
     | '/lab/layout'
     | '/lab/market-status'
@@ -173,11 +265,19 @@ export interface FileRouteTypes {
     | '/lab/stock-page'
     | '/lab/candles/components'
     | '/lab/candles/docs'
+    | '/lab/connection/components'
+    | '/lab/connection/docs'
+    | '/lab/demo-panel/components'
+    | '/lab/demo-panel/docs'
     | '/lab/layout/components'
     | '/lab/layout/docs'
     | '/lab/candles/'
+    | '/lab/connection/'
+    | '/lab/demo-panel/'
     | '/lab/layout/'
     | '/lab/candles/stocks/$symbol'
+    | '/lab/connection/stocks/$symbol'
+    | '/lab/demo-panel/stocks/$symbol'
     | '/lab/layout/stocks/$symbol'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -189,17 +289,27 @@ export interface FileRouteTypes {
     | '/lab/stock-page'
     | '/lab/candles/components'
     | '/lab/candles/docs'
+    | '/lab/connection/components'
+    | '/lab/connection/docs'
+    | '/lab/demo-panel/components'
+    | '/lab/demo-panel/docs'
     | '/lab/layout/components'
     | '/lab/layout/docs'
     | '/lab/candles'
+    | '/lab/connection'
+    | '/lab/demo-panel'
     | '/lab/layout'
     | '/lab/candles/stocks/$symbol'
+    | '/lab/connection/stocks/$symbol'
+    | '/lab/demo-panel/stocks/$symbol'
     | '/lab/layout/stocks/$symbol'
   id:
     | '__root__'
     | '/'
     | '/components'
     | '/lab/candles'
+    | '/lab/connection'
+    | '/lab/demo-panel'
     | '/lab/key-numbers'
     | '/lab/layout'
     | '/lab/market-status'
@@ -207,11 +317,19 @@ export interface FileRouteTypes {
     | '/lab/stock-page'
     | '/lab/candles/components'
     | '/lab/candles/docs'
+    | '/lab/connection/components'
+    | '/lab/connection/docs'
+    | '/lab/demo-panel/components'
+    | '/lab/demo-panel/docs'
     | '/lab/layout/components'
     | '/lab/layout/docs'
     | '/lab/candles/'
+    | '/lab/connection/'
+    | '/lab/demo-panel/'
     | '/lab/layout/'
     | '/lab/candles/stocks/$symbol'
+    | '/lab/connection/stocks/$symbol'
+    | '/lab/demo-panel/stocks/$symbol'
     | '/lab/layout/stocks/$symbol'
   fileRoutesById: FileRoutesById
 }
@@ -219,6 +337,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComponentsRoute: typeof ComponentsRoute
   LabCandlesRoute: typeof LabCandlesRouteWithChildren
+  LabConnectionRoute: typeof LabConnectionRouteWithChildren
+  LabDemoPanelRoute: typeof LabDemoPanelRouteWithChildren
   LabKeyNumbersRoute: typeof LabKeyNumbersRoute
   LabLayoutRoute: typeof LabLayoutRouteWithChildren
   LabMarketStatusRoute: typeof LabMarketStatusRoute
@@ -247,6 +367,20 @@ declare module '@tanstack/react-router' {
       path: '/lab/candles'
       fullPath: '/lab/candles'
       preLoaderRoute: typeof LabCandlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/connection': {
+      id: '/lab/connection'
+      path: '/lab/connection'
+      fullPath: '/lab/connection'
+      preLoaderRoute: typeof LabConnectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/demo-panel': {
+      id: '/lab/demo-panel'
+      path: '/lab/demo-panel'
+      fullPath: '/lab/demo-panel'
+      preLoaderRoute: typeof LabDemoPanelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lab/key-numbers': {
@@ -305,6 +439,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabCandlesDocsRouteImport
       parentRoute: typeof LabCandlesRoute
     }
+    '/lab/connection/': {
+      id: '/lab/connection/'
+      path: '/'
+      fullPath: '/lab/connection/'
+      preLoaderRoute: typeof LabConnectionIndexRouteImport
+      parentRoute: typeof LabConnectionRoute
+    }
+    '/lab/connection/components': {
+      id: '/lab/connection/components'
+      path: '/components'
+      fullPath: '/lab/connection/components'
+      preLoaderRoute: typeof LabConnectionComponentsRouteImport
+      parentRoute: typeof LabConnectionRoute
+    }
+    '/lab/connection/docs': {
+      id: '/lab/connection/docs'
+      path: '/docs'
+      fullPath: '/lab/connection/docs'
+      preLoaderRoute: typeof LabConnectionDocsRouteImport
+      parentRoute: typeof LabConnectionRoute
+    }
+    '/lab/demo-panel/': {
+      id: '/lab/demo-panel/'
+      path: '/'
+      fullPath: '/lab/demo-panel/'
+      preLoaderRoute: typeof LabDemoPanelIndexRouteImport
+      parentRoute: typeof LabDemoPanelRoute
+    }
+    '/lab/demo-panel/components': {
+      id: '/lab/demo-panel/components'
+      path: '/components'
+      fullPath: '/lab/demo-panel/components'
+      preLoaderRoute: typeof LabDemoPanelComponentsRouteImport
+      parentRoute: typeof LabDemoPanelRoute
+    }
+    '/lab/demo-panel/docs': {
+      id: '/lab/demo-panel/docs'
+      path: '/docs'
+      fullPath: '/lab/demo-panel/docs'
+      preLoaderRoute: typeof LabDemoPanelDocsRouteImport
+      parentRoute: typeof LabDemoPanelRoute
+    }
     '/lab/layout/': {
       id: '/lab/layout/'
       path: '/'
@@ -332,6 +508,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/lab/candles/stocks/$symbol'
       preLoaderRoute: typeof LabCandlesStocksSymbolRouteImport
       parentRoute: typeof LabCandlesRoute
+    }
+    '/lab/connection/stocks/$symbol': {
+      id: '/lab/connection/stocks/$symbol'
+      path: '/stocks/$symbol'
+      fullPath: '/lab/connection/stocks/$symbol'
+      preLoaderRoute: typeof LabConnectionStocksSymbolRouteImport
+      parentRoute: typeof LabConnectionRoute
+    }
+    '/lab/demo-panel/stocks/$symbol': {
+      id: '/lab/demo-panel/stocks/$symbol'
+      path: '/stocks/$symbol'
+      fullPath: '/lab/demo-panel/stocks/$symbol'
+      preLoaderRoute: typeof LabDemoPanelStocksSymbolRouteImport
+      parentRoute: typeof LabDemoPanelRoute
     }
     '/lab/layout/stocks/$symbol': {
       id: '/lab/layout/stocks/$symbol'
@@ -361,6 +551,42 @@ const LabCandlesRouteWithChildren = LabCandlesRoute._addFileChildren(
   LabCandlesRouteChildren,
 )
 
+interface LabConnectionRouteChildren {
+  LabConnectionComponentsRoute: typeof LabConnectionComponentsRoute
+  LabConnectionDocsRoute: typeof LabConnectionDocsRoute
+  LabConnectionIndexRoute: typeof LabConnectionIndexRoute
+  LabConnectionStocksSymbolRoute: typeof LabConnectionStocksSymbolRoute
+}
+
+const LabConnectionRouteChildren: LabConnectionRouteChildren = {
+  LabConnectionComponentsRoute: LabConnectionComponentsRoute,
+  LabConnectionDocsRoute: LabConnectionDocsRoute,
+  LabConnectionIndexRoute: LabConnectionIndexRoute,
+  LabConnectionStocksSymbolRoute: LabConnectionStocksSymbolRoute,
+}
+
+const LabConnectionRouteWithChildren = LabConnectionRoute._addFileChildren(
+  LabConnectionRouteChildren,
+)
+
+interface LabDemoPanelRouteChildren {
+  LabDemoPanelComponentsRoute: typeof LabDemoPanelComponentsRoute
+  LabDemoPanelDocsRoute: typeof LabDemoPanelDocsRoute
+  LabDemoPanelIndexRoute: typeof LabDemoPanelIndexRoute
+  LabDemoPanelStocksSymbolRoute: typeof LabDemoPanelStocksSymbolRoute
+}
+
+const LabDemoPanelRouteChildren: LabDemoPanelRouteChildren = {
+  LabDemoPanelComponentsRoute: LabDemoPanelComponentsRoute,
+  LabDemoPanelDocsRoute: LabDemoPanelDocsRoute,
+  LabDemoPanelIndexRoute: LabDemoPanelIndexRoute,
+  LabDemoPanelStocksSymbolRoute: LabDemoPanelStocksSymbolRoute,
+}
+
+const LabDemoPanelRouteWithChildren = LabDemoPanelRoute._addFileChildren(
+  LabDemoPanelRouteChildren,
+)
+
 interface LabLayoutRouteChildren {
   LabLayoutComponentsRoute: typeof LabLayoutComponentsRoute
   LabLayoutDocsRoute: typeof LabLayoutDocsRoute
@@ -383,6 +609,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComponentsRoute: ComponentsRoute,
   LabCandlesRoute: LabCandlesRouteWithChildren,
+  LabConnectionRoute: LabConnectionRouteWithChildren,
+  LabDemoPanelRoute: LabDemoPanelRouteWithChildren,
   LabKeyNumbersRoute: LabKeyNumbersRoute,
   LabLayoutRoute: LabLayoutRouteWithChildren,
   LabMarketStatusRoute: LabMarketStatusRoute,

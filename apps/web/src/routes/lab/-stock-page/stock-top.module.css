@@ -220,3 +220,27 @@
     opacity: 0;
   }
 }
+
+.top[data-frozen="true"] {
+  --color-feedback-gain: var(--color-text-muted);
+  --color-feedback-loss: var(--color-text-muted);
+  --color-chart-gain: var(--color-text-muted);
+}
+
+.top[data-frozen="true"] .price {
+  color: var(--color-text-muted);
+}
+
+.top[data-frozen="true"] .chart > * {
+  --color-chart-gain: var(--color-text-muted);
+  --color-feedback-loss: var(--color-text-muted);
+}
+
+.pricePlaceholder {
+  display: block;
+  inline-size: 8rem;
+  block-size: 0.75em;
+  margin-block: calc((1lh - 0.75em) / 2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-soft);
+}

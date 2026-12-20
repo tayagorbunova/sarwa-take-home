@@ -13,6 +13,8 @@ const BUSIEST_PACE = 0.6;
 
 const MEASURED_PACES: Record<string, number> = { AAPL: 0.5 };
 
+const MOST_CATCH_UP_TICKS = 60;
+
 export type PriceMove = {
   direction: "up" | "down";
   id: number;
@@ -46,6 +48,8 @@ let moveCount = 0;
 
 let timer: number | undefined;
 
+let frozenAt: number | null = null;
+
 function randomCents(price: number) {
   const cents = Math.round(gaussian(Math.random) * MOVE_VOLATILITY * price * 100);
 
@@ -74,12 +78,57 @@ function move(quote: MockQuote): MockQuote {
   };
 }
 
-function tick() {
-  quotes = quotes.map(move);
-
+function notify() {
   for (const listener of listeners) {
     listener();
   }
+}
+
+function tick() {
+  if (frozenAt !== null) {
+    return;
+  }
+
+  quotes = quotes.map(move);
+  notify();
+}
+
+function catchUp(quote: MockQuote, ticks: number): MockQuote {
+  let next = quote;
+
+  for (let count = 0; count < ticks; count += 1) {
+    next = move(next);
+  }
+
+  if (next.price === quote.price) {
+    return { ...next, lastMove: quote.lastMove };
+  }
+
+  moveCount += 1;
+
+  return {
+    ...next,
+    lastMove: { direction: next.price > quote.price ? "up" : "down", id: moveCount },
+  };
+}
+
+export function freezeMockMarket() {
+  frozenAt ??= Date.now();
+}
+
+export function thawMockMarket() {
+  frozenAt = null;
+}
+
+export function resumeMockMarket() {
+  if (frozenAt === null) {
+    return;
+  }
+
+  const ticks = Math.min(Math.round((Date.now() - frozenAt) / TICK_MS), MOST_CATCH_UP_TICKS);
+  frozenAt = null;
+  quotes = quotes.map((quote) => catchUp(quote, ticks));
+  notify();
 }
 
 function subscribe(listener: () => void) {

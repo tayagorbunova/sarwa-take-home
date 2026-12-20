@@ -28,13 +28,16 @@ function Move({ durationMs, children }: MoveProps) {
 type FramedProps = {
   navWidth: number;
   moveMs: number;
+  navEnd?: ReactNode;
   children: ReactNode;
 };
 
-export function Framed({ navWidth, moveMs, children }: FramedProps) {
+export function Framed({ navWidth, moveMs, navEnd, children }: FramedProps) {
   return (
     <Move durationMs={moveMs}>
-      <NavFrame navWidth={navWidth}>{children}</NavFrame>
+      <NavFrame navWidth={navWidth} end={navEnd}>
+        {children}
+      </NavFrame>
     </Move>
   );
 }

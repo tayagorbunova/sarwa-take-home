@@ -43,6 +43,13 @@ const LENGTHS: Record<Density, Record<Period, CandleLength>> = {
   },
 };
 
+export const APPROVED_CANDLES: CandleSettings = {
+  candles: { bodyShare: 70, wickWidth: 1, dimOthers: false },
+  density: "standard",
+  ohlc: "box by the cursor",
+  switchPlace: "period row",
+};
+
 export const CandleSettingsContext = createContext<CandleSettings | null>(null);
 
 export function useChartChoice(): ChartChoice | undefined {

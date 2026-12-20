@@ -11,6 +11,7 @@ import {
   EmptyWatchlist,
   QUIET_CONTROLS,
   QuietList,
+  QuietPlaceholders,
   type RowLinkProps,
 } from "@/routes/lab/-stock-list/quiet-list.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
@@ -24,6 +25,10 @@ type ListColumnProps = {
   initialFilter?: ListFilter;
   initialQuery?: string;
   watchlist?: ReadonlySet<string>;
+  isLoading?: boolean;
+  frozen?: boolean;
+  missingStatus?: "loading" | "unavailable";
+  clockStart?: number;
 };
 
 const LIST_VALUES = defaultsOf(QUIET_CONTROLS);
@@ -62,6 +67,10 @@ export function ListColumn({
   initialFilter = "all",
   initialQuery = "",
   watchlist,
+  isLoading = false,
+  frozen,
+  missingStatus,
+  clockStart = MOMENT_CLOCKS["regular hours"],
 }: ListColumnProps) {
   const [filter, setFilter] = useState(initialFilter);
   const [query, setQuery] = useState(initialQuery);
@@ -69,13 +78,14 @@ export function ListColumn({
   const stored = useStarred();
   const starred = watchlist ?? stored;
 
+  const loaded = isLoading ? [] : quotes;
   const listed =
-    filter === "watchlist" ? quotes.filter((quote) => starred.has(quote.symbol)) : quotes;
+    filter === "watchlist" ? loaded.filter((quote) => starred.has(quote.symbol)) : loaded;
   const shown = listed.filter((quote) => matches(query, quote.name, quote.symbol));
 
   return (
     <div className={styles.column}>
-      <LiveClocks look={CLOCKS_LOOK} start={MOMENT_CLOCKS["regular hours"]} />
+      <LiveClocks key={clockStart} look={CLOCKS_LOOK} start={clockStart} missing={missingStatus} />
 
       <div className={styles.head}>
         <h1 className={styles.title}>Stocks</h1>
@@ -104,13 +114,14 @@ export function ListColumn({
         </label>
       )}
 
-      {filter === "watchlist" && starred.size === 0 && <EmptyWatchlist />}
+      {isLoading && <QuietPlaceholders values={LIST_VALUES} label="Loading stocks" />}
+      {!isLoading && filter === "watchlist" && starred.size === 0 && <EmptyWatchlist />}
       {listed.length > 0 && shown.length === 0 && query !== "" && (
         <p className={styles.noMatch}>
           No stocks match “<bdi>{query.trim()}</bdi>”
         </p>
       )}
-      <QuietList values={LIST_VALUES} quotes={shown} renderLink={StockLink} />
+      <QuietList values={LIST_VALUES} quotes={shown} renderLink={StockLink} frozen={frozen} />
     </div>
   );
 }
