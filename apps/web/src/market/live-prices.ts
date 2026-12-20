@@ -95,6 +95,12 @@ export function useMarketStatus() {
   return useLivePricesStore((state) => state.market);
 }
 
+export function useIsDisconnected() {
+  return useLivePricesStore(
+    (state) => state.connection.kind === "reconnecting" || state.connection.kind === "offline",
+  );
+}
+
 export function useConnection() {
   return useLivePricesStore((state) => state.connection);
 }

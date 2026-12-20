@@ -14,9 +14,12 @@ type ClocksProps = {
   status: MarketStatus | undefined;
   now: number;
   timeZone?: string;
+  missing?: "loading" | "unavailable";
 };
 
-type StatusProps = Pick<ClocksProps, "status" | "now">;
+type StatusProps = Required<Pick<ClocksProps, "status" | "now" | "missing">>;
+
+type MissingStateProps = Pick<StatusProps, "missing">;
 
 type ClockFaceProps = {
   label: string;
@@ -24,18 +27,27 @@ type ClockFaceProps = {
   now: number;
 };
 
-function Status({ status, now }: StatusProps) {
+function MissingState({ missing }: MissingStateProps) {
+  if (missing === "unavailable") {
+    return m.market_status_unavailable();
+  }
+
+  return <Skeleton width="7rem" />;
+}
+
+function Status({ status, now, missing }: StatusProps) {
   const text =
     status !== undefined && now < status.changesAt
       ? { state: stateText(status), left: timeLeftText(status, now) }
       : undefined;
+  const isUnavailable = text === undefined && missing === "unavailable";
 
   return (
-    <div className={styles.status} aria-busy={text === undefined}>
-      <p role="status" className={styles.state}>
-        {text?.state ?? <Skeleton width="7rem" />}
+    <div className={styles.status} aria-busy={text === undefined && !isUnavailable}>
+      <p role="status" className={styles.state} data-unavailable={isUnavailable}>
+        {text?.state ?? <MissingState missing={missing} />}
       </p>
-      <p className={styles.left}>{text?.left ?? <Skeleton width="9rem" />}</p>
+      {!isUnavailable && <p className={styles.left}>{text?.left ?? <Skeleton width="9rem" />}</p>}
     </div>
   );
 }
@@ -51,10 +63,10 @@ function ClockFace({ label, timeZone, now }: ClockFaceProps) {
   );
 }
 
-export function Clocks({ status, now, timeZone }: ClocksProps) {
+export function Clocks({ status, now, timeZone, missing = "loading" }: ClocksProps) {
   return (
     <section className={styles.clocks} aria-label={m.market_status_label()}>
-      <Status status={status} now={now} />
+      <Status status={status} now={now} missing={missing} />
       <dl className={styles.faces}>
         <ClockFace label={m.market_clock_new_york()} timeZone={NEW_YORK} now={now} />
         {!sharesNewYorkClock(timeZone, now) && (

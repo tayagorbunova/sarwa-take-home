@@ -8,6 +8,7 @@
   "section_components": "Components",
   "stocks_title": "Stocks",
   "market_status_label": "Market status",
+  "market_status_unavailable": "Market status unavailable",
   "market_session_overnight": "Overnight",
   "market_session_pre_market": "Pre-market",
   "market_session_regular": "Market open",

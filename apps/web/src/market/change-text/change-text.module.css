@@ -10,7 +10,8 @@
     color: var(--color-feedback-loss);
   }
 
-  &[data-direction="flat"] {
+  &[data-direction="flat"],
+  &[data-frozen="true"] {
     color: var(--color-text-muted);
   }
 }

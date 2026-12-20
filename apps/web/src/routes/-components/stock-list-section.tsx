@@ -80,41 +80,52 @@ const EXAMPLES: readonly Example[] = [
     width: "narrow",
   },
   { caption: "Couldn’t load", status: { kind: "failed" }, query: "", width: "list" },
-  { caption: "Live prices", status: { kind: "ready", stocks: STOCKS }, query: "", width: "list" },
+  {
+    caption: "Live prices",
+    status: { kind: "ready", stocks: STOCKS, isFrozen: false },
+    query: "",
+    width: "list",
+  },
+  {
+    caption: "While the connection is down: prices, changes and trend lines freeze in grey",
+    status: { kind: "ready", stocks: STOCKS, isFrozen: true },
+    query: "",
+    width: "list",
+  },
   {
     caption: "Under 26rem: the trend line hides and the change shows as a percent",
-    status: { kind: "ready", stocks: STOCKS },
+    status: { kind: "ready", stocks: STOCKS, isFrozen: false },
     query: "",
     width: "narrow",
   },
   {
     caption:
       "Stress: a long name, no logo, a six-figure price, a right-to-left name and a flat day",
-    status: { kind: "ready", stocks: STRESS_STOCKS },
+    status: { kind: "ready", stocks: STRESS_STOCKS, isFrozen: false },
     query: "",
     width: "list",
   },
   {
     caption: "Stress, at the narrowest phone",
-    status: { kind: "ready", stocks: STRESS_STOCKS },
+    status: { kind: "ready", stocks: STRESS_STOCKS, isFrozen: false },
     query: "",
     width: "phone",
   },
   {
     caption: "Searching by the start of a symbol: GOOG finds Alphabet",
-    status: { kind: "ready", stocks: STOCKS },
+    status: { kind: "ready", stocks: STOCKS, isFrozen: false },
     query: "goog",
     width: "list",
   },
   {
     caption: "No match, with a long query",
-    status: { kind: "ready", stocks: STOCKS },
+    status: { kind: "ready", stocks: STOCKS, isFrozen: false },
     query: "berkshirehathawayclassashares",
     width: "phone",
   },
   {
     caption: "No match, with a right-to-left query ending in a number",
-    status: { kind: "ready", stocks: STOCKS },
+    status: { kind: "ready", stocks: STOCKS, isFrozen: false },
     query: "أرامكو 2",
     width: "list",
   },
@@ -139,7 +150,7 @@ export function StockListSection() {
   return (
     <GallerySection
       title="Stock list"
-      description="Each stock’s logo, name and symbol, its trend line for the day, its live price and the change since the last close. Search matches any part of a name or the start of a symbol. While the list loads, placeholder bars stand in for the rows. Screen readers hear when the list is loading, how many stocks show once it loads or a search changes, and when it fails. Try again moves focus to the heading."
+      description="Each stock’s logo, name and symbol, its trend line for the day, its live price and the change since the last close. Search matches any part of a name or the start of a symbol. While the list loads, placeholder bars stand in for the rows. While the connection is down, prices stop and turn grey, with their changes and trend lines, until it’s back. Screen readers hear when the list is loading, how many stocks show once it loads or a search changes, and when it fails. Try again moves focus to the heading."
     >
       <GalleryExamples layout="column">
         {EXAMPLES.map((example) => (

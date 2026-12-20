@@ -1,4 +1,5 @@
 import type { MarketStatus } from "@sarwa-take-home/contracts";
+import type { ComponentProps } from "react";
 import { Clocks } from "@/features/market-status";
 import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-section.tsx";
 import styles from "./market-status-section.module.css";
@@ -9,6 +10,7 @@ type Example = {
   status: MarketStatus | undefined;
   timeZone: string;
   width: "list" | "narrow";
+  missing?: ComponentProps<typeof Clocks>["missing"];
 };
 
 const NEW_YORK_WINTER_HOURS_BEHIND_UTC = 5;
@@ -33,6 +35,22 @@ const EXAMPLES: readonly Example[] = [
     status: undefined,
     timeZone: "Asia/Dubai",
     width: "list",
+  },
+  {
+    caption: "The connection is down before the status loaded",
+    now: newYork(17, 11, 5),
+    status: undefined,
+    timeZone: "Asia/Dubai",
+    width: "list",
+    missing: "unavailable",
+  },
+  {
+    caption: "The connection is down after the session ended, so the old status no longer holds",
+    now: newYork(17, 16, 2),
+    status: status("regular", newYork(17, 11, 5), newYork(17, 16)),
+    timeZone: "Asia/Dubai",
+    width: "list",
+    missing: "unavailable",
   },
   {
     caption: "Overnight",
@@ -117,13 +135,18 @@ export function MarketStatusSection() {
   return (
     <GallerySection
       title="Market status"
-      description="The market’s session and the time left in it, beside the time in New York and in the viewer’s own time zone. The second clock is left out when the viewer’s clock already matches New York’s. Screen readers hear the session name when it changes, but not the time left or the clocks, which change every minute. Each example shows a fixed moment; in the app the clocks tick every minute."
+      description="The market’s session and the time left in it, beside the time in New York and in the viewer’s own time zone. The second clock is left out when the viewer’s clock already matches New York’s. While the connection is down, a status that hasn’t loaded or whose session has ended reads “Market status unavailable”. Screen readers hear the status when it changes, but not the time left or the clocks, which change every minute. Each example shows a fixed moment; in the app the clocks tick every minute."
     >
       <GalleryExamples layout="column">
         {EXAMPLES.map((example) => (
           <GalleryExample key={example.caption} caption={example.caption}>
             <div className={styles.frame} data-width={example.width}>
-              <Clocks status={example.status} now={example.now} timeZone={example.timeZone} />
+              <Clocks
+                status={example.status}
+                now={example.now}
+                timeZone={example.timeZone}
+                missing={example.missing}
+              />
             </div>
           </GalleryExample>
         ))}
