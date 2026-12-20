@@ -12,9 +12,10 @@ import styles from "./stock-pane.module.css";
 type StockPaneProps = {
   stock: MockStock;
   chart?: ChartChoice;
+  isLoading?: boolean;
+  frozen?: boolean;
+  clock?: number;
 };
-
-const CLOCK = LAB_CLOCKS.regular;
 
 const STATISTICS_LOOK: KeyStatisticsLook = {
   columns: "one",
@@ -22,10 +23,10 @@ const STATISTICS_LOOK: KeyStatisticsLook = {
   volumeFormat: "short",
 };
 
-function useLiveQuote(stock: MockStock) {
+function useLiveQuote(stock: MockStock, clock: number) {
   const quotes = useMockQuotes();
   const quote = quotes.find((candidate) => candidate.symbol === stock.symbol) ?? mockQuote(stock);
-  const shift = mockPriceAt(stock, CLOCK) / stock.price;
+  const shift = mockPriceAt(stock, clock) / stock.price;
 
   function shifted(price: number) {
     return Math.round(price * shift * 100) / 100;
@@ -38,9 +39,15 @@ function useLiveQuote(stock: MockStock) {
   };
 }
 
-export function StockPane({ stock, chart }: StockPaneProps) {
-  const quote = useLiveQuote(stock);
-  const numbers = mockKeyNumbers(stock, CLOCK, quote.price, quote.range);
+export function StockPane({
+  stock,
+  chart,
+  isLoading = false,
+  frozen,
+  clock = LAB_CLOCKS.regular,
+}: StockPaneProps) {
+  const quote = useLiveQuote(stock, clock);
+  const numbers = mockKeyNumbers(stock, clock, quote.price, quote.range);
 
   return (
     <article className={styles.pane}>
@@ -50,11 +57,17 @@ export function StockPane({ stock, chart }: StockPaneProps) {
           look={APPROVED_LOOK}
           stock={stock}
           quote={quote}
-          clock={CLOCK}
-          historyStatus="ready"
+          clock={clock}
+          historyStatus={isLoading ? "loading" : "ready"}
           chart={chart}
+          frozen={frozen}
+          priceLoading={isLoading}
         />
-        <KeyStatistics status={{ kind: "ready", numbers }} clock={CLOCK} look={STATISTICS_LOOK} />
+        <KeyStatistics
+          status={isLoading ? { kind: "loading" } : { kind: "ready", numbers }}
+          clock={clock}
+          look={STATISTICS_LOOK}
+        />
       </div>
     </article>
   );

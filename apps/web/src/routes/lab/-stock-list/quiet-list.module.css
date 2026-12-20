@@ -208,3 +208,13 @@
 .emptyHint {
   color: var(--color-text-muted);
 }
+
+.list[data-frozen="true"] {
+  --color-feedback-gain: var(--color-text-muted);
+  --color-feedback-loss: var(--color-text-muted);
+  --color-chart-gain: var(--color-text-muted);
+}
+
+.list[data-frozen="true"] .quote {
+  color: var(--color-text-muted);
+}

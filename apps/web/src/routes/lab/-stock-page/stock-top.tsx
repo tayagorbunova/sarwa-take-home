@@ -101,6 +101,8 @@ type StockTopProps = {
   historyStatus: HistoryStatus;
   status?: ReactNode;
   chart?: ChartChoice;
+  frozen?: boolean;
+  priceLoading?: boolean;
 };
 
 type ChartAreaProps = {
@@ -286,6 +288,8 @@ export function StockTop({
   historyStatus,
   status,
   chart,
+  frozen,
+  priceLoading,
 }: StockTopProps) {
   const [period, setPeriod] = useState<Period>("1D");
   const [selection, setSelection] = useState<ChartSelection>(NO_SELECTION);
@@ -390,6 +394,7 @@ export function StockTop({
   return (
     <section
       className={styles.top}
+      data-frozen={frozen}
       data-price-size={look.priceSize}
       style={cssVariables({
         "--chart-height": pxToRem(look.chartHeight),
@@ -418,8 +423,9 @@ export function StockTop({
 
       <div className={styles.quote}>
         <p className={styles.price}>
-          {shownPoint && <Price price={shownPoint.price} />}
-          {!shownPoint && <FlashingPrice quote={quote} flashMs={FLASH_MS} />}
+          {priceLoading && <span aria-hidden="true" className={styles.pricePlaceholder} />}
+          {!priceLoading && shownPoint && <Price price={shownPoint.price} />}
+          {!priceLoading && !shownPoint && <FlashingPrice quote={quote} flashMs={FLASH_MS} />}
         </p>
         <Readout
           lines={lines}

@@ -69,3 +69,7 @@
   letter-spacing: var(--letter-spacing-body-large);
   font-variant-numeric: tabular-nums;
 }
+
+.state[data-status="unavailable"] {
+  color: var(--color-text-muted);
+}

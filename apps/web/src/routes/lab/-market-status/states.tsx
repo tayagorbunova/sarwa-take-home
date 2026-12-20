@@ -47,6 +47,7 @@ type KnownClocksProps = StateProps & {
 
 type LiveClocksProps = StateProps & {
   start: number;
+  missing?: "loading" | "unavailable";
 };
 
 type StressCase = {
@@ -169,10 +170,21 @@ function KnownClocks({ look, now }: KnownClocksProps) {
   );
 }
 
-export function LiveClocks({ look, start }: LiveClocksProps) {
+export function LiveClocks({ look, start, missing }: LiveClocksProps) {
   const now = useLabClock(start);
+  const status: MarketStatus = missing
+    ? { kind: missing }
+    : { kind: "known", moment: marketMoment(now) };
 
-  return <KnownClocks look={look} now={now} />;
+  return (
+    <Clocks
+      status={status}
+      now={now}
+      zone={look.zone}
+      zoneLabel={look.zoneLabel}
+      showsTimeLeft={look.showsTimeLeft}
+    />
+  );
 }
 
 function LoadingClocks({ look }: StateProps) {

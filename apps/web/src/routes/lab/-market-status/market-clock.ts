@@ -13,7 +13,8 @@ export type MarketMoment =
   | { state: Session; until: number; early: boolean }
   | { state: "closed"; until: number; holiday: string | null };
 
-export type MarketStatus = { kind: "loading" } | { kind: "known"; moment: MarketMoment };
+export type MarketStatus =
+  { kind: "loading" } | { kind: "unavailable" } | { kind: "known"; moment: MarketMoment };
 
 type SessionSpan = {
   session: Session;
