@@ -1,0 +1,22 @@
+.logo {
+  --logo-size: 2.5rem;
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--logo-size);
+  block-size: var(--logo-size);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-soft);
+}
+
+.monogram {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-large);
+  line-height: 1;
+}
+
+.mark > svg {
+  inline-size: 72%;
+  block-size: 56%;
+}

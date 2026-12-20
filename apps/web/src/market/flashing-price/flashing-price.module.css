@@ -1,0 +1,64 @@
+.caret {
+  flex: none;
+  align-self: center;
+  inline-size: 1em;
+  block-size: 1em;
+  opacity: 0;
+}
+
+.price {
+  --flash-gain: light-dark(oklch(48% 0.164 145), var(--color-feedback-gain));
+  --flash-loss: light-dark(oklch(50% 0.208 29.48), var(--color-feedback-loss));
+  --flash-tint: color-mix(in oklab, var(--flash) 10%, transparent);
+  --flash-duration: 1s;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(-1 * var(--space-1));
+    z-index: -1;
+    border-radius: var(--radius-sm);
+    background-color: var(--flash-tint);
+    opacity: 0;
+  }
+
+  &[data-move="up"] {
+    --flash: var(--flash-gain);
+  }
+
+  &[data-move="down"] {
+    --flash: var(--flash-loss);
+  }
+
+  &[data-move] {
+    animation: flash-text var(--flash-duration) ease-out;
+
+    &::before,
+    .caret {
+      animation: show var(--flash-duration) ease-out;
+    }
+  }
+}
+
+@keyframes flash-text {
+  0%,
+  40% {
+    color: var(--flash);
+  }
+}
+
+@keyframes show {
+  0%,
+  40% {
+    opacity: 1;
+  }
+}

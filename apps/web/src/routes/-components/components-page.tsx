@@ -1,6 +1,8 @@
 import { ButtonSection } from "./button-section.tsx";
+import { ChangeTextSection } from "./change-text-section.tsx";
 import { ColourSection } from "./colour-section.tsx";
 import styles from "./components-page.module.css";
+import { FlashingPriceSection } from "./flashing-price-section.tsx";
 import { IconButtonSection } from "./icon-button-section.tsx";
 import { MotionSection } from "./motion-section.tsx";
 import { NavigationSection } from "./navigation-section.tsx";
@@ -9,6 +11,7 @@ import { SegmentedControlSection } from "./segmented-control-section.tsx";
 import { ShapeSection } from "./shape-section.tsx";
 import { SkeletonSection } from "./skeleton-section.tsx";
 import { SparklineSection } from "./sparkline-section.tsx";
+import { StockLogoSection } from "./stock-logo-section.tsx";
 import { TypeSection } from "./type-section.tsx";
 import { VisuallyHiddenSection } from "./visually-hidden-section.tsx";
 
@@ -34,6 +37,9 @@ export function ComponentsPage() {
       <SearchFieldSection />
       <VisuallyHiddenSection />
       <SkeletonSection />
+      <StockLogoSection />
+      <FlashingPriceSection />
+      <ChangeTextSection />
     </div>
   );
 }

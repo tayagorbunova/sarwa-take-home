@@ -36,7 +36,7 @@ function toCents(millionths: number) {
   return Math.sign(millionths) * Math.round(Math.abs(millionths) / MILLIONTHS_PER_CENT);
 }
 
-function changeDirection(cents: number): Direction {
+function directionOf(cents: number): Direction {
   if (cents > 0) {
     return "gain";
   }
@@ -52,9 +52,11 @@ export function formatChange(change: PriceChange) {
   const amount = change.to - change.from;
   const cents = toCents(amount);
   const percent = Math.abs(amount / change.from);
+  const direction = directionOf(cents);
 
   return {
+    direction,
     amount: AMOUNT.format(cents / CENTS_PER_DOLLAR),
-    percent: `${SIGNS[changeDirection(cents)]}${PERCENT.format(percent)}`,
+    percent: `${SIGNS[direction]}${PERCENT.format(percent)}`,
   };
 }
