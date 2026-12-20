@@ -108,20 +108,28 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
     return quotes;
   }
 
-  function tick(subscriber: Subscriber, realTime: number) {
-    const time = realTime + subscriber.clockOffset;
+  function tickMessages(subscriber: Subscriber, time: number): StreamMessage[] {
+    const messages: StreamMessage[] = [];
     const market = marketStatus(time);
 
     if (market.changesAt !== subscriber.market.changesAt) {
       subscriber.market = market;
-      subscriber.send({ type: "market", market });
+      messages.push({ type: "market", market });
     }
 
     const quotes = changedQuotes(subscriber, time);
     subscriber.time = time;
 
     if (quotes.length > 0) {
-      subscriber.send({ type: "quotes", time, quotes });
+      messages.push({ type: "quotes", time, quotes });
+    }
+
+    return messages.length > 0 ? messages : [{ type: "heartbeat", time }];
+  }
+
+  function tick(subscriber: Subscriber, realTime: number) {
+    for (const message of tickMessages(subscriber, realTime + subscriber.clockOffset)) {
+      subscriber.send(message);
     }
   }
 
