@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
-import { GallerySection } from "./gallery-section.tsx";
-import styles from "./segmented-control-section.module.css";
+import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-section.tsx";
 
 const PERIODS = ["1D", "1W", "1M", "3M", "1Y", "5Y"] as const;
 
@@ -17,17 +16,16 @@ export function SegmentedControlSection() {
       title="Segmented control"
       description="Picks one of a few options, such as the theme or a chart period. The selected option slides across. Hover, press or tab to an option to see its other states, and use the arrow keys to move between options."
     >
-      <div className={styles.examples}>
-        <figure className={styles.example}>
+      <GalleryExamples layout="column">
+        <GalleryExample caption="Default">
           <SegmentedControl
             label="Chart period"
             options={PERIOD_OPTIONS}
             value={period}
             onValueChange={setPeriod}
           />
-          <figcaption className={styles.caption}>Default</figcaption>
-        </figure>
-        <figure className={styles.example}>
+        </GalleryExample>
+        <GalleryExample caption="Disabled">
           <SegmentedControl
             label="Chart period, disabled"
             options={PERIOD_OPTIONS}
@@ -35,9 +33,8 @@ export function SegmentedControlSection() {
             onValueChange={setPeriod}
             disabled
           />
-          <figcaption className={styles.caption}>Disabled</figcaption>
-        </figure>
-      </div>
+        </GalleryExample>
+      </GalleryExamples>
     </GallerySection>
   );
 }

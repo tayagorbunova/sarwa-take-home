@@ -1,0 +1,31 @@
+import { createLink, Link, Outlet } from "@tanstack/react-router";
+import { ThemeSwitch } from "@/features/theme";
+import { m } from "@/paraglide/messages.js";
+import { Navigation, NavigationLink } from "@/ui/navigation/navigation.tsx";
+import styles from "./site-frame.module.css";
+
+const SectionLink = createLink(NavigationLink);
+
+export function SiteFrame() {
+  return (
+    <div className={styles.frame}>
+      <header className={styles.bar}>
+        <Link to="/" activeOptions={{ exact: true }} className={styles.name}>
+          {m.app_title()}
+        </Link>
+        <Navigation label={m.sections_label()}>
+          <SectionLink to="/" activeOptions={{ exact: true }}>
+            {m.section_app()}
+          </SectionLink>
+          <SectionLink to="/components">{m.section_components()}</SectionLink>
+        </Navigation>
+        <div className={styles.end}>
+          <ThemeSwitch />
+        </div>
+      </header>
+      <main className={styles.content}>
+        <Outlet />
+      </main>
+    </div>
+  );
+}

@@ -14,6 +14,7 @@
   --color-text-inverse: var(--paper);
   --color-background: var(--paper);
   --color-surface-soft: var(--ink-5);
+  --color-surface-soft-opaque: color-mix(in oklab, var(--ink-100) 5%, var(--paper));
   --color-surface-inverse: var(--ink-100);
   --color-border: var(--ink-10);
   --color-feedback-gain: var(--green);
@@ -56,6 +57,12 @@
 
   --radius-sm: 0.5rem;
   --radius-full: 999rem;
+
+  --control-size: 2.75rem;
+
+  @media (pointer: fine) {
+    --control-size: 2.25rem;
+  }
 
   --duration-fast: 150ms;
   --duration-normal: 200ms;

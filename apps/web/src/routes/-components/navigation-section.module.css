@@ -1,0 +1,9 @@
+.frame {
+  max-inline-size: 100%;
+}
+
+@media (width >= 48rem) {
+  .frame {
+    inline-size: 12rem;
+  }
+}

@@ -8,6 +8,10 @@ const COLOURS = [
   { name: "--color-text-inverse", use: "Text on an inverse surface" },
   { name: "--color-background", use: "The page" },
   { name: "--color-surface-soft", use: "A soft fill that groups controls" },
+  {
+    name: "--color-surface-soft-opaque",
+    use: "The soft fill with nothing showing through, for what floats over the page",
+  },
   { name: "--color-surface-inverse", use: "The selected option" },
   { name: "--color-border", use: "A hairline around something that would vanish without it" },
 ];

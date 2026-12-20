@@ -2,20 +2,13 @@
   --page-max-inline-size: 60rem;
 
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-16);
   padding-block: var(--space-10);
   padding-inline: max(
     clamp(var(--space-4), 4vw, var(--space-8)),
     (100% - var(--page-max-inline-size)) / 2
   );
-}
-
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-6);
 }
 
 .intro {

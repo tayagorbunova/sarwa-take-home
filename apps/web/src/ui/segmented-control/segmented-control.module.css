@@ -1,5 +1,4 @@
 .root {
-  --option-block-size: 2.75rem;
   --disabled-opacity: 0.4;
 
   position: relative;
@@ -8,10 +7,6 @@
   padding: var(--space-1);
   border-radius: var(--radius-full);
   background-color: var(--color-surface-soft);
-
-  @media (pointer: fine) {
-    --option-block-size: 2.25rem;
-  }
 
   &[data-disabled] {
     opacity: var(--disabled-opacity);
@@ -23,8 +18,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: var(--option-block-size);
-  min-inline-size: var(--option-block-size);
+  min-block-size: var(--control-size);
+  min-inline-size: var(--control-size);
   padding-inline: var(--space-3);
   border-radius: var(--radius-full);
   color: var(--color-text-muted);
