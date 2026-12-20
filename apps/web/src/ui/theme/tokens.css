@@ -57,6 +57,12 @@
   --radius-sm: 0.5rem;
   --radius-full: 999rem;
 
+  --control-size: 2.75rem;
+
+  @media (pointer: fine) {
+    --control-size: 2.25rem;
+  }
+
   --duration-fast: 150ms;
   --duration-normal: 200ms;
   --duration-slow: 300ms;

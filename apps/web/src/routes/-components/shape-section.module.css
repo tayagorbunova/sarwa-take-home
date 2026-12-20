@@ -9,6 +9,13 @@
   background-color: var(--color-surface-inverse);
 }
 
+.control {
+  inline-size: var(--control-size);
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-soft);
+}
+
 .focusRing {
   inline-size: 2.5rem;
   aspect-ratio: 1;

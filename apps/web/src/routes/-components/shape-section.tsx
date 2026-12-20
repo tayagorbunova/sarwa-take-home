@@ -1,5 +1,5 @@
 import { GallerySection } from "./gallery-section.tsx";
-import { readToken } from "./read-token.ts";
+import { readFinePointerToken, readToken } from "./read-token.ts";
 import styles from "./shape-section.module.css";
 import { TokenList, TokenRow } from "./token-list.tsx";
 
@@ -19,8 +19,8 @@ const RADII = ["--radius-sm", "--radius-full"];
 export function ShapeSection() {
   return (
     <GallerySection
-      title="Space, corners and focus"
-      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Keyboard focus shows as a ring set slightly apart from the element."
+      title="Space, corners, sizes and focus"
+      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Small controls are 44px for touch, and smaller with a mouse. Keyboard focus shows as a ring set slightly apart from the element."
     >
       <TokenList>
         {SPACES.map((name) => (
@@ -51,6 +51,11 @@ export function ShapeSection() {
             }
           />
         ))}
+        <TokenRow
+          name="--control-size"
+          detail={`${readToken("--control-size")} for touch, ${readFinePointerToken("--control-size")} with a mouse or trackpad`}
+          sample={<span aria-hidden="true" className={styles.control} />}
+        />
         <TokenRow
           name="--focus-ring-color"
           detail="The ring around the element with keyboard focus"
