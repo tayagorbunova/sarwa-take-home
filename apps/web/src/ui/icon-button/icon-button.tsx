@@ -4,13 +4,25 @@ import styles from "./icon-button.module.css";
 type IconButtonProps = {
   label: string;
   icon: PhosphorIcon;
+  size?: "medium" | "small";
   onClick: () => void;
 };
 
-export function IconButton({ label, icon: Icon, onClick }: IconButtonProps) {
+const ICON_WEIGHTS = {
+  medium: "regular",
+  small: "bold",
+} as const;
+
+export function IconButton({ label, icon: Icon, size = "medium", onClick }: IconButtonProps) {
   return (
-    <button type="button" aria-label={label} className={styles.button} onClick={onClick}>
-      <Icon aria-hidden="true" className={styles.icon} />
+    <button
+      type="button"
+      aria-label={label}
+      data-size={size}
+      className={styles.button}
+      onClick={onClick}
+    >
+      <Icon aria-hidden="true" weight={ICON_WEIGHTS[size]} className={styles.icon} />
     </button>
   );
 }

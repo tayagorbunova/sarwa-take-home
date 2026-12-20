@@ -19,6 +19,10 @@
   transition-duration: var(--duration-normal), var(--duration-fast);
   transition-timing-function: ease, var(--easing-out);
 
+  &[data-size="small"] {
+    --icon-size: 1rem;
+  }
+
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: var(--focus-ring-offset);
