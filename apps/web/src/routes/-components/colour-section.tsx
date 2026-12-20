@@ -14,6 +14,12 @@ const COLOURS = [
   },
   { name: "--color-surface-inverse", use: "The selected option" },
   { name: "--color-border", use: "A hairline around something that would vanish without it" },
+  {
+    name: "--color-chart-gain",
+    use: "A line for a gain, such as a trend line. A line needs 3:1, not text’s 4.5:1, so it can be brighter than the gain text.",
+  },
+  { name: "--color-chart-loss", use: "A line for a loss" },
+  { name: "--color-chart-flat", use: "A line for no change" },
 ];
 
 const FEEDBACK = [

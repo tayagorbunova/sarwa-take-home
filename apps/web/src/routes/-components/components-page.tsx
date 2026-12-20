@@ -5,6 +5,7 @@ import { MotionSection } from "./motion-section.tsx";
 import { NavigationSection } from "./navigation-section.tsx";
 import { SegmentedControlSection } from "./segmented-control-section.tsx";
 import { ShapeSection } from "./shape-section.tsx";
+import { SparklineSection } from "./sparkline-section.tsx";
 import { TypeSection } from "./type-section.tsx";
 
 export function ComponentsPage() {
@@ -24,6 +25,7 @@ export function ComponentsPage() {
       <SegmentedControlSection />
       <IconButtonSection />
       <NavigationSection />
+      <SparklineSection />
     </div>
   );
 }
