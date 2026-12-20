@@ -8,6 +8,8 @@ export const THEME_CHOICES = ["system", "light", "dark"] as const;
 
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
+export type Scheme = Exclude<ThemeChoice, "system">;
+
 function colorSchemeMeta() {
   const meta = document.querySelector(META_SELECTOR);
 

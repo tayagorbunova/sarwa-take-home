@@ -1,4 +1,4 @@
-import { ThemeToggle } from "@/features/theme";
+import { ThemeSwitch } from "@/features/theme";
 import { ColourSection } from "./colour-section.tsx";
 import styles from "./components-page.module.css";
 import { IconButtonSection } from "./icon-button-section.tsx";
@@ -18,7 +18,7 @@ export function ComponentsPage() {
             The design tokens and components of the Sarwa take-home, in their main states.
           </p>
         </div>
-        <ThemeToggle />
+        <ThemeSwitch />
       </header>
 
       <ColourSection />
