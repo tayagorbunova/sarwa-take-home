@@ -1,13 +1,8 @@
 import type { MarketStatus } from "@sarwa-take-home/contracts";
+import { clockTime, NEW_YORK, sharesNewYorkClock } from "@/market/clock-time.ts";
 import { m } from "@/paraglide/messages.js";
 import { Skeleton } from "@/ui/skeleton/skeleton.tsx";
-import {
-  clockTime,
-  NEW_YORK,
-  sharesNewYorkClock,
-  stateText,
-  timeLeftText,
-} from "./clock-format.ts";
+import { stateText, timeLeftText } from "./clock-format.ts";
 import styles from "./clocks.module.css";
 
 type ClocksProps = {

@@ -1,23 +1,11 @@
 import type { Holiday, MarketStatus, Session } from "@sarwa-take-home/contracts";
 import { m } from "@/paraglide/messages.js";
 
-export const NEW_YORK = "America/New_York";
-
 const MINUTE_MS = 60_000;
 
 const MINUTES_PER_HOUR = 60;
 
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
-
-const WALL_CLOCK: Intl.DateTimeFormatOptions = {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "numeric",
-  minute: "2-digit",
-};
-
-const CLOCK: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
 
 const DURATION = new Intl.DurationFormat("en-US", { style: "short" });
 
@@ -41,18 +29,6 @@ const HOLIDAY_NAMES: Record<Holiday, () => string> = {
   "christmas-day": m.holiday_christmas_day,
   "national-day-of-mourning": m.holiday_national_day_of_mourning,
 };
-
-function format(timeZone: string | undefined, time: number, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(time);
-}
-
-export function sharesNewYorkClock(timeZone: string | undefined, time: number) {
-  return format(timeZone, time, WALL_CLOCK) === format(NEW_YORK, time, WALL_CLOCK);
-}
-
-export function clockTime(timeZone: string | undefined, time: number) {
-  return format(timeZone, time, CLOCK);
-}
 
 function timeLeft(from: number, to: number) {
   const minutes = Math.ceil((to - from) / MINUTE_MS);

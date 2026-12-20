@@ -1,4 +1,4 @@
-import type { MarketStatus, Quote, Stock } from "@sarwa-take-home/contracts";
+import type { MarketStatus, Quote, StockList } from "@sarwa-take-home/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
@@ -17,8 +17,8 @@ const useLivePricesStore = create<LivePrices>()(() => ({
   connection: { kind: "live" },
 }));
 
-function listedSymbols(stocks: Stock[]) {
-  return stocks.map((stock) => stock.symbol);
+function listedSymbols(list: StockList) {
+  return list.stocks.map((stock) => stock.symbol);
 }
 
 function createFrameQueue() {
@@ -101,6 +101,21 @@ export function useIsDisconnected() {
   );
 }
 
-export function useConnection() {
-  return useLivePricesStore((state) => state.connection);
+function laterOf(first: number | undefined, second: number | undefined) {
+  if (first === undefined || second === undefined) {
+    return first ?? second;
+  }
+
+  return Math.max(first, second);
+}
+
+export function useConnection(): Connection {
+  const connection = useLivePricesStore((state) => state.connection);
+  const listTime = useQuery({ ...stockListQuery, select: (list) => list.time }).data;
+
+  if (connection.kind === "live" || connection.kind === "back") {
+    return connection;
+  }
+
+  return { ...connection, asOf: laterOf(connection.asOf, listTime) };
 }

@@ -70,7 +70,7 @@ function quotesIn(messages: StreamMessage[]) {
 
 async function listedPrices(server: Awaited<ReturnType<typeof startServer>>) {
   const response = await server.inject({ url: "/api/stocks" });
-  const stocks = stockListSchema.parse(response.json());
+  const stocks = stockListSchema.parse(response.json()).stocks;
 
   return new Map(stocks.map((stock) => [stock.symbol, stock.quote.price]));
 }

@@ -1,28 +1,7 @@
 import { ArrowsClockwiseIcon, CheckIcon, WifiSlashIcon } from "@phosphor-icons/react";
-import { type ReactNode, useState } from "react";
-import { Toast, ToastRegion } from "@/ui/toast/toast.tsx";
+import { Toast } from "@/ui/toast/toast.tsx";
 import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-section.tsx";
-import styles from "./toast-section.module.css";
-
-type ToastStageProps = {
-  label: string;
-  size?: "regular" | "tall";
-  children: ReactNode;
-};
-
-function ToastStage({ label, size = "regular", children }: ToastStageProps) {
-  const [stage, setStage] = useState<HTMLDivElement | null>(null);
-
-  return (
-    <div ref={setStage} className={styles.stage} data-size={size}>
-      {stage && (
-        <ToastRegion label={label} container={stage}>
-          {children}
-        </ToastRegion>
-      )}
-    </div>
-  );
-}
+import { ToastStage } from "./toast-stage.tsx";
 
 export function ToastSection() {
   return (

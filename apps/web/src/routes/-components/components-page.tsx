@@ -1,6 +1,7 @@
 import { ButtonSection } from "./button-section.tsx";
 import { ChangeTextSection } from "./change-text-section.tsx";
 import { ColourSection } from "./colour-section.tsx";
+import { ConnectionStatusSection } from "./connection-status-section.tsx";
 import styles from "./components-page.module.css";
 import { FlashingPriceSection } from "./flashing-price-section.tsx";
 import { IconButtonSection } from "./icon-button-section.tsx";
@@ -45,6 +46,7 @@ export function ComponentsPage() {
       <FlashingPriceSection />
       <ChangeTextSection />
       <MarketStatusSection />
+      <ConnectionStatusSection />
       <StockListSection />
     </div>
   );

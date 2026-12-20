@@ -4,6 +4,7 @@ import {
   STOCKS_PATH,
   STREAM_PATH,
   type Stock,
+  type StockList,
   type StreamMessage,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -23,6 +24,8 @@ const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 const PRICES_AS_OF = Date.UTC(2026, 11, 18, 19, 5);
 
 const DROPPED_AT = Date.UTC(2026, 11, 18, 19, 5, 30);
+
+const RELOADED_AT = Date.UTC(2026, 11, 18, 19, 6);
 
 const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 
@@ -67,7 +70,13 @@ const APPLE: Stock = {
   trend: [],
 };
 
-const listedApple = http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json([APPLE]));
+function appleList(time: number): StockList {
+  return { time, stocks: [APPLE] };
+}
+
+const listedApple = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
+  HttpResponse.json(appleList(LISTED_AT)),
+);
 
 function heartbeat(time: number) {
   const message: StreamMessage = { type: "heartbeat", time };
@@ -86,9 +95,7 @@ async function passTime(ms: number) {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
-async function renderConnection() {
-  const queryClient = new QueryClient();
-
+async function renderConnection(queryClient = new QueryClient()) {
   return renderHook(useLiveConnection, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -103,7 +110,7 @@ function LatestPrice({ quote }: { quote: Quote }) {
 }
 
 function ListedPrices() {
-  const stocks = useQuery(stockListQuery);
+  const stocks = useQuery({ ...stockListQuery, select: (list) => list.stocks });
   useLivePrices();
 
   return stocks.data?.map((stock) => <LatestPrice key={stock.symbol} quote={stock.quote} />);
@@ -118,7 +125,7 @@ test("after reconnecting, prices catch up and the list loads again", async () =>
     http.get(`${API_PREFIX}${STOCKS_PATH}`, () => {
       listLoads += 1;
 
-      return HttpResponse.json([APPLE]);
+      return HttpResponse.json(appleList(LISTED_AT));
     }),
     stream.addEventListener("connection", ({ client }) => {
       connections += 1;
@@ -198,6 +205,54 @@ test("a drop shows reconnecting once the first retry fails, with prices as of th
   await passTime(5000);
 
   expect(result.current).toEqual({ kind: "live" });
+});
+
+test("while down, prices are as of the list's reload when it came after the last live message, since the list brings prices too", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+  let listLoads = 0;
+  let connections = 0;
+  let answers = 0;
+  const sockets: WebSocketHandlerConnection["client"][] = [];
+
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => {
+      listLoads += 1;
+
+      return HttpResponse.json(appleList(listLoads === 1 ? LISTED_AT : RELOADED_AT));
+    }),
+    stream.addEventListener("connection", ({ client }) => {
+      connections += 1;
+      sockets.push(client);
+
+      if (connections > 1) {
+        client.close();
+      }
+
+      client.addEventListener("message", () => {
+        answers += 1;
+        client.send(heartbeat(PRICES_AS_OF));
+      });
+    }),
+  );
+
+  const queryClient = new QueryClient();
+  const { result } = await renderConnection(queryClient);
+  await expect.poll(() => answers).toBe(1);
+  vi.setSystemTime(DROPPED_AT);
+
+  for (const socket of sockets) {
+    socket.close();
+  }
+
+  await passTime(1000);
+
+  expect(result.current).toMatchObject({ kind: "reconnecting", asOf: PRICES_AS_OF });
+
+  await queryClient.refetchQueries({ queryKey: stockListQuery.queryKey });
+  await passTime(0);
+
+  expect(result.current).toMatchObject({ kind: "reconnecting", asOf: RELOADED_AT });
 });
 
 test("a drop that the first retry repairs shows nothing, not even back, so a server restart doesn't flash two toasts", async () => {

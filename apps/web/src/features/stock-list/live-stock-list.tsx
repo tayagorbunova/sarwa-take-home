@@ -18,7 +18,7 @@ function statusOf(stocks: UseQueryResult<Stock[]>, isDisconnected: boolean): Lis
 }
 
 export function LiveStockList() {
-  const stocks = useQuery(stockListQuery);
+  const stocks = useQuery({ ...stockListQuery, select: (list) => list.stocks });
   const isDisconnected = useIsDisconnected();
   const [query, setQuery] = useState("");
 
