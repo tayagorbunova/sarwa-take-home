@@ -3,6 +3,7 @@ import { ColourSection } from "./colour-section.tsx";
 import styles from "./components-page.module.css";
 import { IconButtonSection } from "./icon-button-section.tsx";
 import { MotionSection } from "./motion-section.tsx";
+import { NavigationSection } from "./navigation-section.tsx";
 import { SegmentedControlSection } from "./segmented-control-section.tsx";
 import { ShapeSection } from "./shape-section.tsx";
 import { TypeSection } from "./type-section.tsx";
@@ -26,6 +27,7 @@ export function ComponentsPage() {
       <MotionSection />
       <SegmentedControlSection />
       <IconButtonSection />
+      <NavigationSection />
     </main>
   );
 }

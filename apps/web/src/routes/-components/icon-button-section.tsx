@@ -1,7 +1,6 @@
 import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { IconButton } from "@/ui/icon-button/icon-button.tsx";
-import { GallerySection } from "./gallery-section.tsx";
-import styles from "./icon-button-section.module.css";
+import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-section.tsx";
 
 const EXAMPLES = [
   { caption: "Sun", label: "Sun example", icon: SunIcon },
@@ -16,14 +15,13 @@ export function IconButtonSection() {
       title="Icon button"
       description="A quiet round button that shows one icon, for actions that need no words, such as switching the theme. Screen readers hear its label instead of the icon. Hover, press or tab to a button to see its other states."
     >
-      <div className={styles.examples}>
+      <GalleryExamples layout="row">
         {EXAMPLES.map((example) => (
-          <figure key={example.caption} className={styles.example}>
+          <GalleryExample key={example.caption} caption={example.caption}>
             <IconButton label={example.label} icon={example.icon} onClick={doNothing} />
-            <figcaption className={styles.caption}>{example.caption}</figcaption>
-          </figure>
+          </GalleryExample>
         ))}
-      </div>
+      </GalleryExamples>
     </GallerySection>
   );
 }

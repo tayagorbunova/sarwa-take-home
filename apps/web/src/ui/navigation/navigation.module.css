@@ -1,0 +1,89 @@
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--control-size);
+  min-inline-size: var(--control-size);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label-large);
+  line-height: var(--line-height-label-large);
+  letter-spacing: var(--letter-spacing-label-large);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, color, scale;
+  transition-duration: var(--duration-normal), var(--duration-normal), var(--duration-fast);
+  transition-timing-function: ease, ease, var(--easing-out);
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  &:active {
+    background-color: var(--color-surface-soft);
+    color: var(--color-text);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-surface-soft);
+      color: var(--color-text);
+    }
+  }
+
+  &[aria-current="page"] {
+    background-color: var(--color-surface-inverse);
+    color: var(--color-text-inverse);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      scale: 0.96;
+    }
+  }
+}
+
+@media (width >= 48rem) {
+  .links {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .link {
+    --link-size: 2.75rem;
+
+    justify-content: start;
+    text-align: start;
+    min-block-size: var(--link-size);
+    border-radius: var(--radius-sm);
+
+    @media (pointer: fine) {
+      --link-size: 2.5rem;
+    }
+
+    &[aria-current="page"] {
+      background-color: var(--color-surface-soft);
+      color: var(--color-text);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .link[aria-current="page"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+  }
+}

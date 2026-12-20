@@ -7,6 +7,16 @@ type GallerySectionProps = {
   children: ReactNode;
 };
 
+type GalleryExamplesProps = {
+  layout: "row" | "column";
+  children: ReactNode;
+};
+
+type GalleryExampleProps = {
+  caption: string;
+  children: ReactNode;
+};
+
 export function GallerySection({ title, description, children }: GallerySectionProps) {
   return (
     <section className={styles.section}>
@@ -16,5 +26,22 @@ export function GallerySection({ title, description, children }: GallerySectionP
       </div>
       {children}
     </section>
+  );
+}
+
+export function GalleryExamples({ layout, children }: GalleryExamplesProps) {
+  return (
+    <div className={styles.examples} data-layout={layout}>
+      {children}
+    </div>
+  );
+}
+
+export function GalleryExample({ caption, children }: GalleryExampleProps) {
+  return (
+    <figure className={styles.example}>
+      {children}
+      <figcaption className={styles.caption}>{caption}</figcaption>
+    </figure>
   );
 }
