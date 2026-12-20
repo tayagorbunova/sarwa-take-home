@@ -5,12 +5,13 @@ import {
 import { LAB_CLOCKS, mockKeyNumbers, mockPriceAt } from "@/routes/lab/-mock/mock-history.ts";
 import { mockQuote, useMockQuotes } from "@/routes/lab/-mock/mock-market.ts";
 import type { MockStock } from "@/routes/lab/-mock/stocks.ts";
-import { APPROVED_LOOK, StockTop } from "@/routes/lab/-stock-page/stock-top.tsx";
+import { APPROVED_LOOK, type ChartChoice, StockTop } from "@/routes/lab/-stock-page/stock-top.tsx";
 import { BackLink } from "./back-link.tsx";
 import styles from "./stock-pane.module.css";
 
 type StockPaneProps = {
   stock: MockStock;
+  chart?: ChartChoice;
 };
 
 const CLOCK = LAB_CLOCKS.regular;
@@ -26,12 +27,20 @@ function useLiveQuote(stock: MockStock) {
   const quote = quotes.find((candidate) => candidate.symbol === stock.symbol) ?? mockQuote(stock);
   const shift = mockPriceAt(stock, CLOCK) / stock.price;
 
-  return { ...quote, price: Math.round(quote.price * shift * 100) / 100 };
+  function shifted(price: number) {
+    return Math.round(price * shift * 100) / 100;
+  }
+
+  return {
+    ...quote,
+    price: shifted(quote.price),
+    range: { low: shifted(quote.range.low), high: shifted(quote.range.high) },
+  };
 }
 
-export function StockPane({ stock }: StockPaneProps) {
+export function StockPane({ stock, chart }: StockPaneProps) {
   const quote = useLiveQuote(stock);
-  const numbers = mockKeyNumbers(stock, CLOCK, quote.price);
+  const numbers = mockKeyNumbers(stock, CLOCK, quote.price, quote.range);
 
   return (
     <article className={styles.pane}>
@@ -43,6 +52,7 @@ export function StockPane({ stock }: StockPaneProps) {
           quote={quote}
           clock={CLOCK}
           historyStatus="ready"
+          chart={chart}
         />
         <KeyStatistics status={{ kind: "ready", numbers }} clock={CLOCK} look={STATISTICS_LOOK} />
       </div>

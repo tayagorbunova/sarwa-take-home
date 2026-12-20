@@ -146,8 +146,49 @@
 }
 
 .periods {
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
   max-inline-size: 100%;
+}
+
+.chartBar {
+  display: flex;
+  justify-content: end;
+}
+
+.ohlcLine {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  font-size: var(--font-size-body-small);
+  line-height: var(--line-height-body-small);
+  letter-spacing: var(--letter-spacing-body-small);
+}
+
+.ohlcBox {
+  display: grid;
+  row-gap: var(--space-1);
+}
+
+.ohlcPart {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.ohlcBox .ohlcPart {
+  gap: var(--space-4);
+}
+
+.ohlcPart dt {
+  color: var(--color-text-muted);
+}
+
+.ohlcTime {
+  margin-block-end: var(--space-1);
+  font-weight: var(--font-weight-medium);
 }
 
 .chart + .periods {

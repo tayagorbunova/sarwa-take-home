@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { PriceRange } from "./mock-history.ts";
 import { gaussian, intradayPoints, seededRandom } from "./random.ts";
 import { MOCK_STOCKS, type MockStock } from "./stocks.ts";
 
@@ -19,6 +20,7 @@ export type PriceMove = {
 
 export type MockQuote = MockStock & {
   points: readonly number[];
+  range: PriceRange;
   pace: number;
   lastMove: PriceMove | null;
 };
@@ -30,6 +32,7 @@ export function mockQuote(stock: MockStock): MockQuote {
   return {
     ...stock,
     points: intradayPoints(stock.symbol, stock.previousClose, stock.price),
+    range: { low: stock.price, high: stock.price },
     pace: MEASURED_PACES[stock.symbol] ?? pace,
     lastMove: null,
   };
@@ -66,6 +69,7 @@ function move(quote: MockQuote): MockQuote {
     ...quote,
     price,
     points: [...quote.points.slice(0, -1), price],
+    range: { low: Math.min(quote.range.low, price), high: Math.max(quote.range.high, price) },
     lastMove: { direction: cents > 0 ? "up" : "down", id: moveCount },
   };
 }

@@ -1,6 +1,12 @@
 import { type ReactNode, useState } from "react";
 import {
-  type History,
+  type Candle,
+  type CandleLength,
+  type LivePrice,
+  mockCandles,
+} from "@/routes/lab/-mock/mock-candles.ts";
+import {
+  type HistoryPoint,
   mockHistory,
   mockLastClose,
   mockSession,
@@ -17,7 +23,15 @@ import { StarButton } from "@/routes/lab/-stock-list/star-button.tsx";
 import { identityTransitionName } from "@/routes/lab/-stock-list/identity-transition.ts";
 import { StockLogo } from "@/routes/lab/-stock-list/stock-logo.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
-import { type ChartSelection, NO_SELECTION, PriceChart } from "./price-chart.tsx";
+import type { CandleLook } from "./candle-marks.tsx";
+import { candleTime } from "./candle-time.ts";
+import {
+  type ChartSelection,
+  type ChartSeries,
+  NO_SELECTION,
+  type PointBox,
+  PriceChart,
+} from "./price-chart.tsx";
 import {
   type ChangeLine,
   dayLines,
@@ -25,6 +39,7 @@ import {
   periodName,
   pointLabel,
   pointSession,
+  pointTime,
   spokenChange,
 } from "./readout.ts";
 import styles from "./stock-top.module.css";
@@ -38,6 +53,25 @@ export const PRICE_SIZES = ["headline", "display small", "display medium"] as co
 export const PERIOD_PLACES = ["above", "below"] as const;
 
 export type HistoryStatus = "ready" | "loading" | "failed" | "empty";
+
+export type ChartKind = "line" | "candles";
+
+export const OHLC_PLACES = ["box in the corner", "box by the cursor", "under the price"] as const;
+
+export type OhlcPlace = (typeof OHLC_PLACES)[number];
+
+export const SWITCH_PLACES = ["period row", "above the chart"] as const;
+
+export type SwitchPlace = (typeof SWITCH_PLACES)[number];
+
+export type ChartChoice = {
+  kind: ChartKind;
+  onKindChange: (kind: ChartKind) => void;
+  candles: CandleLook;
+  lengths: Record<Period, CandleLength>;
+  ohlc: OhlcPlace;
+  switchPlace: SwitchPlace;
+};
 
 export type StockTopLook = {
   priceSize: (typeof PRICE_SIZES)[number];
@@ -66,6 +100,7 @@ type StockTopProps = {
   clock: number;
   historyStatus: HistoryStatus;
   status?: ReactNode;
+  chart?: ChartChoice;
 };
 
 type ChartAreaProps = {
@@ -76,11 +111,30 @@ type ReadoutProps = {
   lines: readonly ChangeLine[];
   pointing: boolean;
   loading: boolean;
+  detail?: ReactNode;
+};
+
+type OhlcProps = {
+  candle: Candle;
+  layout: "box" | "line";
+  time?: string;
 };
 
 const FLASH_MS = 1000;
 
 const PERIOD_OPTIONS = PERIODS.map((period) => ({ value: period, label: period }));
+
+const KIND_OPTIONS = [
+  { value: "line", label: "Line" },
+  { value: "candles", label: "Candles" },
+] as const satisfies readonly { value: ChartKind; label: string }[];
+
+const OHLC_PARTS = [
+  { key: "open", label: "Open" },
+  { key: "high", label: "High" },
+  { key: "low", label: "Low" },
+  { key: "price", label: "Close" },
+] as const satisfies readonly { key: keyof Candle; label: string }[];
 
 const CHART_MESSAGES: Record<ChartAreaProps["status"], string> = {
   loading: "Loading the chart…",
@@ -101,7 +155,23 @@ function ChartArea({ status }: ChartAreaProps) {
   );
 }
 
-function Readout({ lines, pointing, loading }: ReadoutProps) {
+function Ohlc({ candle, layout, time }: OhlcProps) {
+  return (
+    <>
+      {time && <p className={styles.ohlcTime}>{time}</p>}
+      <dl className={layout === "box" ? styles.ohlcBox : styles.ohlcLine}>
+        {OHLC_PARTS.map((part) => (
+          <div key={part.key} className={styles.ohlcPart}>
+            <dt>{part.label}</dt>
+            <dd>{formatPrice(candle[part.key])}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
+function Readout({ lines, pointing, loading, detail }: ReadoutProps) {
   const labelClass = pointing ? styles.pointWhen : styles.when;
 
   return (
@@ -124,6 +194,7 @@ function Readout({ lines, pointing, loading }: ReadoutProps) {
           </p>
         );
       })}
+      {detail}
     </div>
   );
 }
@@ -146,26 +217,99 @@ function restingLines(
   return [{ change: { from: baseline, to: quote.price }, label: periodLabel(period) }];
 }
 
-function historyFor(
-  status: HistoryStatus,
-  stock: MockStock,
-  livePrice: number,
-  period: Period,
-  clock: number,
-): History | null {
-  return status === "ready" ? mockHistory(stock, period, livePrice, clock) : null;
+type SeriesSource = {
+  status: HistoryStatus;
+  stock: MockStock;
+  live: LivePrice;
+  period: Period;
+  clock: number;
+  fill: boolean;
+  chart: ChartChoice | undefined;
+};
+
+function seriesFor({
+  status,
+  stock,
+  live,
+  period,
+  clock,
+  fill,
+  chart,
+}: SeriesSource): ChartSeries | null {
+  if (status !== "ready") {
+    return null;
+  }
+
+  if (chart?.kind === "candles") {
+    return {
+      kind: "candles",
+      history: mockCandles(stock, period, chart.lengths[period], live, clock),
+      look: chart.candles,
+    };
+  }
+
+  return {
+    kind: "line",
+    history: mockHistory(stock, period, live.price, clock, live.range),
+    fill,
+  };
 }
 
-export function StockTop({ look, stock, quote, clock, historyStatus, status }: StockTopProps) {
+function firstPrice(series: ChartSeries | null) {
+  if (series?.kind === "candles") {
+    return series.history.points[0]?.open ?? null;
+  }
+
+  return series?.history.points[0]?.price ?? null;
+}
+
+const BOX_PLACES: Partial<Record<OhlcPlace, PointBox["place"]>> = {
+  "box in the corner": "corner",
+  "box by the cursor": "cursor",
+};
+
+function boxFor(ohlc: OhlcPlace | undefined, render: PointBox["render"]): PointBox | undefined {
+  const place = ohlc === undefined ? undefined : BOX_PLACES[ohlc];
+
+  return place ? { place, render } : undefined;
+}
+
+function candleAt(series: ChartSeries | null, index: number | null) {
+  return series?.kind === "candles" && index !== null ? series.history.points[index] : undefined;
+}
+
+export function StockTop({
+  look,
+  stock,
+  quote,
+  clock,
+  historyStatus,
+  status,
+  chart,
+}: StockTopProps) {
   const [period, setPeriod] = useState<Period>("1D");
   const [selection, setSelection] = useState<ChartSelection>(NO_SELECTION);
   const [hasSwitchedPeriod, setHasSwitchedPeriod] = useState(false);
 
-  const history = historyFor(historyStatus, stock, quote.price, period, clock);
+  const series = seriesFor({
+    status: historyStatus,
+    stock,
+    live: quote,
+    period,
+    clock,
+    fill: look.fill,
+    chart,
+  });
   const isDay = period === "1D";
-  const baseline = isDay ? quote.previousClose : (history?.points[0]?.price ?? null);
+  const baseline = isDay ? quote.previousClose : firstPrice(series);
   const shownIndex = selection.hovered ?? selection.pinned;
-  const shownPoint = shownIndex === null ? undefined : history?.points[shownIndex];
+  const points: readonly HistoryPoint[] = series?.history.points ?? [];
+  const shownPoint = shownIndex === null ? undefined : points[shownIndex];
+  const shownCandle = candleAt(series, shownIndex);
+  const detail =
+    shownCandle && chart?.ohlc === "under the price" ? (
+      <Ohlc candle={shownCandle} layout="line" />
+    ) : undefined;
   const lines: ChangeLine[] =
     shownPoint && baseline !== null
       ? [
@@ -182,17 +326,54 @@ export function StockTop({ look, stock, quote, clock, historyStatus, status }: S
     setHasSwitchedPeriod(true);
   }
 
+  function chooseKind(next: ChartKind) {
+    chart?.onKindChange(next);
+    setSelection(NO_SELECTION);
+    setHasSwitchedPeriod(true);
+  }
+
+  function timeTag(index: number) {
+    const candle = candleAt(series, index);
+    const point = points[index];
+
+    if (candle && chart) {
+      return candleTime(period, chart.lengths[period], candle);
+    }
+
+    return point ? pointTime(period, point) : "";
+  }
+
   function describePoint(index: number) {
-    const point = history?.points[index];
+    const point = points[index];
+    const candle = candleAt(series, index);
 
     if (!point || baseline === null) {
       return "";
     }
 
-    const change = { from: baseline, to: point.price };
+    const change = spokenChange({ from: baseline, to: point.price });
 
-    return `${pointLabel(period, point)}, ${formatPrice(point.price)}, ${spokenChange(change)}`;
+    if (candle) {
+      return `${timeTag(index)}, open ${formatPrice(candle.open)}, high ${formatPrice(candle.high)}, low ${formatPrice(candle.low)}, close ${formatPrice(candle.price)}, ${change}`;
+    }
+
+    return `${pointLabel(period, point)}, ${formatPrice(point.price)}, ${change}`;
   }
+
+  function pointBox(index: number) {
+    const candle = candleAt(series, index);
+
+    return candle ? <Ohlc candle={candle} layout="box" time={timeTag(index)} /> : undefined;
+  }
+
+  const kindSwitch = chart && (
+    <SegmentedControl
+      label="Chart type"
+      options={KIND_OPTIONS}
+      value={chart.kind}
+      onValueChange={chooseKind}
+    />
+  );
 
   const periods = (
     <div className={styles.periods}>
@@ -202,6 +383,7 @@ export function StockTop({ look, stock, quote, clock, historyStatus, status }: S
         value={period}
         onValueChange={choosePeriod}
       />
+      {chart?.switchPlace === "period row" && kindSwitch}
     </div>
   );
 
@@ -243,25 +425,35 @@ export function StockTop({ look, stock, quote, clock, historyStatus, status }: S
           lines={lines}
           pointing={shownPoint !== undefined}
           loading={historyStatus === "loading" && baseline === null}
+          detail={detail}
         />
         {status}
       </div>
 
       {look.periods === "above" && periods}
 
-      <div key={period} className={styles.chart} data-switched={hasSwitchedPeriod}>
-        {history && baseline !== null && (
+      {chart?.switchPlace === "above the chart" && (
+        <div className={styles.chartBar}>{kindSwitch}</div>
+      )}
+
+      <div
+        key={`${period}-${chart?.kind ?? "line"}`}
+        className={styles.chart}
+        data-switched={hasSwitchedPeriod}
+      >
+        {series && baseline !== null && (
           <PriceChart
             label={`${quote.name} price chart, ${periodName(period)}`}
             summary={`From ${formatPrice(baseline)} to ${formatPrice(quote.price)}, ${spokenChange({ from: baseline, to: quote.price })}`}
             describePoint={describePoint}
-            history={history}
+            timeTag={timeTag}
+            pointBox={series.kind === "candles" ? boxFor(chart?.ohlc, pointBox) : undefined}
+            series={series}
             baseline={baseline}
             showBaseline={isDay}
             direction={changeDirection({ from: baseline, to: quote.price })}
             timeLabels={look.timeLabels}
             priceLabels={look.priceLabels}
-            fill={look.fill}
             selection={selection}
             onSelectionChange={setSelection}
           />

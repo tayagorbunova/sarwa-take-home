@@ -11,14 +11,19 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentsRouteImport } from './routes/components'
+import { Route as LabCandlesRouteImport } from './routes/lab/candles'
 import { Route as LabKeyNumbersRouteImport } from './routes/lab/key-numbers'
 import { Route as LabLayoutRouteImport } from './routes/lab/layout'
 import { Route as LabMarketStatusRouteImport } from './routes/lab/market-status'
 import { Route as LabStockListRouteImport } from './routes/lab/stock-list'
 import { Route as LabStockPageRouteImport } from './routes/lab/stock-page'
+import { Route as LabCandlesIndexRouteImport } from './routes/lab/candles/index'
+import { Route as LabCandlesComponentsRouteImport } from './routes/lab/candles/components'
+import { Route as LabCandlesDocsRouteImport } from './routes/lab/candles/docs'
 import { Route as LabLayoutIndexRouteImport } from './routes/lab/layout/index'
 import { Route as LabLayoutComponentsRouteImport } from './routes/lab/layout/components'
 import { Route as LabLayoutDocsRouteImport } from './routes/lab/layout/docs'
+import { Route as LabCandlesStocksSymbolRouteImport } from './routes/lab/candles/stocks.$symbol'
 import { Route as LabLayoutStocksSymbolRouteImport } from './routes/lab/layout/stocks.$symbol'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +34,11 @@ const IndexRoute = IndexRouteImport.update({
 const ComponentsRoute = ComponentsRouteImport.update({
   id: '/components',
   path: '/components',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabCandlesRoute = LabCandlesRouteImport.update({
+  id: '/lab/candles',
+  path: '/lab/candles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabKeyNumbersRoute = LabKeyNumbersRouteImport.update({
@@ -56,6 +66,21 @@ const LabStockPageRoute = LabStockPageRouteImport.update({
   path: '/lab/stock-page',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LabCandlesIndexRoute = LabCandlesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LabCandlesRoute,
+} as any)
+const LabCandlesComponentsRoute = LabCandlesComponentsRouteImport.update({
+  id: '/components',
+  path: '/components',
+  getParentRoute: () => LabCandlesRoute,
+} as any)
+const LabCandlesDocsRoute = LabCandlesDocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => LabCandlesRoute,
+} as any)
 const LabLayoutIndexRoute = LabLayoutIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -71,6 +96,11 @@ const LabLayoutDocsRoute = LabLayoutDocsRouteImport.update({
   path: '/docs',
   getParentRoute: () => LabLayoutRoute,
 } as any)
+const LabCandlesStocksSymbolRoute = LabCandlesStocksSymbolRouteImport.update({
+  id: '/stocks/$symbol',
+  path: '/stocks/$symbol',
+  getParentRoute: () => LabCandlesRoute,
+} as any)
 const LabLayoutStocksSymbolRoute = LabLayoutStocksSymbolRouteImport.update({
   id: '/stocks/$symbol',
   path: '/stocks/$symbol',
@@ -80,14 +110,19 @@ const LabLayoutStocksSymbolRoute = LabLayoutStocksSymbolRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
+  '/lab/candles': typeof LabCandlesRouteWithChildren
   '/lab/key-numbers': typeof LabKeyNumbersRoute
   '/lab/layout': typeof LabLayoutRouteWithChildren
   '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
+  '/lab/candles/components': typeof LabCandlesComponentsRoute
+  '/lab/candles/docs': typeof LabCandlesDocsRoute
   '/lab/layout/components': typeof LabLayoutComponentsRoute
   '/lab/layout/docs': typeof LabLayoutDocsRoute
+  '/lab/candles/': typeof LabCandlesIndexRoute
   '/lab/layout/': typeof LabLayoutIndexRoute
+  '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRoutesByTo {
@@ -97,23 +132,32 @@ export interface FileRoutesByTo {
   '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
+  '/lab/candles/components': typeof LabCandlesComponentsRoute
+  '/lab/candles/docs': typeof LabCandlesDocsRoute
   '/lab/layout/components': typeof LabLayoutComponentsRoute
   '/lab/layout/docs': typeof LabLayoutDocsRoute
+  '/lab/candles': typeof LabCandlesIndexRoute
   '/lab/layout': typeof LabLayoutIndexRoute
+  '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
+  '/lab/candles': typeof LabCandlesRouteWithChildren
   '/lab/key-numbers': typeof LabKeyNumbersRoute
   '/lab/layout': typeof LabLayoutRouteWithChildren
   '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
+  '/lab/candles/components': typeof LabCandlesComponentsRoute
+  '/lab/candles/docs': typeof LabCandlesDocsRoute
   '/lab/layout/components': typeof LabLayoutComponentsRoute
   '/lab/layout/docs': typeof LabLayoutDocsRoute
+  '/lab/candles/': typeof LabCandlesIndexRoute
   '/lab/layout/': typeof LabLayoutIndexRoute
+  '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRouteTypes {
@@ -121,14 +165,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/components'
+    | '/lab/candles'
     | '/lab/key-numbers'
     | '/lab/layout'
     | '/lab/market-status'
     | '/lab/stock-list'
     | '/lab/stock-page'
+    | '/lab/candles/components'
+    | '/lab/candles/docs'
     | '/lab/layout/components'
     | '/lab/layout/docs'
+    | '/lab/candles/'
     | '/lab/layout/'
+    | '/lab/candles/stocks/$symbol'
     | '/lab/layout/stocks/$symbol'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -138,28 +187,38 @@ export interface FileRouteTypes {
     | '/lab/market-status'
     | '/lab/stock-list'
     | '/lab/stock-page'
+    | '/lab/candles/components'
+    | '/lab/candles/docs'
     | '/lab/layout/components'
     | '/lab/layout/docs'
+    | '/lab/candles'
     | '/lab/layout'
+    | '/lab/candles/stocks/$symbol'
     | '/lab/layout/stocks/$symbol'
   id:
     | '__root__'
     | '/'
     | '/components'
+    | '/lab/candles'
     | '/lab/key-numbers'
     | '/lab/layout'
     | '/lab/market-status'
     | '/lab/stock-list'
     | '/lab/stock-page'
+    | '/lab/candles/components'
+    | '/lab/candles/docs'
     | '/lab/layout/components'
     | '/lab/layout/docs'
+    | '/lab/candles/'
     | '/lab/layout/'
+    | '/lab/candles/stocks/$symbol'
     | '/lab/layout/stocks/$symbol'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComponentsRoute: typeof ComponentsRoute
+  LabCandlesRoute: typeof LabCandlesRouteWithChildren
   LabKeyNumbersRoute: typeof LabKeyNumbersRoute
   LabLayoutRoute: typeof LabLayoutRouteWithChildren
   LabMarketStatusRoute: typeof LabMarketStatusRoute
@@ -181,6 +240,13 @@ declare module '@tanstack/react-router' {
       path: '/components'
       fullPath: '/components'
       preLoaderRoute: typeof ComponentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/candles': {
+      id: '/lab/candles'
+      path: '/lab/candles'
+      fullPath: '/lab/candles'
+      preLoaderRoute: typeof LabCandlesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lab/key-numbers': {
@@ -218,6 +284,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabStockPageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lab/candles/': {
+      id: '/lab/candles/'
+      path: '/'
+      fullPath: '/lab/candles/'
+      preLoaderRoute: typeof LabCandlesIndexRouteImport
+      parentRoute: typeof LabCandlesRoute
+    }
+    '/lab/candles/components': {
+      id: '/lab/candles/components'
+      path: '/components'
+      fullPath: '/lab/candles/components'
+      preLoaderRoute: typeof LabCandlesComponentsRouteImport
+      parentRoute: typeof LabCandlesRoute
+    }
+    '/lab/candles/docs': {
+      id: '/lab/candles/docs'
+      path: '/docs'
+      fullPath: '/lab/candles/docs'
+      preLoaderRoute: typeof LabCandlesDocsRouteImport
+      parentRoute: typeof LabCandlesRoute
+    }
     '/lab/layout/': {
       id: '/lab/layout/'
       path: '/'
@@ -239,6 +326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabLayoutDocsRouteImport
       parentRoute: typeof LabLayoutRoute
     }
+    '/lab/candles/stocks/$symbol': {
+      id: '/lab/candles/stocks/$symbol'
+      path: '/stocks/$symbol'
+      fullPath: '/lab/candles/stocks/$symbol'
+      preLoaderRoute: typeof LabCandlesStocksSymbolRouteImport
+      parentRoute: typeof LabCandlesRoute
+    }
     '/lab/layout/stocks/$symbol': {
       id: '/lab/layout/stocks/$symbol'
       path: '/stocks/$symbol'
@@ -248,6 +342,24 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface LabCandlesRouteChildren {
+  LabCandlesComponentsRoute: typeof LabCandlesComponentsRoute
+  LabCandlesDocsRoute: typeof LabCandlesDocsRoute
+  LabCandlesIndexRoute: typeof LabCandlesIndexRoute
+  LabCandlesStocksSymbolRoute: typeof LabCandlesStocksSymbolRoute
+}
+
+const LabCandlesRouteChildren: LabCandlesRouteChildren = {
+  LabCandlesComponentsRoute: LabCandlesComponentsRoute,
+  LabCandlesDocsRoute: LabCandlesDocsRoute,
+  LabCandlesIndexRoute: LabCandlesIndexRoute,
+  LabCandlesStocksSymbolRoute: LabCandlesStocksSymbolRoute,
+}
+
+const LabCandlesRouteWithChildren = LabCandlesRoute._addFileChildren(
+  LabCandlesRouteChildren,
+)
 
 interface LabLayoutRouteChildren {
   LabLayoutComponentsRoute: typeof LabLayoutComponentsRoute
@@ -270,6 +382,7 @@ const LabLayoutRouteWithChildren = LabLayoutRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComponentsRoute: ComponentsRoute,
+  LabCandlesRoute: LabCandlesRouteWithChildren,
   LabKeyNumbersRoute: LabKeyNumbersRoute,
   LabLayoutRoute: LabLayoutRouteWithChildren,
   LabMarketStatusRoute: LabMarketStatusRoute,

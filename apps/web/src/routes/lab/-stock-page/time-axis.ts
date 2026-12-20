@@ -76,17 +76,18 @@ const DIVISIONS: Record<Exclude<Period, "1D">, Division> = {
   "5Y": { key: (point) => YEAR.format(point.time), label: (point) => YEAR.format(point.time) },
 };
 
-function dayAxis(points: readonly HistoryPoint[]): TimeAxis {
+export type AxisSpacing = "points" | "slots";
+
+function dayAxis(points: readonly HistoryPoint[], spacing: AxisSpacing): TimeAxis {
   const opening = points[0]?.time ?? 0;
+  const step = (points[1]?.time ?? opening + 1) - opening;
+  const offset = spacing === "slots" ? step / 2 : 0;
+  const snap = spacing === "slots" ? Math.floor : Math.round;
 
   return {
     domain: [opening, opening + DAY],
-    position: (index) => points[index]?.time ?? opening,
-    nearest: (value) => {
-      const step = (points[1]?.time ?? opening + 1) - opening;
-
-      return Math.min(points.length - 1, Math.max(0, Math.round((value - opening) / step)));
-    },
+    position: (index) => (points[index]?.time ?? opening) + offset,
+    nearest: (value) => Math.min(points.length - 1, Math.max(0, snap((value - opening) / step))),
     marks: CLOCK_MARKS.map((offset) => ({
       at: opening + offset,
       label: HOUR_LABEL.format(opening + offset),
@@ -94,7 +95,11 @@ function dayAxis(points: readonly HistoryPoint[]): TimeAxis {
   };
 }
 
-function indexAxis(points: readonly HistoryPoint[], division: Division): TimeAxis {
+function indexAxis(
+  points: readonly HistoryPoint[],
+  division: Division,
+  spacing: AxisSpacing,
+): TimeAxis {
   const starts = points.flatMap((point, index) => {
     const previous = points[index - 1];
 
@@ -103,19 +108,23 @@ function indexAxis(points: readonly HistoryPoint[], division: Division): TimeAxi
       : [];
   });
   const last = points.length - 1;
+  const padding = spacing === "slots" ? 0.5 : 0;
 
   return {
-    domain: [0, last],
+    domain: [-padding, last + padding],
     position: (index) => index,
     nearest: (value) => Math.min(last, Math.max(0, Math.round(value))),
     marks: starts.filter((start) => start.at > 0),
   };
 }
 
-export function timeAxis(history: History): TimeAxis {
+export function timeAxis(
+  history: Pick<History, "period" | "points">,
+  spacing: AxisSpacing = "points",
+): TimeAxis {
   if (history.period === "1D") {
-    return dayAxis(history.points);
+    return dayAxis(history.points, spacing);
   }
 
-  return indexAxis(history.points, DIVISIONS[history.period]);
+  return indexAxis(history.points, DIVISIONS[history.period], spacing);
 }

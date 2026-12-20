@@ -14,6 +14,7 @@ import {
   type RowLinkProps,
 } from "@/routes/lab/-stock-list/quiet-list.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
+import { useLabApp } from "./lab-app.ts";
 import styles from "./list-column.module.css";
 import { OPENED_FROM_LIST } from "./list-history.ts";
 
@@ -34,9 +35,11 @@ const CLOCKS_LOOK: ClocksLook = {
 };
 
 function StockLink({ quote, className }: RowLinkProps) {
+  const app = useLabApp();
+
   return (
     <Link
-      to="/lab/layout/stocks/$symbol"
+      to={`${app}/stocks/$symbol`}
       params={{ symbol: quote.symbol }}
       search={{}}
       state={OPENED_FROM_LIST}

@@ -6,7 +6,7 @@ import { cssVariables, pxToRem } from "@/routes/lab/-switcher/css-variables.ts";
 import { PhoneFrame, Specimen } from "@/routes/lab/-switcher/specimen.tsx";
 import { changeDirection, formatPrice } from "@/routes/lab/-stock-list/format.ts";
 import { type ChartSelection, NO_SELECTION, PriceChart } from "./price-chart.tsx";
-import { pointLabel } from "./readout.ts";
+import { pointLabel, pointTime } from "./readout.ts";
 import styles from "./stock-page-lab.module.css";
 import { type HistoryStatus, STOCK_CHOICES, StockTop, type StockTopLook } from "./stock-top.tsx";
 
@@ -191,13 +191,17 @@ function BreakoutChart({ look }: StateProps) {
         label="Apple price chart, 1 day"
         summary="The live price jumps 6% above the day's range"
         describePoint={describePoint}
-        history={history}
+        timeTag={(index) => {
+          const point = history.points[index];
+
+          return point ? pointTime("1D", point) : "";
+        }}
+        series={{ kind: "line", history, fill: look.fill }}
         baseline={APPLE.previousClose}
         showBaseline
         direction={changeDirection({ from: APPLE.previousClose, to: livePrice })}
         timeLabels={look.timeLabels}
         priceLabels={look.priceLabels}
-        fill={look.fill}
         selection={selection}
         onSelectionChange={setSelection}
       />
