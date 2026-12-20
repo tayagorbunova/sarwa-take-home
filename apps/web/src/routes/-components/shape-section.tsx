@@ -20,7 +20,7 @@ export function ShapeSection() {
   return (
     <GallerySection
       title="Space, corners, sizes and focus"
-      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Small controls are 44px for touch, and smaller with a mouse. Keyboard focus shows as a ring set slightly apart from the element."
+      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Small controls are 44px for touch, and smaller with a mouse. Icons are 20px, so they grow with the text size. Keyboard focus shows as a ring set slightly apart from the element."
     >
       <TokenList>
         {SPACES.map((name) => (
@@ -55,6 +55,11 @@ export function ShapeSection() {
           name="--control-size"
           detail={`${readToken("--control-size")} for touch, ${readFinePointerToken("--control-size")} with a mouse or trackpad`}
           sample={<span aria-hidden="true" className={styles.control} />}
+        />
+        <TokenRow
+          name="--icon-size"
+          detail={readToken("--icon-size")}
+          sample={<span aria-hidden="true" className={styles.icon} />}
         />
         <TokenRow
           name="--focus-ring-color"

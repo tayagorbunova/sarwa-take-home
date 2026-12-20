@@ -35,7 +35,7 @@ export function SearchField({
         aria-label={label}
         placeholder={placeholder}
         value={value}
-        onValueChange={onValueChange}
+        onValueChange={(next) => onValueChange(next)}
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect="off"
