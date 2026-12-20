@@ -57,7 +57,10 @@ function listed(symbol: string, name: string): Stock {
 }
 
 const stocks = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
-  HttpResponse.json([listed("AAPL", "Apple"), listed("MSFT", "Microsoft")]),
+  HttpResponse.json({
+    time: LISTED_AT,
+    stocks: [listed("AAPL", "Apple"), listed("MSFT", "Microsoft")],
+  }),
 );
 
 const failingStocks = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>

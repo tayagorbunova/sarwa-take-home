@@ -79,6 +79,46 @@ test("a status whose session has ended shows as loading until the next one arriv
   expect(screen.getByText(/Ends in/).query()).toBeNull();
 });
 
+test("a status whose session ended while the connection is down says Market status unavailable, since the next one can't arrive", async () => {
+  const screen = await render(
+    <Clocks
+      status={{
+        state: "regular",
+        time: THURSDAY_11_AM_NEW_YORK,
+        changesAt: THURSDAY_11_AM_NEW_YORK,
+        isEarlyClose: false,
+        holiday: null,
+      }}
+      now={THURSDAY_11_AM_NEW_YORK + 65_000}
+      timeZone="America/New_York"
+      missing="unavailable"
+    />,
+  );
+
+  await expect.element(screen.getByRole("status")).toHaveTextContent("Market status unavailable");
+  expect(screen.getByText(/Ends in/).query()).toBeNull();
+});
+
+test("a status still in its session keeps showing while the connection is down, since its end time is already known", async () => {
+  const screen = await render(
+    <Clocks
+      status={{
+        state: "regular",
+        time: THURSDAY_11_AM_NEW_YORK,
+        changesAt: THURSDAY_11_AM_NEW_YORK + 5 * 60 * MINUTE_MS,
+        isEarlyClose: false,
+        holiday: null,
+      }}
+      now={THURSDAY_11_AM_NEW_YORK}
+      timeZone="America/New_York"
+      missing="unavailable"
+    />,
+  );
+
+  await expect.element(screen.getByRole("status")).toHaveTextContent("Market open");
+  await expect.element(screen.getByText("Ends in 5 hr")).toBeVisible();
+});
+
 test("the status element stays on the page while loading, so screen readers announce the session name when it arrives", async () => {
   const screen = await render(
     <Clocks status={undefined} now={THURSDAY_11_AM_NEW_YORK} timeZone="America/New_York" />,

@@ -13,10 +13,23 @@ const STEADY_RETRY_DELAY_MS = 30_000;
 
 const RETRY_SPREAD = 0.2;
 
+const WATCHDOG_MS = 5000;
+
+const BACK_MS = 5000;
+
+export type Retry = { kind: "trying" } | { kind: "waiting"; at: number };
+
+export type Connection =
+  | { kind: "live" }
+  | { kind: "reconnecting"; asOf: number | undefined; retry: Retry }
+  | { kind: "offline"; asOf: number | undefined }
+  | { kind: "back" };
+
 type PriceStreamListeners = {
   onQuotes: (quotes: Quote[]) => void;
   onMarket: (market: MarketStatus) => void;
   onReconnect: () => void;
+  onConnection: (connection: Connection) => void;
 };
 
 function retryDelay(attempt: number) {
@@ -28,14 +41,23 @@ function retryDelay(attempt: number) {
 export class PriceStream {
   readonly #listeners: PriceStreamListeners;
   readonly #watched = new Set<string>();
-  #socket: WebSocket;
+  #socket: WebSocket | undefined;
+  #retry: Retry = { kind: "trying" };
   #attempt = 0;
   #hasOpened = false;
+  #phase: "live" | "down" | "back" = "live";
+  #asOf: number | undefined;
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
+  #watchdogTimer: ReturnType<typeof setTimeout> | undefined;
+  #backTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(listeners: PriceStreamListeners) {
     this.#listeners = listeners;
-    this.#socket = this.#connect();
+    window.addEventListener("online", this.#handleOnline);
+    window.addEventListener("offline", this.#handleOffline);
+    window.addEventListener("pagehide", this.#handlePageHide);
+    window.addEventListener("pageshow", this.#handlePageShow);
+    this.#connect();
   }
 
   subscribe(symbols: string[]) {
@@ -51,12 +73,43 @@ export class PriceStream {
   }
 
   close() {
+    window.removeEventListener("online", this.#handleOnline);
+    window.removeEventListener("offline", this.#handleOffline);
+    window.removeEventListener("pagehide", this.#handlePageHide);
+    window.removeEventListener("pageshow", this.#handlePageShow);
+    this.#stop();
+  }
+
+  #stop() {
+    clearTimeout(this.#retryTimer);
+    clearTimeout(this.#backTimer);
+    this.#closeSocket();
+  }
+
+  #connect() {
+    const socket = new WebSocket(`${API_PREFIX}${STREAM_PATH}`);
+
+    socket.addEventListener("open", this.#handleOpen);
+    socket.addEventListener("message", this.#handleMessage);
+    socket.addEventListener("close", this.#handleLoss);
+    this.#socket = socket;
+    this.#retry = { kind: "trying" };
+    this.#restartWatchdog();
+    this.#report();
+  }
+
+  #closeSocket() {
     const socket = this.#socket;
 
-    clearTimeout(this.#retryTimer);
+    if (socket === undefined) {
+      return;
+    }
+
+    this.#socket = undefined;
+    clearTimeout(this.#watchdogTimer);
     socket.removeEventListener("open", this.#handleOpen);
     socket.removeEventListener("message", this.#handleMessage);
-    socket.removeEventListener("close", this.#handleClose);
+    socket.removeEventListener("close", this.#handleLoss);
 
     if (socket.readyState === WebSocket.CONNECTING) {
       socket.addEventListener("open", () => {
@@ -67,23 +120,45 @@ export class PriceStream {
     }
   }
 
-  #connect() {
-    const socket = new WebSocket(`${API_PREFIX}${STREAM_PATH}`);
-
-    socket.addEventListener("open", this.#handleOpen);
-    socket.addEventListener("message", this.#handleMessage);
-    socket.addEventListener("close", this.#handleClose);
-
-    return socket;
-  }
-
   #send(request: StreamRequest) {
-    if (this.#socket.readyState === WebSocket.OPEN) {
+    if (this.#socket?.readyState === WebSocket.OPEN) {
       this.#socket.send(JSON.stringify(request));
     }
   }
 
+  #restartWatchdog() {
+    clearTimeout(this.#watchdogTimer);
+    this.#watchdogTimer = setTimeout(this.#handleLoss, WATCHDOG_MS);
+  }
+
+  #scheduleRetry() {
+    const delay = retryDelay(this.#attempt);
+
+    this.#attempt += 1;
+    this.#retry = { kind: "waiting", at: Date.now() + delay };
+    this.#retryTimer = setTimeout(this.#handleRetry, delay);
+    this.#report();
+  }
+
+  #report() {
+    this.#listeners.onConnection(this.#connection());
+  }
+
+  #connection(): Connection {
+    if (this.#phase !== "down") {
+      return { kind: this.#phase };
+    }
+
+    if (!navigator.onLine) {
+      return { kind: "offline", asOf: this.#asOf };
+    }
+
+    return { kind: "reconnecting", asOf: this.#asOf, retry: this.#retry };
+  }
+
   #handleOpen = () => {
+    clearTimeout(this.#watchdogTimer);
+
     if (this.#watched.size > 0) {
       this.#send({ type: "subscribe", symbols: [...this.#watched] });
     }
@@ -92,16 +167,28 @@ export class PriceStream {
       this.#listeners.onReconnect();
     }
 
+    if (this.#phase === "down") {
+      this.#phase = "back";
+      this.#backTimer = setTimeout(this.#handleBackEnd, BACK_MS);
+    }
+
     this.#hasOpened = true;
     this.#attempt = 0;
+    this.#report();
   };
 
   #handleMessage = (event: MessageEvent<string>) => {
     const message = JSON.parse(event.data) as StreamMessage;
 
+    this.#restartWatchdog();
+
     switch (message.type) {
       case "quotes":
+        this.#asOf = message.time;
         this.#listeners.onQuotes(message.quotes);
+        break;
+      case "heartbeat":
+        this.#asOf = message.time;
         break;
       case "market":
         this.#listeners.onMarket(message.market);
@@ -111,10 +198,51 @@ export class PriceStream {
     }
   };
 
-  #handleClose = () => {
-    this.#retryTimer = setTimeout(() => {
-      this.#socket = this.#connect();
-    }, retryDelay(this.#attempt));
-    this.#attempt += 1;
+  #handleLoss = () => {
+    this.#closeSocket();
+    clearTimeout(this.#backTimer);
+    this.#phase = this.#attempt > 0 ? "down" : "live";
+    this.#scheduleRetry();
+  };
+
+  #handleBackEnd = () => {
+    this.#phase = "live";
+    this.#report();
+  };
+
+  #handleRetry = () => {
+    if (navigator.onLine) {
+      this.#connect();
+    } else {
+      this.#phase = "down";
+      this.#report();
+    }
+  };
+
+  #handleOnline = () => {
+    if (this.#socket === undefined) {
+      clearTimeout(this.#retryTimer);
+      this.#connect();
+    }
+  };
+
+  #handleOffline = () => {
+    if (this.#socket === undefined) {
+      this.#report();
+    } else {
+      this.#handleLoss();
+    }
+  };
+
+  #handlePageHide = () => {
+    this.#stop();
+  };
+
+  #handlePageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+      this.#attempt = 0;
+      this.#phase = "live";
+      this.#connect();
+    }
   };
 }

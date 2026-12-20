@@ -42,7 +42,7 @@ test("prices follow the demo clock", async () => {
   const clock = await server.inject({ url: "/api/demo-clock?state=pre-market" });
   const { clockOffset } = demoClockSchema.parse(clock.json());
   const response = await server.inject({ url: `/api/stocks?clockOffset=${clockOffset}` });
-  const stocks = stockListSchema.parse(response.json());
+  const stocks = stockListSchema.parse(response.json()).stocks;
 
   expect(stocks.find((stock) => stock.symbol === "NVDA")?.quote.session).toBe("pre-market");
 });

@@ -14,13 +14,18 @@ const SPACES = [
   "--space-16",
 ];
 
-const RADII = ["--radius-sm", "--radius-full"];
+const RADII = ["--radius-sm", "--radius-md", "--radius-full"];
+
+const LAYERS = [
+  { name: "--z-navigation", use: "the phone navigation floats above the page" },
+  { name: "--z-toast", use: "toasts float above the navigation" },
+];
 
 export function ShapeSection() {
   return (
     <GallerySection
-      title="Space, corners, sizes and focus"
-      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Small controls are 44px for touch, and smaller with a mouse. Icons are 20px, so they grow with the text size. Keyboard focus shows as a ring set slightly apart from the element."
+      title="Space, corners, sizes, layers and focus"
+      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Small controls are 44px for touch, and smaller with a mouse. Icons are 20px, so they grow with the text size. Layers say what floats above what. Keyboard focus shows as a ring set slightly apart from the element."
     >
       <TokenList>
         {SPACES.map((name) => (
@@ -61,6 +66,18 @@ export function ShapeSection() {
           detail={readToken("--icon-size")}
           sample={<span aria-hidden="true" className={styles.icon} />}
         />
+        {LAYERS.map((layer) => (
+          <TokenRow
+            key={layer.name}
+            name={layer.name}
+            detail={`${readToken(layer.name)}: ${layer.use}`}
+            sample={
+              <span aria-hidden="true" className={styles.layers}>
+                <span className={styles.layer} />
+              </span>
+            }
+          />
+        ))}
         <TokenRow
           name="--focus-ring-color"
           detail="The ring around the element with keyboard focus"

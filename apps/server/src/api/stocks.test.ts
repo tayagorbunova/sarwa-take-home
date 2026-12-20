@@ -35,7 +35,7 @@ async function getJson(url: string, server = startServer()) {
 
 async function listedStock(symbol: string, server = startServer()): Promise<Stock> {
   const { body } = await getJson("/api/stocks", server);
-  const stocks = stockListSchema.parse(body);
+  const stocks = stockListSchema.parse(body).stocks;
   const stock = stocks.find((listed) => listed.symbol === symbol);
 
   if (!stock) {
@@ -44,6 +44,12 @@ async function listedStock(symbol: string, server = startServer()): Promise<Stoc
 
   return stock;
 }
+
+test("the stock list carries the server's time, moved by the demo clock, so the app can say when its prices were current", async () => {
+  const { body } = await getJson("/api/stocks?clockOffset=-3600000");
+
+  expect(stockListSchema.parse(body).time).toBe(Date.UTC(2026, 11, 17, 18, 5));
+});
 
 test("returns the same price for the same moment after a restart", async () => {
   const before = await getJson("/api/stocks/AAPL/history?period=1D");

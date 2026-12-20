@@ -12,6 +12,7 @@ const ROLES = [
   { role: "headline-small", use: "Section titles" },
   { role: "body-large", use: "Body text" },
   { role: "body-medium", use: "Captions and descriptions" },
+  { role: "body-small", use: "Toasts" },
   { role: "label-large", use: "Controls" },
 ];
 

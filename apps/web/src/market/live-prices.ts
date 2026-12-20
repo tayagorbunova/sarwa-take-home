@@ -1,19 +1,24 @@
-import type { MarketStatus, Quote, Stock } from "@sarwa-take-home/contracts";
+import type { MarketStatus, Quote, StockList } from "@sarwa-take-home/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
-import { PriceStream } from "./price-stream.ts";
+import { type Connection, PriceStream } from "./price-stream.ts";
 import { stockListQuery } from "./stock-list.ts";
 
 type LivePrices = {
   quotes: Partial<Record<string, Quote>>;
   market: MarketStatus | undefined;
+  connection: Connection;
 };
 
-const useLivePricesStore = create<LivePrices>()(() => ({ quotes: {}, market: undefined }));
+const useLivePricesStore = create<LivePrices>()(() => ({
+  quotes: {},
+  market: undefined,
+  connection: { kind: "live" },
+}));
 
-function listedSymbols(stocks: Stock[]) {
-  return stocks.map((stock) => stock.symbol);
+function listedSymbols(list: StockList) {
+  return list.stocks.map((stock) => stock.symbol);
 }
 
 function createFrameQueue() {
@@ -60,6 +65,9 @@ export function useLivePrices() {
       onReconnect: () => {
         void queryClient.invalidateQueries({ queryKey: stockListQuery.queryKey });
       },
+      onConnection: (connection) => {
+        useLivePricesStore.setState({ connection });
+      },
     });
 
     stream.current = opened;
@@ -67,6 +75,7 @@ export function useLivePrices() {
     return () => {
       queue.cancel();
       opened.close();
+      useLivePricesStore.setState({ connection: { kind: "live" } });
     };
   }, [queryClient]);
 
@@ -85,4 +94,29 @@ export function useLatestQuote(listed: Quote) {
 
 export function useMarketStatus() {
   return useLivePricesStore((state) => state.market);
+}
+
+export function useIsDisconnected() {
+  return useLivePricesStore(
+    (state) => state.connection.kind === "reconnecting" || state.connection.kind === "offline",
+  );
+}
+
+function laterOf(first: number | undefined, second: number | undefined) {
+  if (first === undefined || second === undefined) {
+    return first ?? second;
+  }
+
+  return Math.max(first, second);
+}
+
+export function useConnection(): Connection {
+  const connection = useLivePricesStore((state) => state.connection);
+  const listTime = useQuery({ ...stockListQuery, select: (list) => list.time }).data;
+
+  if (connection.kind === "live" || connection.kind === "back") {
+    return connection;
+  }
+
+  return { ...connection, asOf: laterOf(connection.asOf, listTime) };
 }

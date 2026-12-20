@@ -10,7 +10,7 @@ import { StockRow } from "./stock-row.tsx";
 import { useAnnouncement } from "./use-announcement.ts";
 
 export type ListStatus =
-  { kind: "loading" } | { kind: "failed" } | { kind: "ready"; stocks: Stock[] };
+  { kind: "loading" } | { kind: "failed" } | { kind: "ready"; stocks: Stock[]; isFrozen: boolean };
 
 type StockListProps = {
   status: ListStatus;
@@ -22,7 +22,7 @@ type StockListProps = {
 type Shown =
   | { kind: "loading" }
   | { kind: "failed" }
-  | { kind: "rows"; stocks: Stock[] }
+  | { kind: "rows"; stocks: Stock[]; isFrozen: boolean }
   | { kind: "no match"; query: string };
 
 type BodyProps = {
@@ -53,7 +53,7 @@ function shownFor(status: ListStatus, query: string): Shown {
     return { kind: "no match", query: text };
   }
 
-  return { kind: "rows", stocks };
+  return { kind: "rows", stocks, isFrozen: status.isFrozen };
 }
 
 function noMatchText(query: string) {
@@ -98,7 +98,9 @@ function Body({ shown, onRetry, onFailureFocus }: BodyProps) {
     >
       {isLoading && <PlaceholderRows />}
       {shown.kind === "rows" &&
-        shown.stocks.map((stock) => <StockRow key={stock.symbol} stock={stock} />)}
+        shown.stocks.map((stock) => (
+          <StockRow key={stock.symbol} stock={stock} isFrozen={shown.isFrozen} />
+        ))}
     </ul>
   );
 }

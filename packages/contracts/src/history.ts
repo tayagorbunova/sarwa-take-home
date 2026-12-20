@@ -54,7 +54,12 @@ export const stockSchema = z.object({
 
 export type Stock = z.infer<typeof stockSchema>;
 
-export const stockListSchema = z.array(stockSchema);
+export const stockListSchema = z.object({
+  time: timeSchema,
+  stocks: z.array(stockSchema),
+});
+
+export type StockList = z.infer<typeof stockListSchema>;
 
 export const stockParamsSchema = z.object({ symbol: symbolSchema });
 

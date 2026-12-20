@@ -46,6 +46,9 @@
   --font-size-body-medium: 0.875rem;
   --line-height-body-medium: 1.4;
   --letter-spacing-body-medium: -0.02em;
+  --font-size-body-small: 0.75rem;
+  --line-height-body-small: 1.3;
+  --letter-spacing-body-small: -0.03em;
   --font-size-label-large: 0.875rem;
   --line-height-label-large: 1.3;
   --letter-spacing-label-large: -0.02em;
@@ -60,6 +63,7 @@
   --space-16: 4rem;
 
   --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
   --radius-full: 999rem;
 
   --control-size: 2.75rem;
@@ -69,6 +73,9 @@
   }
 
   --icon-size: 1.25rem;
+
+  --z-navigation: 1;
+  --z-toast: 2;
 
   --duration-fast: 150ms;
   --duration-normal: 200ms;

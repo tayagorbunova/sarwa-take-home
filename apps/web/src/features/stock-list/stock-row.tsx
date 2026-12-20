@@ -9,6 +9,7 @@ import styles from "./stock-list.module.css";
 
 type StockRowProps = {
   stock: Stock;
+  isFrozen: boolean;
 };
 
 function trendLine(trend: HistoryPoint[], latest: Quote) {
@@ -25,12 +26,13 @@ function trendLine(trend: HistoryPoint[], latest: Quote) {
   return [...earlier, { time: Math.max(end.time, latest.time), value: parsePrice(latest.price) }];
 }
 
-export function StockRow({ stock }: StockRowProps) {
+export function StockRow({ stock, isFrozen }: StockRowProps) {
   const latest = useLatestQuote(stock.quote);
   const change = {
     from: parsePrice(latest.regularSession.previousClose),
     to: parsePrice(latest.price),
   };
+  const tone = isFrozen ? "flat" : formatChange(change).direction;
 
   return (
     <li className={styles.row}>
@@ -47,16 +49,16 @@ export function StockRow({ stock }: StockRowProps) {
       </div>
 
       <div className={styles.trend}>
-        <Sparkline points={trendLine(stock.trend, latest)} tone={formatChange(change).direction} />
+        <Sparkline points={trendLine(stock.trend, latest)} tone={tone} />
       </div>
 
       <div className={styles.quote}>
-        <FlashingPrice price={change.to} />
+        <FlashingPrice price={change.to} isFrozen={isFrozen} />
         <span className={`${styles.change} ${styles.wide}`}>
-          <ChangeText change={change} format="amount and percent" />
+          <ChangeText change={change} format="amount and percent" isFrozen={isFrozen} />
         </span>
         <span className={`${styles.change} ${styles.narrow}`}>
-          <ChangeText change={change} format="percent" />
+          <ChangeText change={change} format="percent" isFrozen={isFrozen} />
         </span>
       </div>
     </li>

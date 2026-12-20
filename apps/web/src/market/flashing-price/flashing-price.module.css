@@ -31,6 +31,10 @@
     opacity: 0;
   }
 
+  &[data-frozen="true"] {
+    color: var(--color-text-muted);
+  }
+
   &[data-move="up"] {
     --flash: var(--flash-gain);
   }

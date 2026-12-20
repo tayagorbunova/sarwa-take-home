@@ -15,6 +15,10 @@
   font-size: var(--font-size-body-large);
   line-height: var(--line-height-body-large);
   letter-spacing: var(--letter-spacing-body-large);
+
+  &[data-unavailable="true"] {
+    color: var(--color-text-muted);
+  }
 }
 
 .left {

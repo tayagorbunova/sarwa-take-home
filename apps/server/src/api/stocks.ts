@@ -7,7 +7,7 @@ import {
   STATISTICS_PATH,
   type Statistics,
   STOCKS_PATH,
-  type Stock,
+  type StockList,
   stockParamsSchema,
 } from "@sarwa-take-home/contracts";
 import type { FastifyPluginCallback, FastifyRequest } from "fastify";
@@ -34,14 +34,15 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
     return symbol;
   }
 
-  scope.get(STOCKS_PATH, (request): Stock[] => {
+  scope.get(STOCKS_PATH, (request): StockList => {
     const time = demoTime(request);
-
-    return options.prices.listings.map((listing) => ({
+    const stocks = options.prices.listings.map((listing) => ({
       ...listing,
       quote: options.prices.quote(listing.symbol, time),
       trend: options.prices.trend(listing.symbol, time),
     }));
+
+    return { time, stocks };
   });
 
   scope.get(HISTORY_PATH, (request): PriceHistory => {

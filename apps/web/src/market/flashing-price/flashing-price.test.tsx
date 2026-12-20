@@ -22,3 +22,11 @@ test("a move of less than a cent doesn't flash, because the shown price stays $3
 
   expect(document.getAnimations()).toHaveLength(0);
 });
+
+test("a frozen price doesn't flash when a list reload changes it, because the flash marks a live move", async () => {
+  const screen = await render(<FlashingPrice price={parsePrice("326.57")} isFrozen />);
+  await screen.rerender(<FlashingPrice price={parsePrice("326.58")} isFrozen />);
+
+  await expect.element(screen.getByText("$326.58")).toBeVisible();
+  expect(document.getAnimations()).toHaveLength(0);
+});

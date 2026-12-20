@@ -22,6 +22,21 @@
   background-color: var(--color-surface-inverse);
 }
 
+.layers {
+  display: grid;
+  inline-size: 2.5rem;
+  aspect-ratio: 1;
+  padding-block-start: var(--space-3);
+  padding-inline-start: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-soft);
+}
+
+.layer {
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-inverse);
+}
+
 .focusRing {
   inline-size: 2.5rem;
   aspect-ratio: 1;

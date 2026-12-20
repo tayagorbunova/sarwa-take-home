@@ -70,7 +70,7 @@ function quotesIn(messages: StreamMessage[]) {
 
 async function listedPrices(server: Awaited<ReturnType<typeof startServer>>) {
   const response = await server.inject({ url: "/api/stocks" });
-  const stocks = stockListSchema.parse(response.json());
+  const stocks = stockListSchema.parse(response.json()).stocks;
 
   return new Map(stocks.map((stock) => [stock.symbol, stock.quote.price]));
 }
@@ -130,7 +130,25 @@ test("sends no prices while the market is closed", async () => {
   await vi.advanceTimersByTimeAsync(5000);
   await settle();
 
-  expect(messages).toEqual([]);
+  expect(quotesIn(messages)).toEqual([]);
+});
+
+test("sends a heartbeat in each second with nothing else to send, so a quiet socket can't pass for a lost one", async () => {
+  vi.setSystemTime(SATURDAY);
+  const server = await startServer();
+  const { messages, send } = await openStream(server);
+  send({ type: "subscribe", symbols: ALL_SYMBOLS });
+  await settle();
+  messages.length = 0;
+
+  await vi.advanceTimersByTimeAsync(3000);
+  await settle();
+
+  expect(messages).toEqual([
+    { type: "heartbeat", time: SATURDAY + 1000 },
+    { type: "heartbeat", time: SATURDAY + 2000 },
+    { type: "heartbeat", time: SATURDAY + 3000 },
+  ]);
 });
 
 test("a demo clock in one browser doesn't change another's", async () => {
