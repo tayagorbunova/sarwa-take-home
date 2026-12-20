@@ -1,0 +1,16 @@
+.bar {
+  --bar-height: 0.75em;
+
+  display: block;
+  max-inline-size: 100%;
+  block-size: 1lh;
+  padding-block: calc((1lh - var(--bar-height)) / 2);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-soft);
+  background-clip: content-box;
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: GrayText;
+  }
+}

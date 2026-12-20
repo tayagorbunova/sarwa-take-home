@@ -1,0 +1,7 @@
+.frame {
+  inline-size: min(100%, 32rem);
+
+  &[data-width="narrow"] {
+    inline-size: min(100%, 15rem);
+  }
+}

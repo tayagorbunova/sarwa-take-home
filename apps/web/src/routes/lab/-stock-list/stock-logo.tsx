@@ -1,4 +1,4 @@
-import { logoSvg } from "@/routes/lab/-mock/logos.ts";
+import { logoSvg } from "@/market/stock-logo/logos.ts";
 import styles from "./stock-logo.module.css";
 
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });

@@ -72,15 +72,27 @@
     text-decoration: none;
     text-underline-offset: 0.2em;
     white-space: nowrap;
+    touch-action: manipulation;
+    transition: scale var(--duration-fast) var(--easing-out);
 
     &:focus-visible {
       outline: var(--focus-ring-width) solid var(--focus-ring-color);
       outline-offset: var(--focus-ring-offset);
     }
 
+    &:active {
+      text-decoration: underline;
+    }
+
     @media (hover: hover) {
       &:hover {
         text-decoration: underline;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &:active {
+        scale: 0.96;
       }
     }
   }

@@ -6,5 +6,45 @@
   "sections_label": "Sections",
   "section_app": "App",
   "section_components": "Components",
-  "stocks_title": "Stocks"
+  "stocks_title": "Stocks",
+  "market_status_label": "Market status",
+  "market_session_overnight": "Overnight",
+  "market_session_pre_market": "Pre-market",
+  "market_session_regular": "Market open",
+  "market_session_after_hours": "After hours",
+  "market_closed": "Market closed",
+  "market_closed_for": "Closed for {holiday}",
+  "market_opens_in": "Opens in {duration}",
+  "market_ends_in": "Ends in {duration}",
+  "market_ends_early_in": "Ends early in {duration}",
+  "market_clock_new_york": "New York",
+  "market_clock_your_time": "Your time",
+  "holiday_new_years_day": "New Year’s Day",
+  "holiday_martin_luther_king_jr_day": "Martin Luther King, Jr. Day",
+  "holiday_washingtons_birthday": "Washington’s Birthday",
+  "holiday_good_friday": "Good Friday",
+  "holiday_memorial_day": "Memorial Day",
+  "holiday_juneteenth": "Juneteenth National Independence Day",
+  "holiday_independence_day": "Independence Day",
+  "holiday_labor_day": "Labor Day",
+  "holiday_thanksgiving_day": "Thanksgiving Day",
+  "holiday_christmas_day": "Christmas Day",
+  "holiday_national_day_of_mourning": "National Day of Mourning",
+  "stocks_search_label": "Search stocks",
+  "stocks_search_clear": "Clear search",
+  "stocks_search_placeholder": "Search by name or symbol…",
+  "stocks_loading": "Loading stocks…",
+  "stocks_failed": "Couldn’t load stocks",
+  "stocks_try_again": "Try again",
+  "stocks_no_match": "No stocks match “{query}”",
+  "stocks_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} stock",
+        "countPlural=other": "{count} stocks"
+      }
+    }
+  ]
 }

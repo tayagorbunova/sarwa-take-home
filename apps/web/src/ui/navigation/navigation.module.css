@@ -22,7 +22,6 @@
   text-decoration: none;
   overflow-wrap: anywhere;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
   transition-property: background-color, color, scale;
   transition-duration: var(--duration-normal), var(--duration-normal), var(--duration-fast);
   transition-timing-function: ease, ease, var(--easing-out);

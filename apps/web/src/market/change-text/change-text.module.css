@@ -1,0 +1,16 @@
+.change {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &[data-direction="gain"] {
+    color: var(--color-feedback-gain);
+  }
+
+  &[data-direction="loss"] {
+    color: var(--color-feedback-loss);
+  }
+
+  &[data-direction="flat"] {
+    color: var(--color-text-muted);
+  }
+}

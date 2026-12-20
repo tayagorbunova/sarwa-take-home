@@ -16,6 +16,12 @@
   background-color: var(--color-surface-soft);
 }
 
+.icon {
+  inline-size: var(--icon-size);
+  aspect-ratio: 1;
+  background-color: var(--color-surface-inverse);
+}
+
 .focusRing {
   inline-size: 2.5rem;
   aspect-ratio: 1;

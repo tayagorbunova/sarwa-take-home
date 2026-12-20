@@ -1,0 +1,22 @@
+.sparkline {
+  display: block;
+  inline-size: 6rem;
+  block-size: 2rem;
+  color: var(--color-chart-flat);
+
+  &[data-tone="gain"] {
+    color: var(--color-chart-gain);
+  }
+
+  &[data-tone="loss"] {
+    color: var(--color-chart-loss);
+  }
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}

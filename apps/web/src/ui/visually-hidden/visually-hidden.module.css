@@ -1,0 +1,12 @@
+.hidden:where(:not(:focus-within, :active)) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- not spacing: it pulls the hidden 1px box back by 1px, so it can't make its container scroll */
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

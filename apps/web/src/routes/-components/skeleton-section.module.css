@@ -1,0 +1,20 @@
+.pair {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.lines {
+  display: grid;
+  align-content: start;
+}
+
+.small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-medium);
+  line-height: var(--line-height-body-medium);
+  letter-spacing: var(--letter-spacing-body-medium);
+}
+
+.narrow {
+  inline-size: 8rem;
+}

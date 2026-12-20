@@ -6,7 +6,8 @@
   --ink-60: light-dark(oklch(0% 0 0 / 60%), oklch(100% 0 0 / 60%));
   --ink-100: light-dark(oklch(0% 0 0), oklch(100% 0 0));
   --paper: light-dark(oklch(100% 0 0), oklch(17.3% 0 0));
-  --green: light-dark(oklch(52% 0.145 149.21), oklch(64.93% 0.1673 150.1));
+  --green: light-dark(oklch(52% 0.164 145), oklch(64.93% 0.1673 150.1));
+  --green-bright: light-dark(oklch(61.7% 0.192 145), var(--green));
   --red: light-dark(oklch(56.1% 0.208 29.48), oklch(70.86% 0.1699 26.47));
 
   --color-text: var(--ink-100);
@@ -19,6 +20,9 @@
   --color-border: var(--ink-10);
   --color-feedback-gain: var(--green);
   --color-feedback-loss: var(--red);
+  --color-chart-gain: var(--green-bright);
+  --color-chart-loss: var(--red);
+  --color-chart-flat: var(--ink-60);
 
   --focus-ring-color: var(--ink-100);
   --focus-ring-width: 2px;
@@ -63,6 +67,8 @@
   @media (pointer: fine) {
     --control-size: 2.25rem;
   }
+
+  --icon-size: 1.25rem;
 
   --duration-fast: 150ms;
   --duration-normal: 200ms;

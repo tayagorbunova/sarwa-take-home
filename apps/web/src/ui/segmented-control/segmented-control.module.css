@@ -30,7 +30,6 @@
   cursor: pointer;
   user-select: none;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
   transition-property: color, scale;
   transition-duration: var(--duration-normal), var(--duration-fast);
   transition-timing-function: ease, var(--easing-out);
