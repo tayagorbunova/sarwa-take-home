@@ -32,6 +32,7 @@ const QUIET_CONTROLS = {
   },
   fill: { kind: "choice", label: "Fill", options: ["none", "fade"], default: "none" },
   timeLabels: { kind: "choice", label: "Time labels", options: ["on", "off"], default: "on" },
+  priceLabels: { kind: "choice", label: "Price labels", options: ["on", "off"], default: "on" },
   periods: { kind: "choice", label: "Periods", options: PERIOD_PLACES, default: "below" },
 } as const;
 
@@ -42,9 +43,15 @@ function lookFrom({
   clock: _clock,
   fill,
   timeLabels,
+  priceLabels,
   ...values
 }: QuietValues): StockTopLook {
-  return { ...values, fill: fill === "fade", timeLabels: timeLabels === "on" };
+  return {
+    ...values,
+    fill: fill === "fade",
+    timeLabels: timeLabels === "on",
+    priceLabels: priceLabels === "on",
+  };
 }
 
 const VERSIONS: [Version, ...Version[]] = [

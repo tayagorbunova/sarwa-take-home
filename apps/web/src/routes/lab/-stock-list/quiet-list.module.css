@@ -74,6 +74,14 @@
   padding-inline: var(--space-3);
 }
 
+.identityGroup {
+  display: grid;
+  grid-column: logo-start / identity-end;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-inline-size: 0;
+}
+
 .logo {
   grid-column: logo;
   margin-inline-end: calc(-1 * var(--space-1));

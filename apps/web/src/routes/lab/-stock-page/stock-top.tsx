@@ -14,6 +14,7 @@ import { FlashingPrice, Price } from "@/routes/lab/-stock-list/flashing-price.ts
 import { changeDirection, formatChange, formatPrice } from "@/routes/lab/-stock-list/format.ts";
 import scale from "@/routes/lab/-stock-list/scale.module.css";
 import { StarButton } from "@/routes/lab/-stock-list/star-button.tsx";
+import { identityTransitionName } from "@/routes/lab/-stock-list/identity-transition.ts";
 import { StockLogo } from "@/routes/lab/-stock-list/stock-logo.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
 import { type ChartSelection, NO_SELECTION, PriceChart } from "./price-chart.tsx";
@@ -23,6 +24,7 @@ import {
   periodLabel,
   periodName,
   pointLabel,
+  pointSession,
   spokenChange,
 } from "./readout.ts";
 import styles from "./stock-top.module.css";
@@ -44,6 +46,7 @@ export type StockTopLook = {
   fill: boolean;
   periods: (typeof PERIOD_PLACES)[number];
   timeLabels: boolean;
+  priceLabels: boolean;
 };
 
 export const APPROVED_LOOK: StockTopLook = {
@@ -53,6 +56,7 @@ export const APPROVED_LOOK: StockTopLook = {
   fill: false,
   periods: "below",
   timeLabels: true,
+  priceLabels: true,
 };
 
 type StockTopProps = {
@@ -107,11 +111,16 @@ function Readout({ lines, pointing, loading }: ReadoutProps) {
         const lineClass = index === 0 ? undefined : styles.extendedHours;
 
         return (
-          <p key={line.label} className={lineClass}>
+          <p key={index} className={lineClass}>
             <span className={scale[changeDirection(line.change)]}>
               {formatChange(line.change, "both")}
-            </span>{" "}
-            <span className={labelClass}>{line.label}</span>
+            </span>
+            {line.label && (
+              <>
+                {" "}
+                <span className={labelClass}>{line.label}</span>
+              </>
+            )}
           </p>
         );
       })}
@@ -162,7 +171,7 @@ export function StockTop({ look, stock, quote, clock, historyStatus, status }: S
       ? [
           {
             change: { from: baseline, to: shownPoint.price },
-            label: pointLabel(period, shownPoint),
+            label: pointSession(period, shownPoint),
           },
         ]
       : restingLines(period, stock, quote, baseline, clock);
@@ -205,7 +214,10 @@ export function StockTop({ look, stock, quote, clock, historyStatus, status }: S
         "--line-width": `${look.lineWidth}px`,
       })}
     >
-      <div className={styles.identity}>
+      <div
+        className={styles.identity}
+        style={{ viewTransitionName: identityTransitionName(quote.symbol) }}
+      >
         <StockLogo symbol={quote.symbol} name={quote.name} />
         <div className={styles.names}>
           <div className={styles.nameRow}>
@@ -248,6 +260,7 @@ export function StockTop({ look, stock, quote, clock, historyStatus, status }: S
             showBaseline={isDay}
             direction={changeDirection({ from: baseline, to: quote.price })}
             timeLabels={look.timeLabels}
+            priceLabels={look.priceLabels}
             fill={look.fill}
             selection={selection}
             onSelectionChange={setSelection}

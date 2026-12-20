@@ -1,4 +1,4 @@
-.stage {
+.stage[data-bar="shown"] {
   --lab-bar-clearance: 7rem;
 
   padding-block-end: var(--lab-bar-clearance);

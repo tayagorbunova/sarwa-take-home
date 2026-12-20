@@ -4,6 +4,7 @@
   --color-chart-gain: light-dark(oklch(61.7% 0.192 145), oklch(64.93% 0.1673 150.1));
   --chart-baseline-color: color-mix(in oklab, var(--color-text) 40%, transparent);
   --chart-cursor-color: color-mix(in oklab, var(--color-text) 30%, transparent);
+  --chart-grid-color: color-mix(in oklab, var(--color-text) 5%, transparent);
 
   position: relative;
   block-size: var(--chart-height);
@@ -54,6 +55,12 @@
   stroke-linecap: round;
 }
 
+.grid {
+  stroke: var(--chart-grid-color);
+  stroke-width: 1px;
+  shape-rendering: crispEdges;
+}
+
 .cursor {
   stroke: var(--chart-cursor-color);
   stroke-width: 1px;
@@ -61,6 +68,17 @@
 
 .dot {
   fill: currentColor;
+}
+
+.tag {
+  fill: var(--color-surface-soft);
+}
+
+.tagText {
+  fill: var(--color-text);
+  font-size: var(--font-size-body-small);
+  letter-spacing: var(--letter-spacing-body-small);
+  font-variant-numeric: tabular-nums;
 }
 
 .label {

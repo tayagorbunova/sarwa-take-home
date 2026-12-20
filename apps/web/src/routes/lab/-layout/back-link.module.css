@@ -1,0 +1,32 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  min-block-size: 2.75rem;
+  margin-inline-start: calc(-1 * var(--space-2));
+  padding-inline: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font-size: var(--font-size-label-large);
+  line-height: var(--line-height-label-large);
+  letter-spacing: var(--letter-spacing-label-large);
+  text-decoration: none;
+  transition: background-color var(--duration-normal);
+}
+
+.icon:dir(rtl) {
+  scale: -1 1;
+}
+
+@media (pointer: fine) {
+  .link {
+    min-block-size: 2.25rem;
+  }
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background: var(--color-surface-soft);
+  }
+}

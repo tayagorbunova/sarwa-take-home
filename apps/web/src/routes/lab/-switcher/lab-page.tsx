@@ -109,8 +109,10 @@ export function LabPage({ lab, title, versions }: LabPageProps) {
     setSaved((previous) => ({ ...previous, tweaks: { ...previous.tweaks, [version.id]: {} } }));
   }
 
+  const barState = isBarHidden ? "hidden" : "shown";
+
   const stage = (
-    <div key={`${version.id}-${state.id}-${replays}`} className={styles.stage}>
+    <div key={`${version.id}-${state.id}-${replays}`} data-bar={barState} className={styles.stage}>
       {state.render(values)}
     </div>
   );

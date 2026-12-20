@@ -84,3 +84,9 @@ export function describeValues(lab: string, version: Version, values: ControlVal
 
   return `${lab} / ${version.name}: ${settings.join(", ")}`;
 }
+
+export function defaultsOf<C extends Controls>(controls: C) {
+  const entries = Object.entries(controls).map(([key, control]) => [key, control.default]);
+
+  return Object.fromEntries(entries) as ValuesOf<C>;
+}

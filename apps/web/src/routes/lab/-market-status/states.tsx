@@ -169,7 +169,7 @@ function KnownClocks({ look, now }: KnownClocksProps) {
   );
 }
 
-function LiveClocks({ look, start }: LiveClocksProps) {
+export function LiveClocks({ look, start }: LiveClocksProps) {
   const now = useLabClock(start);
 
   return <KnownClocks look={look} now={now} />;

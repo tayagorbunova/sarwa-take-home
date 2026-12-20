@@ -18,6 +18,10 @@
     scale var(--duration-fast) var(--easing-out);
 }
 
+.star > svg {
+  translate: 0 -0.1em;
+}
+
 .star:focus-visible {
   outline-color: transparent;
 }

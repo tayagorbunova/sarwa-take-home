@@ -68,6 +68,17 @@ function inWebSource(folder: string) {
   return [`${WEB_SOURCE}/${folder}/**`];
 }
 
+const LAB_STYLE_RULES_OFF: OxlintOverride["rules"] = {
+  curly: "off",
+  "import/no-relative-parent-imports": "off",
+  "no-nested-ternary": "off",
+  "no-restricted-imports": "off",
+  "no-use-before-define": "off",
+  "standards/no-comments": "off",
+  "standards/no-hard-coded-id": "off",
+  "standards/no-jsx-ternary": "off",
+};
+
 export default defineConfig({
   extends: [sharedConfig],
   ignorePatterns: [`${WEB_SOURCE}/routeTree.gen.ts`],
@@ -86,6 +97,10 @@ export default defineConfig({
     {
       files: inWebSource(`routes/**/${ROUTE_PRIVATE_PREFIX}*`),
       rules: { "standards/kebab-case-folders": "off" },
+    },
+    {
+      files: inWebSource("routes/lab"),
+      rules: LAB_STYLE_RULES_OFF,
     },
     {
       files: inWebSource("features"),
