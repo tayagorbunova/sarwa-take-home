@@ -8,6 +8,7 @@ import { SegmentedControlSection } from "./segmented-control-section.tsx";
 import { ShapeSection } from "./shape-section.tsx";
 import { SparklineSection } from "./sparkline-section.tsx";
 import { TypeSection } from "./type-section.tsx";
+import { VisuallyHiddenSection } from "./visually-hidden-section.tsx";
 
 export function ComponentsPage() {
   return (
@@ -28,6 +29,7 @@ export function ComponentsPage() {
       <NavigationSection />
       <SparklineSection />
       <SearchFieldSection />
+      <VisuallyHiddenSection />
     </div>
   );
 }

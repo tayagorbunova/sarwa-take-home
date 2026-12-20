@@ -1,0 +1,10 @@
+.example {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.icon {
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+}
