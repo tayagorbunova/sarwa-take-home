@@ -31,6 +31,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["./vitest.setup.ts"],
     browser: {
       enabled: true,
       provider: playwright(),

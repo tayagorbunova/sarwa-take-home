@@ -16,6 +16,13 @@
   line-height: 1;
 }
 
+.placeholder {
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: GrayText;
+  }
+}
+
 .mark > svg {
   inline-size: 72%;
   block-size: 56%;

@@ -25,3 +25,7 @@ export function StockLogo({ symbol, name }: StockLogoProps) {
     />
   );
 }
+
+export function LogoPlaceholder() {
+  return <span aria-hidden="true" className={`${styles.logo} ${styles.placeholder}`} />;
+}

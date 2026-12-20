@@ -1,0 +1,11 @@
+.frame {
+  inline-size: min(100%, 40rem);
+
+  &[data-width="narrow"] {
+    inline-size: min(100%, 24rem);
+  }
+
+  &[data-width="phone"] {
+    inline-size: min(100%, 18rem);
+  }
+}

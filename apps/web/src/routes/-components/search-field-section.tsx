@@ -14,25 +14,25 @@ const EXAMPLES: readonly Example[] = [
   {
     caption: "Empty",
     label: "Search example",
-    placeholder: "Search by name or symbol",
+    placeholder: "Search by name or symbol…",
     initialValue: "",
   },
   {
     caption: "With a search",
     label: "Search example with text",
-    placeholder: "Search by name or symbol",
+    placeholder: "Search by name or symbol…",
     initialValue: "Apple",
   },
   {
     caption: "Stress: a search longer than the field",
     label: "Search example with long text",
-    placeholder: "Search by name or symbol",
+    placeholder: "Search by name or symbol…",
     initialValue: "Supercalifragilisticexpialidocious and even longer than the field",
   },
   {
     caption: "Stress: a placeholder longer than the field",
     label: "Search example with a long placeholder",
-    placeholder: "Search every stock and fund by its full name, its symbol or its exchange",
+    placeholder: "Search every stock and fund by its full name, its symbol or its exchange…",
     initialValue: "",
   },
 ];
