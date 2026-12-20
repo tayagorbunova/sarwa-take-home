@@ -1,7 +1,9 @@
+/// <reference types="vitest/config" />
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import babel from "@rolldown/plugin-babel";
 import { API_PREFIX, LOCAL_SERVER_PORT } from "@sarwa-take-home/contracts";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { playwright } from "@vitest/browser-playwright";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -23,6 +25,15 @@ export default defineConfig({
   server: {
     proxy: {
       [API_PREFIX]: { target: `http://localhost:${LOCAL_SERVER_PORT}`, ws: true },
+    },
+  },
+  test: {
+    include: ["src/**/*.test.{ts,tsx}"],
+    browser: {
+      enabled: true,
+      provider: playwright(),
+      headless: true,
+      instances: [{ browser: "chromium" }],
     },
   },
 });
