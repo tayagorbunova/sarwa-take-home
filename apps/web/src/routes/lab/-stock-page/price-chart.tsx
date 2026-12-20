@@ -9,8 +9,9 @@ import {
 } from "react";
 import type { History } from "@/routes/lab/-mock/mock-history.ts";
 import type { Direction } from "@/routes/lab/-stock-list/format.ts";
-import { linearScale, pathThrough, priceRange, type Range } from "./chart-scale.ts";
+import { linearScale, niceTicks, pathThrough, priceRange, type Range } from "./chart-scale.ts";
 import styles from "./price-chart.module.css";
+import { pointTime } from "./readout.ts";
 import hidden from "./visually-hidden.module.css";
 import { type Mark, timeAxis } from "./time-axis.ts";
 import { useElementSize } from "./use-element-size.ts";
@@ -31,6 +32,7 @@ type PriceChartProps = {
   showBaseline: boolean;
   direction: Direction;
   timeLabels: boolean;
+  priceLabels: boolean;
   fill: boolean;
   selection: ChartSelection;
   onSelectionChange: (selection: ChartSelection) => void;
@@ -53,6 +55,72 @@ const MIN_LABEL_SPACING = 40;
 const TAP_SLOP = 6;
 
 const CURSOR_DOT_RADIUS = 3.5;
+
+const PRICE_LABEL_SPACING = 64;
+
+const PRICE_LABEL_GAP = 12;
+
+const WHOLE_DOLLARS = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+const CENTS = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+const CENT = 0.01;
+
+const NO_PRICE_AXIS = { marks: [], width: 0 };
+
+const TAG_HEIGHT = 20;
+
+const TAG_PADDING = 6;
+
+type Tag = {
+  text: string;
+  centerX: number;
+  width: number;
+};
+
+function tagAt(text: string, cursorX: number, chartWidth: number): Tag {
+  const width = text.length * LABEL_CHARACTER_WIDTH + 2 * TAG_PADDING;
+  const centerX = Math.min(chartWidth - width / 2, Math.max(width / 2, cursorX));
+
+  return { text, centerX, width };
+}
+
+function HoverTime({ tag }: { tag: Tag }) {
+  return (
+    <g>
+      <rect
+        x={tag.centerX - tag.width / 2}
+        y={(LABEL_ROW - TAG_HEIGHT) / 2}
+        width={tag.width}
+        height={TAG_HEIGHT}
+        rx={TAG_HEIGHT / 2}
+        className={styles.tag}
+      />
+      <text
+        x={tag.centerX}
+        y={LABEL_ROW / 2}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        className={styles.tagText}
+      >
+        {tag.text}
+      </text>
+    </g>
+  );
+}
+
+function priceAxis(range: Range, plotHeight: number) {
+  const ticks = niceTicks(range, Math.max(2, Math.round(plotHeight / PRICE_LABEL_SPACING)), CENT);
+  const format = ticks.step >= 1 ? WHOLE_DOLLARS : CENTS;
+  const marks = ticks.values.map((value) => ({ value, label: format.format(value) }));
+  const longest = Math.max(0, ...marks.map((mark) => mark.label.length));
+
+  return { marks, width: longest * LABEL_CHARACTER_WIDTH + PRICE_LABEL_GAP };
+}
 
 function fitsWithin(mark: Mark, position: number, width: number) {
   const halfWidth = (mark.label.length * LABEL_CHARACTER_WIDTH) / 2;
@@ -83,6 +151,7 @@ export function PriceChart({
   showBaseline,
   direction,
   timeLabels,
+  priceLabels,
   fill,
   selection,
   onSelectionChange,
@@ -115,12 +184,10 @@ export function PriceChart({
   const settled = history.points.slice(0, -1).map((point) => point.price);
   const livePrice = history.points.at(-1)?.price ?? baseline;
   const yRange: Range = priceRange(showBaseline ? [...settled, baseline] : settled, livePrice);
-  const plot = {
-    start: 0,
-    end: width,
-    top: EDGE,
-    bottom: Math.max(EDGE, height - EDGE - (timeLabels ? LABEL_ROW : 0)),
-  };
+  const top = EDGE + LABEL_ROW;
+  const bottom = Math.max(top, height - EDGE - (timeLabels ? LABEL_ROW : 0));
+  const prices = priceLabels ? priceAxis(yRange, bottom - top) : NO_PRICE_AXIS;
+  const plot = { start: prices.width, end: Math.max(prices.width, width), top, bottom };
   const x = linearScale(axis.domain, [plot.start, plot.end]);
   const y = linearScale(yRange, [plot.bottom, plot.top]);
   const linePoints = history.points.map(
@@ -132,6 +199,11 @@ export function PriceChart({
   const lastIndex = history.points.length - 1;
   const shownPoint = shownIndex === null ? null : linePoints[shownIndex];
   const labelY = height - LABEL_ROW / 2;
+  const hoveredPoint = shownIndex === null ? undefined : history.points[shownIndex];
+  const tag =
+    hoveredPoint && shownPoint
+      ? tagAt(pointTime(history.period, hoveredPoint), shownPoint[0], width)
+      : null;
 
   function indexAt(event: PointerEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -245,6 +317,27 @@ export function PriceChart({
 
       {width > 0 && (
         <svg aria-hidden="true" width={width} height={height} className={styles.svg}>
+          {prices.marks.map((mark) => (
+            <g key={mark.label}>
+              <line
+                x1={plot.start}
+                x2={plot.end}
+                y1={y.at(mark.value)}
+                y2={y.at(mark.value)}
+                className={styles.grid}
+              />
+              <text
+                x={0}
+                y={y.at(mark.value)}
+                textAnchor="start"
+                dominantBaseline="middle"
+                className={styles.label}
+              >
+                {mark.label}
+              </text>
+            </g>
+          ))}
+
           {timeLabels &&
             spacedMarks(axis.marks, x.at, width).map((mark) => (
               <text
@@ -303,6 +396,8 @@ export function PriceChart({
               />
             </>
           )}
+
+          {tag && <HoverTime tag={tag} />}
         </svg>
       )}
     </div>

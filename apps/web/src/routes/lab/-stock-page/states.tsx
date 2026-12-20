@@ -196,6 +196,7 @@ function BreakoutChart({ look }: StateProps) {
         showBaseline
         direction={changeDirection({ from: APPLE.previousClose, to: livePrice })}
         timeLabels={look.timeLabels}
+        priceLabels={look.priceLabels}
         fill={look.fill}
         selection={selection}
         onSelectionChange={setSelection}

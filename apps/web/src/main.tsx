@@ -4,7 +4,28 @@ import { createRoot } from "react-dom/client";
 import { routeTree } from "./routeTree.gen.ts";
 import "@/ui/theme/global.css";
 
-const router = createRouter({ routeTree });
+const STOCK_PAGE = /\/stocks\/[^/]+$/;
+
+function listOf(stockPath: string) {
+  return stockPath.replace(STOCK_PAGE, "") || "/";
+}
+
+function isStockMove(from: string, to: string) {
+  return (
+    (STOCK_PAGE.test(from) && listOf(from) === to) || (STOCK_PAGE.test(to) && listOf(to) === from)
+  );
+}
+
+const router = createRouter({
+  routeTree,
+  scrollRestoration: true,
+  defaultViewTransition: {
+    types: ({ fromLocation, toLocation }) =>
+      fromLocation !== undefined && isStockMove(fromLocation.pathname, toLocation.pathname)
+        ? ["stock-move"]
+        : false,
+  },
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

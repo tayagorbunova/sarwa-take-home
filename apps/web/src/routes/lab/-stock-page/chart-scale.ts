@@ -7,6 +7,12 @@ export type Scale = {
 
 const RANGE_PADDING = 0.12;
 
+const NICE_MULTIPLES = [
+  { multiple: 10, from: Math.sqrt(50) },
+  { multiple: 5, from: Math.sqrt(10) },
+  { multiple: 2, from: Math.sqrt(2) },
+];
+
 export function linearScale(domain: Range, range: Range): Scale {
   const [domainStart, domainEnd] = domain;
   const [rangeStart, rangeEnd] = range;
@@ -28,6 +34,28 @@ export function priceRange(settled: readonly number[], live: number): Range {
   const stepsBelow = Math.max(0, Math.ceil((low - padding - live) / padding));
 
   return [low - padding * (1 + stepsBelow), high + padding * (1 + stepsAbove)];
+}
+
+export function niceTicks([low, high]: Range, count: number, smallestStep = 0) {
+  const rawStep = (high - low) / Math.max(1, count);
+
+  if (!(rawStep > 0)) {
+    return { step: 0, values: [] };
+  }
+
+  const power = 10 ** Math.floor(Math.log10(rawStep));
+  const multiple = NICE_MULTIPLES.find((nice) => rawStep / power >= nice.from)?.multiple ?? 1;
+  const step = Math.max(multiple * power, smallestStep);
+  const first = Math.ceil(low / step);
+  const last = Math.floor(high / step);
+
+  return {
+    step,
+    values: Array.from(
+      { length: Math.max(0, last - first + 1) },
+      (_, index) => (first + index) * step,
+    ),
+  };
 }
 
 export function pathThrough(points: readonly (readonly [number, number])[]) {

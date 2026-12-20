@@ -1,0 +1,9 @@
+.screen {
+  --column-width: 40rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, var(--column-width));
+  justify-content: center;
+  padding-block: var(--space-10);
+  padding-inline: clamp(var(--space-4), 4vw, var(--space-8));
+}

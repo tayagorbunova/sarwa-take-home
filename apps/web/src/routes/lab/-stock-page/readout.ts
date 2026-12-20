@@ -25,7 +25,7 @@ const PERIOD_LABELS: Record<Period, string> = {
 
 export type ChangeLine = {
   change: PriceChange;
-  label: string;
+  label?: string;
 };
 
 const PERIOD_NAMES: Record<Period, string> = {
@@ -145,14 +145,18 @@ export function spokenChange(change: PriceChange) {
   return `${SPOKEN_DIRECTIONS[direction]} ${SPOKEN_PERCENT.format(percent)}`;
 }
 
-function pointTime(period: Period, point: HistoryPoint) {
+export function pointTime(period: Period, point: HistoryPoint) {
   const time = POINT_TIMES[period].format(point.time);
 
   return hasClockTimes(period) ? `${time}${NEW_YORK_ZONE}` : time;
 }
 
+export function pointSession(period: Period, point: HistoryPoint) {
+  return period === "1D" || period === "1W" ? EXTENDED_SESSIONS[point.session] : undefined;
+}
+
 export function pointLabel(period: Period, point: HistoryPoint) {
-  const session = period === "1D" || period === "1W" ? EXTENDED_SESSIONS[point.session] : undefined;
+  const session = pointSession(period, point);
   const time = pointTime(period, point);
 
   return session ? `${session}, ${time}` : time;

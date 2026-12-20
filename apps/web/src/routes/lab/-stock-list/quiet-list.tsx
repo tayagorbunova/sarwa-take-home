@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { MockQuote } from "@/routes/lab/-mock/mock-market.ts";
 import type { Controls, ValuesOf } from "@/routes/lab/-switcher/controls.ts";
 import { cssVariables, pxToRem } from "@/routes/lab/-switcher/css-variables.ts";
@@ -12,6 +13,7 @@ import {
 import styles from "./quiet-list.module.css";
 import scale from "./scale.module.css";
 import { Sparkline } from "./sparkline.tsx";
+import { identityTransitionName } from "./identity-transition.ts";
 import { StarButton } from "./star-button.tsx";
 import { LogoPlaceholder, StockLogo } from "./stock-logo.tsx";
 import { sampleLine, trendShapeControls, trendShapeStyle } from "./trend-shape.ts";
@@ -30,8 +32,8 @@ export const QUIET_CONTROLS = {
   trendLine: {
     kind: "choice",
     label: "Trend line",
-    options: ["fade", "area", "line", "off"],
-    default: "fade",
+    options: ["line", "fade", "area", "off"],
+    default: "line",
   },
   flash: { kind: "number", label: "Flash", min: 0, max: 2000, step: 50, unit: "ms", default: 1000 },
   star: { kind: "choice", label: "Star", options: ["name", "end"], default: "name" },
@@ -46,9 +48,15 @@ export const QUIET_CONTROLS = {
 
 export type QuietValues = ValuesOf<typeof QUIET_CONTROLS>;
 
+export type RowLinkProps = {
+  quote: MockQuote;
+  className: string | undefined;
+};
+
 type QuietListProps = {
   values: QuietValues;
   quotes: readonly MockQuote[];
+  renderLink?: (props: RowLinkProps) => ReactNode;
 };
 
 type ChangeTextProps = {
@@ -93,7 +101,15 @@ function ChangeText({ quote, format }: ChangeTextProps) {
   );
 }
 
-export function QuietList({ values, quotes }: QuietListProps) {
+function HashLink({ quote, className }: RowLinkProps) {
+  return (
+    <a href={`#${quote.symbol}`} dir="auto" translate="no" className={className}>
+      {quote.name}
+    </a>
+  );
+}
+
+export function QuietList({ values, quotes, renderLink = HashLink }: QuietListProps) {
   return (
     <div className={styles.frame}>
       <ul role="list" {...listAttributes(values)}>
@@ -103,24 +119,27 @@ export function QuietList({ values, quotes }: QuietListProps) {
             className={styles.row}
             style={{ minBlockSize: pxToRem(values.rowHeight) }}
           >
-            <div className={styles.logo}>
-              <StockLogo symbol={quote.symbol} name={quote.name} />
-            </div>
-
-            <div className={styles.identity}>
-              <div className={styles.title}>
-                <a href={`#${quote.symbol}`} dir="auto" translate="no" className={styles.link}>
-                  {quote.name}
-                </a>
-                {values.star === "name" && (
-                  <div className={styles.nameStar}>
-                    <StarButton symbol={quote.symbol} name={quote.name} />
-                  </div>
-                )}
+            <div
+              className={styles.identityGroup}
+              style={{ viewTransitionName: identityTransitionName(quote.symbol) }}
+            >
+              <div className={styles.logo}>
+                <StockLogo symbol={quote.symbol} name={quote.name} />
               </div>
-              <span translate="no" className={styles.symbol}>
-                {quote.symbol}
-              </span>
+
+              <div className={styles.identity}>
+                <div className={styles.title}>
+                  {renderLink({ quote, className: styles.link })}
+                  {values.star === "name" && (
+                    <div className={styles.nameStar}>
+                      <StarButton symbol={quote.symbol} name={quote.name} />
+                    </div>
+                  )}
+                </div>
+                <span translate="no" className={styles.symbol}>
+                  {quote.symbol}
+                </span>
+              </div>
             </div>
 
             {values.trendLine !== "off" && (
