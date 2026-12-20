@@ -8,6 +8,7 @@
   "section_components": "Components",
   "stocks_title": "Stocks",
   "market_status_label": "Market status",
+  "notifications_label": "Notifications",
   "market_status_unavailable": "Market status unavailable",
   "connection_lost": "Connection lost",
   "connection_reconnecting": "Reconnecting…",

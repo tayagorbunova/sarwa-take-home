@@ -75,6 +75,7 @@ export function useLivePrices() {
     return () => {
       queue.cancel();
       opened.close();
+      useLivePricesStore.setState({ connection: { kind: "live" } });
     };
   }, [queryClient]);
 

@@ -255,6 +255,51 @@ test("while down, prices are as of the list's reload when it came after the last
   expect(result.current).toMatchObject({ kind: "reconnecting", asOf: RELOADED_AT });
 });
 
+test("leaving the page during a drop clears it, so coming back doesn't flash the old toast", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+  const queryClient = new QueryClient();
+  let connections = 0;
+  let answers = 0;
+  const sockets: WebSocketHandlerConnection["client"][] = [];
+
+  worker.use(
+    listedApple,
+    stream.addEventListener("connection", ({ client }) => {
+      connections += 1;
+      sockets.push(client);
+
+      if (connections === 2) {
+        client.close();
+      }
+
+      client.addEventListener("message", () => {
+        answers += 1;
+      });
+    }),
+  );
+
+  const page = await renderConnection(queryClient);
+  await expect.poll(() => answers).toBe(1);
+
+  for (const socket of sockets) {
+    socket.close();
+  }
+
+  await passTime(1000);
+
+  expect(page.result.current).toMatchObject({ kind: "reconnecting" });
+
+  await page.unmount();
+  const { result } = await renderHook(useConnection, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+
+  expect(result.current).toEqual({ kind: "live" });
+});
+
 test("a drop that the first retry repairs shows nothing, not even back, so a server restart doesn't flash two toasts", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   vi.spyOn(Math, "random").mockReturnValue(0.5);
