@@ -6,7 +6,6 @@
   color: var(--color-text);
   cursor: pointer;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
   transition-property: background-color, scale;
   transition-duration: var(--duration-normal), var(--duration-fast);
   transition-timing-function: ease, var(--easing-out);
