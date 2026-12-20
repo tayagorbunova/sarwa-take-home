@@ -1,3 +1,4 @@
+import { ButtonSection } from "./button-section.tsx";
 import { ColourSection } from "./colour-section.tsx";
 import styles from "./components-page.module.css";
 import { IconButtonSection } from "./icon-button-section.tsx";
@@ -26,6 +27,7 @@ export function ComponentsPage() {
       <ShapeSection />
       <MotionSection />
       <SegmentedControlSection />
+      <ButtonSection />
       <IconButtonSection />
       <NavigationSection />
       <SparklineSection />

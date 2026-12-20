@@ -1,13 +1,7 @@
 .button {
-  display: inline-grid;
-  place-items: center;
-  inline-size: var(--control-size);
-  block-size: var(--control-size);
-  min-inline-size: var(--control-size);
-  min-block-size: var(--control-size);
-  padding: 0;
   border: 0;
   border-radius: var(--radius-full);
+  outline: 1px solid transparent;
   background-color: transparent;
   color: var(--color-text);
   cursor: pointer;
@@ -16,10 +10,6 @@
   transition-property: background-color, scale;
   transition-duration: var(--duration-normal), var(--duration-fast);
   transition-timing-function: ease, var(--easing-out);
-
-  &[data-size="small"] {
-    --icon-size: 1rem;
-  }
 
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
@@ -40,6 +30,30 @@
     &:active {
       scale: 0.96;
     }
+  }
+}
+
+.text {
+  min-inline-size: var(--control-size);
+  min-block-size: var(--control-size);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-label-large);
+  line-height: var(--line-height-label-large);
+  letter-spacing: var(--letter-spacing-label-large);
+}
+
+.round {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  min-inline-size: var(--control-size);
+  min-block-size: var(--control-size);
+  padding: 0;
+
+  &[data-size="small"] {
+    --icon-size: 1rem;
   }
 }
 

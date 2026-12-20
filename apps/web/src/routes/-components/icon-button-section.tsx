@@ -1,6 +1,6 @@
 import { MoonIcon, SunIcon, XIcon } from "@phosphor-icons/react";
 import type { ComponentProps } from "react";
-import { IconButton } from "@/ui/icon-button/icon-button.tsx";
+import { IconButton } from "@/ui/button/button.tsx";
 import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-section.tsx";
 
 type Example = Pick<ComponentProps<typeof IconButton>, "label" | "icon" | "size"> & {

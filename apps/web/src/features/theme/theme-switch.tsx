@@ -1,6 +1,6 @@
 import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { m } from "@/paraglide/messages.js";
-import { IconButton } from "@/ui/icon-button/icon-button.tsx";
+import { IconButton } from "@/ui/button/button.tsx";
 import { chooseTheme, type Scheme } from "./theme-choice.ts";
 import { useSystemScheme } from "./use-system-scheme.ts";
 import { useThemeChoice } from "./use-theme-choice.ts";

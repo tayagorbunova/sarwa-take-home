@@ -1,7 +1,7 @@
 import { Input } from "@base-ui/react/input";
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
-import { IconButton } from "@/ui/icon-button/icon-button.tsx";
+import { IconButton } from "@/ui/button/button.tsx";
 import styles from "./search-field.module.css";
 
 type SearchFieldProps = {
