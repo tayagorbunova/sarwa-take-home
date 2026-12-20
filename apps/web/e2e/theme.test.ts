@@ -72,18 +72,13 @@ test("the theme still switches when the browser blocks site data", async ({ page
   await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
 });
 
-test("a theme chosen in one tab shows in other open tabs, with or without the switch", async ({
-  page,
-  context,
-}) => {
-  const tabWithoutSwitch = await context.newPage();
-  await tabWithoutSwitch.goto("/");
-  const tabWithSwitch = await context.newPage();
-  await tabWithSwitch.goto("/components");
+test("a theme chosen in one tab shows in the other open tabs", async ({ page, context }) => {
+  const otherTab = await context.newPage();
+  await otherTab.goto("/");
 
   await page.goto("/components");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
 
-  await expect(tabWithoutSwitch.locator("body")).toHaveCSS("background-color", DARK_PAGE);
-  await expect(tabWithSwitch.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
+  await expect(otherTab.locator("body")).toHaveCSS("background-color", DARK_PAGE);
+  await expect(otherTab.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
 });

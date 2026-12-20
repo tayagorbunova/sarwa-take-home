@@ -9,8 +9,9 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ComponentsRouteImport } from './routes/components'
+import { Route as FrameRouteImport } from './routes/_frame'
+import { Route as FrameIndexRouteImport } from './routes/_frame.index'
+import { Route as FrameComponentsRouteImport } from './routes/_frame.components'
 import { Route as LabCandlesRouteImport } from './routes/lab/candles'
 import { Route as LabConnectionRouteImport } from './routes/lab/connection'
 import { Route as LabDemoPanelRouteImport } from './routes/lab/demo-panel'
@@ -36,15 +37,19 @@ import { Route as LabConnectionStocksSymbolRouteImport } from './routes/lab/conn
 import { Route as LabDemoPanelStocksSymbolRouteImport } from './routes/lab/demo-panel/stocks.$symbol'
 import { Route as LabLayoutStocksSymbolRouteImport } from './routes/lab/layout/stocks.$symbol'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const FrameRoute = FrameRouteImport.update({
+  id: '/_frame',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ComponentsRoute = ComponentsRouteImport.update({
+const FrameIndexRoute = FrameIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FrameRoute,
+} as any)
+const FrameComponentsRoute = FrameComponentsRouteImport.update({
   id: '/components',
   path: '/components',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => FrameRoute,
 } as any)
 const LabCandlesRoute = LabCandlesRouteImport.update({
   id: '/lab/candles',
@@ -170,8 +175,8 @@ const LabLayoutStocksSymbolRoute = LabLayoutStocksSymbolRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/components': typeof ComponentsRoute
+  '/': typeof FrameIndexRoute
+  '/components': typeof FrameComponentsRoute
   '/lab/candles': typeof LabCandlesRouteWithChildren
   '/lab/connection': typeof LabConnectionRouteWithChildren
   '/lab/demo-panel': typeof LabDemoPanelRouteWithChildren
@@ -198,12 +203,12 @@ export interface FileRoutesByFullPath {
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/components': typeof ComponentsRoute
+  '/components': typeof FrameComponentsRoute
   '/lab/key-numbers': typeof LabKeyNumbersRoute
   '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
+  '/': typeof FrameIndexRoute
   '/lab/candles/components': typeof LabCandlesComponentsRoute
   '/lab/candles/docs': typeof LabCandlesDocsRoute
   '/lab/connection/components': typeof LabConnectionComponentsRoute
@@ -223,8 +228,8 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/components': typeof ComponentsRoute
+  '/_frame': typeof FrameRouteWithChildren
+  '/_frame/components': typeof FrameComponentsRoute
   '/lab/candles': typeof LabCandlesRouteWithChildren
   '/lab/connection': typeof LabConnectionRouteWithChildren
   '/lab/demo-panel': typeof LabDemoPanelRouteWithChildren
@@ -233,6 +238,7 @@ export interface FileRoutesById {
   '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
+  '/_frame/': typeof FrameIndexRoute
   '/lab/candles/components': typeof LabCandlesComponentsRoute
   '/lab/candles/docs': typeof LabCandlesDocsRoute
   '/lab/connection/components': typeof LabConnectionComponentsRoute
@@ -281,12 +287,12 @@ export interface FileRouteTypes {
     | '/lab/layout/stocks/$symbol'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/components'
     | '/lab/key-numbers'
     | '/lab/market-status'
     | '/lab/stock-list'
     | '/lab/stock-page'
+    | '/'
     | '/lab/candles/components'
     | '/lab/candles/docs'
     | '/lab/connection/components'
@@ -305,8 +311,8 @@ export interface FileRouteTypes {
     | '/lab/layout/stocks/$symbol'
   id:
     | '__root__'
-    | '/'
-    | '/components'
+    | '/_frame'
+    | '/_frame/components'
     | '/lab/candles'
     | '/lab/connection'
     | '/lab/demo-panel'
@@ -315,6 +321,7 @@ export interface FileRouteTypes {
     | '/lab/market-status'
     | '/lab/stock-list'
     | '/lab/stock-page'
+    | '/_frame/'
     | '/lab/candles/components'
     | '/lab/candles/docs'
     | '/lab/connection/components'
@@ -334,8 +341,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ComponentsRoute: typeof ComponentsRoute
+  FrameRoute: typeof FrameRouteWithChildren
   LabCandlesRoute: typeof LabCandlesRouteWithChildren
   LabConnectionRoute: typeof LabConnectionRouteWithChildren
   LabDemoPanelRoute: typeof LabDemoPanelRouteWithChildren
@@ -348,19 +354,26 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_frame': {
+      id: '/_frame'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof FrameRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/components': {
-      id: '/components'
+    '/_frame/': {
+      id: '/_frame/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof FrameIndexRouteImport
+      parentRoute: typeof FrameRoute
+    }
+    '/_frame/components': {
+      id: '/_frame/components'
       path: '/components'
       fullPath: '/components'
-      preLoaderRoute: typeof ComponentsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof FrameComponentsRouteImport
+      parentRoute: typeof FrameRoute
     }
     '/lab/candles': {
       id: '/lab/candles'
@@ -533,6 +546,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface FrameRouteChildren {
+  FrameComponentsRoute: typeof FrameComponentsRoute
+  FrameIndexRoute: typeof FrameIndexRoute
+}
+
+const FrameRouteChildren: FrameRouteChildren = {
+  FrameComponentsRoute: FrameComponentsRoute,
+  FrameIndexRoute: FrameIndexRoute,
+}
+
+const FrameRouteWithChildren = FrameRoute._addFileChildren(FrameRouteChildren)
+
 interface LabCandlesRouteChildren {
   LabCandlesComponentsRoute: typeof LabCandlesComponentsRoute
   LabCandlesDocsRoute: typeof LabCandlesDocsRoute
@@ -606,8 +631,7 @@ const LabLayoutRouteWithChildren = LabLayoutRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ComponentsRoute: ComponentsRoute,
+  FrameRoute: FrameRouteWithChildren,
   LabCandlesRoute: LabCandlesRouteWithChildren,
   LabConnectionRoute: LabConnectionRouteWithChildren,
   LabDemoPanelRoute: LabDemoPanelRouteWithChildren,
