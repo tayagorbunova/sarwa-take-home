@@ -1,4 +1,4 @@
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { GearIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
 import { IconButton } from "@/ui/button/button.tsx";
 import { Tip } from "@/ui/tip/tip.tsx";
@@ -9,10 +9,10 @@ export function TipExamples() {
   const anchor = useRef<HTMLButtonElement>(null);
 
   return (
-    <GalleryExamples layout="stack">
+    <GalleryExamples layout="grid">
       <GalleryExample>
         <div className={styles.frame}>
-          <IconButton ref={anchor} label="Demo" icon={SlidersHorizontalIcon} />
+          <IconButton ref={anchor} label="Gear example" icon={GearIcon} tooltip="never" />
           <Tip
             anchor={anchor}
             open

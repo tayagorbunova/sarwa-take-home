@@ -21,7 +21,7 @@ async function chartArea(page: Page) {
 }
 
 async function chooseHours(page: Page, hours: string) {
-  await page.getByRole("button", { name: "Demo" }).click();
+  await page.getByRole("button", { name: "Demo settings" }).click();
   await page.getByRole("dialog", { name: "Demo" }).getByRole("radio", { name: hours }).click();
   await page.keyboard.press("Escape");
 }

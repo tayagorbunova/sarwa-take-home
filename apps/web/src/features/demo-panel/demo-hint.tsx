@@ -6,7 +6,7 @@ import { closeHintForVisit, dismissHint, useHintDismissal } from "./hint-dismiss
 
 type DemoHintProps = Pick<
   ComponentProps<typeof Tip>,
-  "anchor" | "side" | "align" | "positionMethod"
+  "anchor" | "open" | "side" | "align" | "positionMethod"
 >;
 
 const HINT_DELAY_MS = 2000;
@@ -28,12 +28,15 @@ function useListSettled() {
   return isSettled;
 }
 
-export function DemoHint({ anchor, side, align, positionMethod }: DemoHintProps) {
+export function useIsHintOpen() {
   const isSettled = useListSettled();
   const isDismissed = useHintDismissal((dismissal) => dismissal.isDismissed);
   const isClosedForVisit = useHintDismissal((dismissal) => dismissal.isClosedForVisit);
-  const isOpen = isSettled && !isDismissed && !isClosedForVisit;
 
+  return isSettled && !isDismissed && !isClosedForVisit;
+}
+
+export function DemoHint({ anchor, open, side, align, positionMethod }: DemoHintProps) {
   function close(reason: CloseReason) {
     if (reason === "dismiss") {
       dismissHint();
@@ -45,7 +48,7 @@ export function DemoHint({ anchor, side, align, positionMethod }: DemoHintProps)
   return (
     <Tip
       anchor={anchor}
-      open={isOpen}
+      open={open}
       onClose={close}
       text={m.demo_hint()}
       dismissLabel={m.demo_hint_dismiss()}

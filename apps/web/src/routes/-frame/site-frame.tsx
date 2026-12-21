@@ -22,11 +22,11 @@ export function SiteFrame() {
             </SectionLink>
             <SectionLink to="/components">{m.section_components()}</SectionLink>
           </Navigation>
-          <FrameDemo />
         </div>
         <div className={styles.end}>
           <ThemeSwitch />
           <FrameLanguage />
+          <FrameDemo />
         </div>
       </header>
       <main className={styles.content}>

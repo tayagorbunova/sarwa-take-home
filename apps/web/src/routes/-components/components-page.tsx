@@ -20,6 +20,7 @@ import { StockLogoExamples } from "./stock-logo-examples.tsx";
 import { SwitchExamples } from "./switch-examples.tsx";
 import { TipExamples } from "./tip-examples.tsx";
 import { ToastExamples } from "./toast-examples.tsx";
+import { TooltipExamples } from "./tooltip-examples.tsx";
 
 type Entry = { name: string } & ({ Examples: ComponentType } | { description: string });
 
@@ -62,6 +63,7 @@ const GROUPS: readonly Group[] = [
       { name: "Switch", Examples: SwitchExamples },
       { name: "Tip", Examples: TipExamples },
       { name: "Toast", Examples: ToastExamples },
+      { name: "Tooltip", Examples: TooltipExamples },
       {
         name: "Visually hidden",
         description:

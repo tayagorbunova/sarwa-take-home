@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 const QUIET_SPELL_MS = 3000;
 
 async function openDemo(page: Page) {
-  await page.getByRole("button", { name: "Demo" }).click();
+  await page.getByRole("button", { name: "Demo settings" }).click();
 
   return page.getByRole("dialog", { name: "Demo" });
 }
