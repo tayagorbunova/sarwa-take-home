@@ -1,8 +1,8 @@
-import type { Period, StockList } from "@sarwa-take-home/contracts";
+import type { Period } from "@sarwa-take-home/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useIsDisconnected, useQuote } from "@/market/live-prices.ts";
 import { useLiveCandles, useLiveHistory } from "@/market/stock-history.ts";
-import { useStockList } from "@/market/stock-list.ts";
+import { useStock } from "@/market/stock-list.ts";
 import { useCurrentMinute } from "@/market/use-current-minute.ts";
 import type { ChartData } from "./chart-view.tsx";
 import { type ChartKind, type ChartStatus, StockChart } from "./stock-chart.tsx";
@@ -49,9 +49,7 @@ function useChartData(symbol: string, period: Period, kind: ChartKind): Loaded {
 }
 
 export function LiveStockChart({ symbol, ...choice }: LiveStockChartProps) {
-  const name = useStockList(
-    (list: StockList) => list.stocks.find((stock) => stock.symbol === symbol)?.name,
-  ).data;
+  const name = useStock(symbol).data?.name;
   const quote = useQuote(symbol);
   const loaded = useChartData(symbol, choice.period, choice.kind);
   const isDisconnected = useIsDisconnected();

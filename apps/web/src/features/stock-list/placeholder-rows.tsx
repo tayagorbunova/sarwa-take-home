@@ -17,7 +17,7 @@ const PLACEHOLDER_WIDTHS: readonly { name: Width; price: Width; change: Width }[
 export function PlaceholderRows() {
   return PLACEHOLDER_WIDTHS.map((widths, index) => (
     // oxlint-disable-next-line react/no-array-index-key -- placeholders never reorder
-    <li key={index} className={styles.row}>
+    <li key={index} aria-hidden className={styles.row}>
       <div className={styles.identity}>
         <LogoPlaceholder />
         <div className={styles.names}>

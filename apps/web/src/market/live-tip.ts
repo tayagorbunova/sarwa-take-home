@@ -3,7 +3,7 @@ import {
   type CandleHistory,
   type HistoryPoint,
   type PriceHistory,
-  type Quote,
+  type Trade,
   coversRegularHoursOnly,
 } from "@sarwa-take-home/contracts";
 import { parsePrice } from "./price.ts";
@@ -42,21 +42,21 @@ function widenRange(range: LiveRange | undefined, reached: HistoryPoint): LiveRa
   };
 }
 
-function quotePoint(quote: Quote): HistoryPoint {
-  return { time: quote.time, price: quote.price, session: quote.session };
+function tradePoint(trade: Trade): HistoryPoint {
+  return { time: trade.time, price: trade.price, session: trade.session };
 }
 
-export function withLiveTip(history: LoadedHistory, quote: Quote): LoadedHistory {
+export function withLiveTip(history: LoadedHistory, trade: Trade): LoadedHistory {
   const tip = history.points.at(-1);
 
-  if (history.nextPointAt === null || (tip !== undefined && quote.time <= tip.time)) {
+  if (history.nextPointAt === null || (tip !== undefined && trade.time <= tip.time)) {
     return history;
   }
 
   return {
     ...history,
-    points: [...history.points.slice(0, -1), quotePoint(quote)],
-    liveRange: widenRange(history.liveRange, quotePoint(quote)),
+    points: [...history.points.slice(0, -1), tradePoint(trade)],
+    liveRange: widenRange(history.liveRange, tradePoint(trade)),
   };
 }
 
@@ -89,20 +89,20 @@ export function historyBoundary(history: PriceHistory): Boundary {
 
 type CandleFit = "inside" | "after" | "outside";
 
-function candleFit(candles: CandleHistory, quote: Quote): CandleFit {
-  if (coversRegularHoursOnly(candles.length) && quote.session !== "regular") {
+function candleFit(candles: CandleHistory, trade: Trade): CandleFit {
+  if (coversRegularHoursOnly(candles.length) && trade.session !== "regular") {
     return "outside";
   }
 
-  if (candles.lastCandleEndsAt === null || quote.time > candles.lastCandleEndsAt) {
+  if (candles.lastCandleEndsAt === null || trade.time > candles.lastCandleEndsAt) {
     return "after";
   }
 
   return "inside";
 }
 
-function isNewer(candles: CandleHistory, quote: Quote | undefined): quote is Quote {
-  return quote !== undefined && quote.time > candles.time;
+function isNewer(candles: CandleHistory, trade: Trade | undefined): trade is Trade {
+  return trade !== undefined && trade.time > candles.time;
 }
 
 function movedCandle(candle: Candle, price: string): Candle {
@@ -114,18 +114,18 @@ function movedCandle(candle: Candle, price: string): Candle {
   };
 }
 
-export function withLiveCandle(candles: CandleHistory, quote: Quote | undefined): CandleHistory {
+export function withLiveCandle(candles: CandleHistory, trade: Trade | undefined): CandleHistory {
   const last = candles.candles.at(-1);
 
-  if (!isNewer(candles, quote) || last === undefined || candleFit(candles, quote) !== "inside") {
+  if (!isNewer(candles, trade) || last === undefined || candleFit(candles, trade) !== "inside") {
     return candles;
   }
 
-  return { ...candles, candles: [...candles.candles.slice(0, -1), movedCandle(last, quote.price)] };
+  return { ...candles, candles: [...candles.candles.slice(0, -1), movedCandle(last, trade.price)] };
 }
 
-export function candlesBoundary(candles: CandleHistory, quote: Quote | undefined): Boundary {
-  if (!isNewer(candles, quote) || candleFit(candles, quote) !== "after") {
+export function candlesBoundary(candles: CandleHistory, trade: Trade | undefined): Boundary {
+  if (!isNewer(candles, trade) || candleFit(candles, trade) !== "after") {
     return { kind: "ahead" };
   }
 

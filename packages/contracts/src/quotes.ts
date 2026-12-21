@@ -24,15 +24,27 @@ export const regularSessionSchema = z.object({
 
 export type RegularSession = z.infer<typeof regularSessionSchema>;
 
-export const quoteSchema = z.object({
+export const tradeSchema = z.object({
   symbol: symbolSchema,
   price: priceSchema,
   time: timeSchema,
   session: sessionSchema,
+});
+
+export type Trade = z.infer<typeof tradeSchema>;
+
+export const quoteSchema = tradeSchema.extend({
   regularSession: regularSessionSchema,
 });
 
 export type Quote = z.infer<typeof quoteSchema>;
+
+export const dayStatisticsSchema = z.object({
+  symbol: symbolSchema,
+  regularSession: regularSessionSchema,
+});
+
+export type DayStatistics = z.infer<typeof dayStatisticsSchema>;
 
 export const statisticsSchema = z.object({
   symbol: symbolSchema,

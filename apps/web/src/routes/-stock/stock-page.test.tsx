@@ -8,6 +8,7 @@ import {
   STOCKS_PATH,
   STREAM_PATH,
   type StockList,
+  type StreamRequest,
   type TradingDay,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -74,6 +75,8 @@ const APPLE_QUOTE: Quote = {
 
 const APPLE_LIST: StockList = {
   time: FRIDAY_11_AM,
+  total: 1,
+  nextCursor: null,
   stocks: [
     {
       symbol: "AAPL",
@@ -142,6 +145,9 @@ function serveApple() {
 
   worker.use(
     http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(APPLE_LIST)),
+    http.get(`${API_PREFIX}/stocks/AAPL`, () =>
+      HttpResponse.json({ time: APPLE_LIST.time, stock: APPLE_LIST.stocks[0] }),
+    ),
     http.get(`${API_PREFIX}/stocks/AAPL/history`, ({ request }) => {
       const period = new URL(request.url).searchParams.get("period") as Period;
 
@@ -207,6 +213,38 @@ test("opening a stock shows its name, symbol, price and 1D chart", async () => {
   await expect.element(page.getByText("$241.30 – $338.80")).toBeVisible();
 });
 
+test("a stock that isn't in the loaded list opens by its symbol", async () => {
+  serveApple();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json({ ...APPLE_LIST, stocks: [] })),
+  );
+  await openApp("/stocks/AAPL");
+
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+  await expect.element(page.getByText("$334.10")).toBeVisible();
+});
+
+test("a stock page follows its stock's prices and day statistics on the price socket, even for a stock that isn't in the loaded list", async () => {
+  const requests: StreamRequest[] = [];
+  serveApple();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json({ ...APPLE_LIST, stocks: [] })),
+    stream.addEventListener("connection", ({ client }) => {
+      client.addEventListener("message", (event) => {
+        requests.push(JSON.parse(event.data as string) as StreamRequest);
+      });
+    }),
+  );
+  await openApp("/stocks/AAPL");
+
+  await expect
+    .poll(() => requests)
+    .toEqual([
+      { type: "subscribe", channel: "trades", symbols: ["AAPL"] },
+      { type: "subscribe", channel: "day-statistics", symbols: ["AAPL"] },
+    ]);
+});
+
 test("a symbol typed in any case opens the stock, at its address in capitals", async () => {
   serveApple();
   const router = await openApp("/stocks/aApl?period=1Y");
@@ -251,7 +289,7 @@ test("the address opens the period and chart type it names", async () => {
 test("a symbol the list doesn't have says Stock not found, with focus on that heading", async () => {
   serveApple();
   worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}/ZZZZ/*`, () => HttpResponse.json(null, { status: 404 })),
+    http.get(`${API_PREFIX}${STOCKS_PATH}/ZZZZ`, () => HttpResponse.json(null, { status: 404 })),
   );
   const router = await openApp("/");
   await expect.element(page.getByRole("heading", { level: 1, name: "Stocks" })).toBeVisible();
@@ -263,6 +301,33 @@ test("a symbol the list doesn't have says Stock not found, with focus on that he
     .toHaveFocus();
   await expect.element(page.getByText("There’s no stock with the symbol “ZZZZ”.")).toBeVisible();
   await expect.element(page.getByRole("link", { name: "Stocks" })).toBeVisible();
+});
+
+test("a symbol the server doesn't list is never asked for on the price socket", async () => {
+  const requests: StreamRequest[] = [];
+  serveApple();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json({ ...APPLE_LIST, stocks: [] })),
+    http.get(`${API_PREFIX}${STOCKS_PATH}/ZZZZ`, () => HttpResponse.json(null, { status: 404 })),
+    stream.addEventListener("connection", ({ client }) => {
+      client.addEventListener("message", (event) => {
+        requests.push(JSON.parse(event.data as string) as StreamRequest);
+      });
+    }),
+  );
+  const router = await openApp("/stocks/ZZZZ");
+  await expect
+    .element(page.getByRole("heading", { level: 1, name: "Stock not found" }))
+    .toBeVisible();
+
+  await router.navigate({ to: "/stocks/$symbol", params: { symbol: "AAPL" } });
+
+  await expect
+    .poll(() => requests)
+    .toEqual([
+      { type: "subscribe", channel: "trades", symbols: ["AAPL"] },
+      { type: "subscribe", channel: "day-statistics", symbols: ["AAPL"] },
+    ]);
 });
 
 test("the Stocks link goes to the list, and moving between the list and a stock keeps one price socket", async () => {

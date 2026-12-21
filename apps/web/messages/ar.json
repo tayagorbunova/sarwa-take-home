@@ -73,6 +73,7 @@
   "stocks_search_placeholder": "ابحث بالاسم أو الرمز…",
   "stocks_loading": "جارٍ تحميل الأسهم…",
   "stocks_failed": "تعذّر تحميل الأسهم",
+  "stocks_more_failed": "تعذّر تحميل المزيد من الأسهم",
   "stocks_no_match": "لا توجد أسهم تطابق «{query}»",
   "stocks_view_label": "عرض",
   "stocks_view_all": "الكل",
