@@ -195,6 +195,15 @@ test("opening a stock shows its name, symbol, price and 1D chart", async () => {
   await expect.element(page.getByText("$241.30 – $338.80")).toBeVisible();
 });
 
+test("a symbol typed in any case opens the stock, at its address in capitals", async () => {
+  serveApple();
+  const router = await openApp("/stocks/aApl?period=1Y");
+
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+  await expect.element(page.getByRole("radio", { name: "1Y" })).toBeChecked();
+  expect(router.state.location.href).toBe("/stocks/AAPL?period=1Y");
+});
+
 test("opening a stock from the list moves focus to its name", async () => {
   serveApple();
   const router = await openApp("/");
