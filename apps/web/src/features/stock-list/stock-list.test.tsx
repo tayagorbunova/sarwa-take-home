@@ -3,6 +3,7 @@ import {
   STOCKS_PATH,
   STREAM_PATH,
   type Stock,
+  type StreamMessage,
   type StreamRequest,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { setupWorker } from "msw/browser";
 import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { useState } from "react";
-import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
@@ -184,6 +185,51 @@ test("the price socket follows the rows on screen: rows scrolled in are subscrib
   expect(unsubscribed?.request.symbols).toEqual(expect.arrayContaining(["S0", "S1"]));
   expect((unsubscribed?.at ?? 0) - scrolledAt).toBeGreaterThan(900);
   expect(requests.every((sent) => sent.request.channel === "trades")).toBe(true);
+});
+
+function tick(time: number) {
+  const trades = FIRST_PAGE.map((stock) => ({
+    symbol: stock.symbol,
+    price: "101.00",
+    time,
+    session: "regular" as const,
+  }));
+  const message: StreamMessage = { type: "trades", time, trades };
+
+  return JSON.stringify(message);
+}
+
+test("a scroll that goes on for longer than a second unsubscribes the rows it leaves behind before it ends, while prices keep changing", async () => {
+  const requests: StreamRequest[] = [];
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
+      HttpResponse.json({ time: LISTED_AT, stocks: FIRST_PAGE, total: 50, nextCursor: null }),
+    ),
+    stream.addEventListener("connection", ({ client }) => {
+      const ticks = setInterval(() => client.send(tick(Date.now())), 300);
+      onTestFinished(() => clearInterval(ticks));
+
+      client.addEventListener("message", (event) => {
+        requests.push(JSON.parse(event.data as string) as StreamRequest);
+      });
+    }),
+  );
+  const screen = await render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ToastRegion label="Notifications">
+        <ListWithPrices />
+      </ToastRegion>
+    </QueryClientProvider>,
+  );
+  await expect.element(screen.getByText("$101.00").first()).toBeVisible();
+
+  for (const row of [...document.querySelectorAll("li")].slice(1, 17)) {
+    row.scrollIntoView({ block: "start" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+
+  const unsubscribed = requests.find((request) => request.type === "unsubscribe");
+  expect(unsubscribed?.symbols ?? []).toContain("S0");
 });
 
 test("if the next stocks fail to load, the loaded rows stay, and Try again at the end loads them and moves focus to the first new row", async () => {

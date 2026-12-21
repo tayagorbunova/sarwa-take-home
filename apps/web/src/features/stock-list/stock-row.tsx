@@ -63,7 +63,7 @@ export function StockRow({
   onUnstar,
 }: StockRowProps) {
   const latest = useLatestQuote(stock.quote);
-  const followWhileShown = useFollowWhileShown(stock.symbol);
+  const rowRef = useFollowWhileShown<HTMLLIElement>(stock.symbol);
   const change = {
     from: parsePrice(latest.regularSession.previousClose),
     to: parsePrice(latest.price),
@@ -72,7 +72,7 @@ export function StockRow({
   const linkRef = isReturnedTo ? focusUnlessFocusIsElsewhere : undefined;
 
   return (
-    <li ref={followWhileShown} className={`${styles.row} ${STAR_GROUP_CLASS}`}>
+    <li ref={rowRef} className={`${styles.row} ${STAR_GROUP_CLASS}`}>
       <div className={styles.identity} style={{ viewTransitionName: stockMoveName(stock.symbol) }}>
         <StockLogo symbol={stock.symbol} name={stock.name} />
         <div className={styles.names}>
