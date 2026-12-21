@@ -1,3 +1,5 @@
+import { INTL_LOCALE } from "@/shared/intl-locale.ts";
+
 export const NEW_YORK = "America/New_York";
 
 const WALL_CLOCK: Intl.DateTimeFormatOptions = {
@@ -17,10 +19,10 @@ const NEW_YORK_DATE = new Intl.DateTimeFormat("en-US", {
   day: "2-digit",
 });
 
-const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
+const WEEKDAY = new Intl.DateTimeFormat(INTL_LOCALE, { weekday: "long", timeZone: "UTC" });
 
 function format(timeZone: string | undefined, time: number, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(time);
+  return new Intl.DateTimeFormat(INTL_LOCALE, { ...options, timeZone }).format(time);
 }
 
 export function sharesNewYorkClock(timeZone: string | undefined, time: number) {

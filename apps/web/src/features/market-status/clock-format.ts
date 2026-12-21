@@ -1,5 +1,6 @@
 import type { MarketStatus } from "@sarwa-take-home/contracts";
 import { m } from "@/paraglide/messages.js";
+import { INTL_LOCALE } from "@/shared/intl-locale.ts";
 
 const MINUTE_MS = 60_000;
 
@@ -7,7 +8,7 @@ const MINUTES_PER_HOUR = 60;
 
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
-const DURATION = new Intl.DurationFormat("en-US", { style: "short" });
+const DURATION = new Intl.DurationFormat(INTL_LOCALE, { style: "short" });
 
 function timeLeft(from: number, to: number) {
   const minutes = Math.ceil((to - from) / MINUTE_MS);

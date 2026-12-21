@@ -1,6 +1,6 @@
 import { type Period, periodSchema, type Quote } from "@sarwa-take-home/contracts";
 import { useRef, useState } from "react";
-import { formatPrice, parsePrice } from "@/market/price.ts";
+import { formatPrice, formatWholeDollars, parsePrice } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { useRefocusAfterFailure } from "@/shared/use-refocus-after-failure.ts";
@@ -58,12 +58,6 @@ const DOLLAR = parsePrice("1.00");
 
 const CENT = parsePrice("0.01");
 
-const WHOLE_DOLLARS = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
 const PERIOD_OPTIONS = periodSchema.options.map((period) => ({ value: period, label: period }));
 
 const KIND_OPTIONS = [
@@ -72,7 +66,7 @@ const KIND_OPTIONS = [
 ] as const satisfies readonly { value: ChartKind; label: string }[];
 
 function axisPrice(price: number, step: number) {
-  return step >= DOLLAR ? WHOLE_DOLLARS.format(price / DOLLAR) : formatPrice(price);
+  return step >= DOLLAR ? formatWholeDollars(price) : formatPrice(price);
 }
 
 function emptyMessage(period: Period, kind: ChartKind) {

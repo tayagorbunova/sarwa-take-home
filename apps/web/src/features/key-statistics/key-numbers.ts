@@ -2,6 +2,7 @@ import type { PriceRange, Quote, Statistics } from "@sarwa-take-home/contracts";
 import { newYorkDate, weekdayName } from "@/market/clock-time.ts";
 import { formatPrice, parsePrice } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
+import { INTL_LOCALE } from "@/shared/intl-locale.ts";
 
 export type KeyNumbers = {
   session: Quote["regularSession"];
@@ -12,7 +13,10 @@ export const KEY_NUMBERS = ["open", "previousClose", "dayRange", "yearRange", "v
 
 export type KeyNumberName = (typeof KEY_NUMBERS)[number];
 
-const VOLUME = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+const VOLUME = new Intl.NumberFormat(INTL_LOCALE, {
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
 
 export const KEY_NUMBER_LABELS: Readonly<Record<KeyNumberName, () => string>> = {
   open: m.key_statistics_open,

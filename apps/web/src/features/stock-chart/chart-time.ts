@@ -1,21 +1,22 @@
 import type { CandleLength, Period } from "@sarwa-take-home/contracts";
 import { NEW_YORK } from "@/market/clock-time.ts";
 import { m } from "@/paraglide/messages.js";
+import { INTL_LOCALE } from "@/shared/intl-locale.ts";
 
-const CLOCK = new Intl.DateTimeFormat("en-US", {
+const CLOCK = new Intl.DateTimeFormat(INTL_LOCALE, {
   timeZone: NEW_YORK,
   hour: "numeric",
   minute: "2-digit",
 });
 
-const WEEKDAY_CLOCK = new Intl.DateTimeFormat("en-US", {
+const WEEKDAY_CLOCK = new Intl.DateTimeFormat(INTL_LOCALE, {
   timeZone: NEW_YORK,
   weekday: "short",
   hour: "numeric",
   minute: "2-digit",
 });
 
-const MONTH_DAY_CLOCK = new Intl.DateTimeFormat("en-US", {
+const MONTH_DAY_CLOCK = new Intl.DateTimeFormat(INTL_LOCALE, {
   timeZone: NEW_YORK,
   month: "short",
   day: "numeric",
@@ -23,14 +24,14 @@ const MONTH_DAY_CLOCK = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
-const FULL_DATE = new Intl.DateTimeFormat("en-US", {
+const FULL_DATE = new Intl.DateTimeFormat(INTL_LOCALE, {
   timeZone: NEW_YORK,
   month: "short",
   day: "numeric",
   year: "numeric",
 });
 
-const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
+const MONTH_YEAR = new Intl.DateTimeFormat(INTL_LOCALE, {
   timeZone: NEW_YORK,
   month: "short",
   year: "numeric",

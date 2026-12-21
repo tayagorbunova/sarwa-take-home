@@ -1,6 +1,7 @@
 import type { ChartPeriod, Period, TradingDay } from "@sarwa-take-home/contracts";
 import { NEW_YORK, newYorkDate } from "@/market/clock-time.ts";
 import type { ChartMark, PriceChartProps } from "@/ui/price-chart/price-chart.tsx";
+import { INTL_LOCALE } from "@/shared/intl-locale.ts";
 
 type TimeAxis = {
   domain: PriceChartProps["domain"];
@@ -23,19 +24,19 @@ const HALF_HOUR = 30 * MINUTE;
 
 const DAY_MARKS_AFTER_START = [4, 10, 16, 22].map((hours) => hours * HOUR);
 
-const HOUR_LABEL = new Intl.DateTimeFormat("en-US", { timeZone: NEW_YORK, hour: "numeric" });
+const HOUR_LABEL = new Intl.DateTimeFormat(INTL_LOCALE, { timeZone: NEW_YORK, hour: "numeric" });
 
-const WEEKDAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" });
+const WEEKDAY = new Intl.DateTimeFormat(INTL_LOCALE, { timeZone: "UTC", weekday: "short" });
 
-const MONTH_DAY = new Intl.DateTimeFormat("en-US", {
+const MONTH_DAY = new Intl.DateTimeFormat(INTL_LOCALE, {
   timeZone: NEW_YORK,
   month: "short",
   day: "numeric",
 });
 
-const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: NEW_YORK, month: "short" });
+const MONTH = new Intl.DateTimeFormat(INTL_LOCALE, { timeZone: NEW_YORK, month: "short" });
 
-const YEAR = new Intl.DateTimeFormat("en-US", { timeZone: NEW_YORK, year: "numeric" });
+const YEAR = new Intl.DateTimeFormat(INTL_LOCALE, { timeZone: NEW_YORK, year: "numeric" });
 
 function weekStart(time: number) {
   const date = new Date(`${newYorkDate(time)}T00:00Z`);

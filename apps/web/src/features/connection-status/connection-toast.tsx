@@ -4,12 +4,13 @@ import type { Connection } from "@/market/price-stream.ts";
 import { m } from "@/paraglide/messages.js";
 import { Toast } from "@/ui/toast/toast.tsx";
 import { useSecondsLeft } from "./use-seconds-left.ts";
+import { INTL_LOCALE } from "@/shared/intl-locale.ts";
 
 type ConnectionToastProps = {
   connection: Connection;
 };
 
-const DURATION = new Intl.DurationFormat("en-US", { style: "short" });
+const DURATION = new Intl.DurationFormat(INTL_LOCALE, { style: "short" });
 
 function retryAt(connection: Connection) {
   if (connection.kind !== "reconnecting" || connection.retry.kind !== "waiting") {

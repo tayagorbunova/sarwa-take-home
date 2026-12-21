@@ -24,3 +24,14 @@ test("English addresses have no language prefix", async ({ page }) => {
   await expect(page).toHaveURL(/\/stocks\/AAPL$/);
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
+
+test("an Arabic page writes times in Arabic with Western digits, and prices as Sarwa does", async ({
+  page,
+}) => {
+  await page.goto("/ar");
+  const status = page.getByRole("region", { name: "Market status" });
+  const apple = page.getByRole("listitem").filter({ hasText: "Apple" });
+
+  await expect(status.locator("time").first()).toHaveText(/^\d{1,2}:\d{2} [صم]$/);
+  await expect(apple.getByText(/^\$\d+\.\d{2}$/)).toBeVisible();
+});
