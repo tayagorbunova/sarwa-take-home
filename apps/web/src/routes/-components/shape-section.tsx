@@ -16,6 +16,8 @@ const SPACES = [
 
 const RADII = ["--radius-sm", "--radius-md", "--radius-full"];
 
+const ICON_SIZES = ["--icon-size", "--icon-size-small"];
+
 const LAYERS = [
   { name: "--z-navigation", use: "the phone navigation floats above the page" },
   { name: "--z-toast", use: "toasts float above the navigation" },
@@ -25,7 +27,7 @@ export function ShapeSection() {
   return (
     <GallerySection
       title="Space, corners, sizes, layers and focus"
-      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Small controls are 44px for touch, and smaller with a mouse. Icons are 20px, so they grow with the text size. Layers say what floats above what. Keyboard focus shows as a ring set slightly apart from the element."
+      description="Spacing grows in steps of 0.25rem, and each token is named after its number of steps. Corners are gently rounded, or fully round for pills. Small controls are 44px for touch, and smaller with a mouse. Icons are 20px, or 16px beside small text and inside other controls, so they grow with the text size. Layers say what floats above what. Keyboard focus shows as a ring set slightly apart from the element."
     >
       <TokenList>
         {SPACES.map((name) => (
@@ -61,11 +63,20 @@ export function ShapeSection() {
           detail={`${readToken("--control-size")} for touch, ${readFinePointerToken("--control-size")} with a mouse or trackpad`}
           sample={<span aria-hidden="true" className={styles.control} />}
         />
-        <TokenRow
-          name="--icon-size"
-          detail={readToken("--icon-size")}
-          sample={<span aria-hidden="true" className={styles.icon} />}
-        />
+        {ICON_SIZES.map((name) => (
+          <TokenRow
+            key={name}
+            name={name}
+            detail={readToken(name)}
+            sample={
+              <span
+                aria-hidden="true"
+                className={styles.icon}
+                style={{ inlineSize: `var(${name})` }}
+              />
+            }
+          />
+        ))}
         {LAYERS.map((layer) => (
           <TokenRow
             key={layer.name}
