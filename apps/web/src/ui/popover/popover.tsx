@@ -2,6 +2,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover";
 import { XIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { IconButton } from "@/ui/button/button.tsx";
+import { SCREEN_EDGE_GAP } from "./placement.ts";
 import styles from "./popover.module.css";
 
 type Positioner = ComponentProps<typeof BasePopover.Positioner>;
@@ -17,8 +18,6 @@ type PopoverProps = {
 };
 
 const TRIGGER_GAP = 8;
-
-const SCREEN_EDGE_GAP = 16;
 
 export function Popover({
   trigger,
@@ -38,7 +37,6 @@ export function Popover({
           align={align}
           sideOffset={TRIGGER_GAP}
           collisionPadding={SCREEN_EDGE_GAP}
-          positionMethod="fixed"
           className={styles.positioner}
         >
           <BasePopover.Popup className={styles.popup}>
