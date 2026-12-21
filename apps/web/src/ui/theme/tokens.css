@@ -3,6 +3,7 @@
 
   --ink-5: light-dark(oklch(0% 0 0 / 5%), oklch(100% 0 0 / 5%));
   --ink-10: light-dark(oklch(0% 0 0 / 10%), oklch(100% 0 0 / 10%));
+  --ink-40: light-dark(oklch(0% 0 0 / 40%), oklch(100% 0 0 / 40%));
   --ink-60: light-dark(oklch(0% 0 0 / 60%), oklch(100% 0 0 / 60%));
   --ink-100: light-dark(oklch(0% 0 0), oklch(100% 0 0));
   --paper: light-dark(oklch(100% 0 0), oklch(17.3% 0 0));
@@ -24,6 +25,8 @@
   --color-chart-gain: var(--green-bright);
   --color-chart-loss: var(--red);
   --color-chart-flat: var(--ink-60);
+  --color-chart-baseline: var(--ink-40);
+  --color-chart-grid: var(--ink-5);
 
   --focus-ring-color: var(--ink-100);
   --focus-ring-width: 2px;

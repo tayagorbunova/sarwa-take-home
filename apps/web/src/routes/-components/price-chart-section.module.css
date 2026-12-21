@@ -1,0 +1,7 @@
+.wide {
+  inline-size: min(100%, 40rem);
+}
+
+.narrow {
+  inline-size: min(100%, 16rem);
+}
