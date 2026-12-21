@@ -1,5 +1,7 @@
 .root {
   --padding: var(--space-1);
+  --option-size: var(--control-size);
+  --option-padding: var(--space-3);
 
   position: relative;
   display: inline-flex;
@@ -7,8 +9,13 @@
   justify-content: center;
   max-inline-size: 100%;
   padding: var(--padding);
-  border-radius: calc(var(--control-size) / 2 + var(--padding));
+  border-radius: calc(var(--option-size) / 2 + var(--padding));
   background-color: var(--color-surface-soft);
+
+  @media (pointer: fine) {
+    --option-size: 1.75rem;
+    --option-padding: 0.625rem;
+  }
 
   &[data-disabled] {
     opacity: var(--opacity-disabled);
@@ -20,9 +27,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: var(--control-size);
-  min-inline-size: var(--control-size);
-  padding-inline: var(--space-3);
+  min-block-size: var(--option-size);
+  min-inline-size: var(--option-size);
+  padding-inline: var(--option-padding);
   border-radius: var(--radius-full);
   color: var(--color-text-muted);
   font-size: var(--font-size-label-large);

@@ -8,6 +8,7 @@ import {
   PriceChart,
   type PriceChartProps,
 } from "@/ui/price-chart/price-chart.tsx";
+import { FALLING_YEAR_PRICES, RISING_DAY, UNCHANGED_DAY } from "./example-prices.ts";
 import { GalleryExample, GalleryExamples } from "./gallery.tsx";
 import styles from "./price-chart-examples.module.css";
 
@@ -25,13 +26,7 @@ const CENT = 0.01;
 
 const FIVE_MINUTES_IN_A_DAY = 288;
 
-const POINTS_BY_2_PM = 217;
-
-const TRADING_DAYS_IN_A_YEAR = 252;
-
 const FIVE_MINUTES_IN_A_CANDLE = 6;
-
-const CANDLES_BY_2_PM = 36;
 
 const CANDLE_PARTS = [
   { key: "open", label: "Open" },
@@ -58,13 +53,13 @@ const DAY_MARKS: readonly ChartMark[] = [
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 
 const YEAR_MARKS: readonly ChartMark[] = MONTHS.map((month, index) => ({
-  at: Math.round(((index + 1) * TRADING_DAYS_IN_A_YEAR) / 12),
+  at: Math.round(((index + 1) * FALLING_YEAR_PRICES.length) / 12),
   label: month,
 }));
 
 const DAY_START = Date.UTC(2026, 11, 17, 1);
 
-const YEAR_START = Date.UTC(2026, 0, 2);
+const YEAR_START = Date.UTC(2025, 11, 2);
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -72,7 +67,7 @@ const ONE_HOUR = 60 * 60 * 1000;
 
 const CALENDAR_DAY = 24 * ONE_HOUR;
 
-const DAYS_PER_TRADING_DAY = 365 / TRADING_DAYS_IN_A_YEAR;
+const DAYS_PER_TRADING_DAY = 365 / FALLING_YEAR_PRICES.length;
 
 const CLOCK_TIME = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
@@ -86,12 +81,6 @@ const CALENDAR_DATE = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-const HOUR_IN_WEEK = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
-  hour: "numeric",
-  timeZone: "UTC",
-});
-
 function dayTime(at: number) {
   return `${CLOCK_TIME.format(DAY_START + at * FIVE_MINUTES)} ET`;
 }
@@ -100,104 +89,82 @@ function yearDate(at: number) {
   return CALENDAR_DATE.format(YEAR_START + Math.round(at * DAYS_PER_TRADING_DAY) * CALENDAR_DAY);
 }
 
-function weekHour(at: number) {
-  return HOUR_IN_WEEK.format(Date.UTC(2026, 11, 14, 0) + at * ONE_HOUR);
-}
-
 function formatPrice(price: number, step: number) {
   return step >= 1 ? WHOLE_DOLLARS.format(price) : CENTS.format(price);
 }
 
-function wavy(length: number, start: number, drift: number, swing: number): ChartPoint[] {
-  return Array.from({ length }, (_, index) => ({
-    at: index,
-    price:
-      start + index * drift + Math.sin(index / 9) * swing + Math.sin(index * 1.7) * swing * 0.08,
-  }));
+function pointsFrom(prices: readonly number[]): ChartPoint[] {
+  return prices.map((price, at) => ({ at, price }));
 }
 
-function candlesFrom(points: readonly ChartPoint[], perCandle: number, slot: number) {
+function candlesFrom(prices: readonly number[]): ChartCandle[] {
   const candles: ChartCandle[] = [];
+  const lastFullStart = prices.length - FIVE_MINUTES_IN_A_CANDLE;
 
-  for (let first = 0; first < points.length; first += perCandle) {
-    const prices = points.slice(first, first + perCandle).map((point) => point.price);
+  for (let start = 0; start <= lastFullStart; start += FIVE_MINUTES_IN_A_CANDLE) {
+    const inCandle = prices.slice(start, start + FIVE_MINUTES_IN_A_CANDLE);
 
     candles.push({
-      start: (first / perCandle) * slot,
-      open: prices[0] ?? 0,
-      high: Math.max(...prices),
-      low: Math.min(...prices),
-      close: prices.at(-1) ?? 0,
+      start,
+      open: inCandle[0] ?? 0,
+      high: Math.max(...inCandle),
+      low: Math.min(...inCandle),
+      close: inCandle.at(-1) ?? 0,
     });
   }
 
   return candles;
 }
 
-function dayCandles(count: number, start: number, drift: number, swing: number) {
-  return candlesFrom(
-    wavy(count * FIVE_MINUTES_IN_A_CANDLE, start, drift, swing),
-    FIVE_MINUTES_IN_A_CANDLE,
-    FIVE_MINUTES_IN_A_CANDLE,
-  );
-}
+const DAY_AXIS = {
+  domain: [0, FIVE_MINUTES_IN_A_DAY],
+  timeMarks: DAY_MARKS,
+  timeAt: dayTime,
+} satisfies Partial<Example>;
 
-function lastIndex(count: number) {
-  return Math.max(0, count - 1);
-}
+const RISING_DAY_CANDLES = candlesFrom(RISING_DAY.prices);
 
 const EXAMPLES: readonly Example[] = [
   {
+    ...DAY_AXIS,
     caption: "A day that rose, with yesterday’s close dotted",
-    series: { kind: "line", points: wavy(POINTS_BY_2_PM, 328.7, 0.04, 1.2), tone: "gain" },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 328.73,
-    timeAt: dayTime,
+    series: { kind: "line", points: pointsFrom(RISING_DAY.prices), tone: "gain" },
+    baseline: RISING_DAY.previousClose,
   },
   {
     caption: "A year that fell",
-    series: { kind: "line", points: wavy(TRADING_DAYS_IN_A_YEAR, 412, -0.3, 9), tone: "loss" },
-    domain: [0, lastIndex(TRADING_DAYS_IN_A_YEAR)],
+    series: { kind: "line", points: pointsFrom(FALLING_YEAR_PRICES), tone: "loss" },
+    domain: [0, FALLING_YEAR_PRICES.length - 1],
     timeMarks: YEAR_MARKS,
     timeAt: yearDate,
   },
   {
+    ...DAY_AXIS,
     caption: "No change",
-    series: {
-      kind: "line",
-      points: [...wavy(120, 54.2, 0, 0.3), { at: 120, price: 54.2 }],
-      tone: "flat",
-    },
-    domain: [0, 120],
-    timeMarks: [],
-    timeAt: weekHour,
+    series: { kind: "line", points: pointsFrom(UNCHANGED_DAY.prices), tone: "flat" },
+    baseline: UNCHANGED_DAY.previousClose,
   },
   {
+    ...DAY_AXIS,
     caption: "Candles, 30 minutes each",
     series: {
       kind: "candles",
       colouring: "by direction",
-      candles: dayCandles(CANDLES_BY_2_PM, 328.7, 0.04, 1.2),
+      candles: RISING_DAY_CANDLES,
       slot: FIVE_MINUTES_IN_A_CANDLE,
     },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 328.73,
-    timeAt: dayTime,
+    baseline: RISING_DAY.previousClose,
   },
   {
+    ...DAY_AXIS,
     caption: "Candles while prices are frozen",
     series: {
       kind: "candles",
-      candles: dayCandles(CANDLES_BY_2_PM, 328.7, 0.04, 1.2),
       colouring: "grey",
+      candles: RISING_DAY_CANDLES,
       slot: FIVE_MINUTES_IN_A_CANDLE,
     },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 328.73,
-    timeAt: dayTime,
+    baseline: RISING_DAY.previousClose,
   },
 ];
 
