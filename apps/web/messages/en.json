@@ -61,6 +61,8 @@
   "holiday_thanksgiving_day": "Thanksgiving Day",
   "holiday_christmas_day": "Christmas Day",
   "holiday_national_day_of_mourning": "National Day of Mourning",
+  "page_not_found": "Page not found",
+  "page_not_found_detail": "There’s no page at this address.",
   "stock_not_found": "Stock not found",
   "stock_not_found_detail": "There’s no stock with the symbol “{symbol}”.",
   "stock_failed": "Couldn’t load this stock",

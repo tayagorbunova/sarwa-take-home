@@ -25,7 +25,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "messages/*.test.ts"],
     setupFiles: ["./vitest.setup.ts"],
     browser: {
       enabled: true,

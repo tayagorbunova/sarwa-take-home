@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as FrameRouteImport } from './routes/_frame'
+import { Route as FrameSplatRouteImport } from './routes/_frame.$'
 import { Route as FrameLiveRouteImport } from './routes/_frame._live'
 import { Route as FrameComponentsRouteImport } from './routes/_frame.components'
 import { Route as FrameLiveIndexRouteImport } from './routes/_frame._live.index'
@@ -18,6 +19,11 @@ import { Route as FrameLiveStocksSymbolRouteImport } from './routes/_frame._live
 const FrameRoute = FrameRouteImport.update({
   id: '/_frame',
   getParentRoute: () => rootRouteImport,
+} as any)
+const FrameSplatRoute = FrameSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => FrameRoute,
 } as any)
 const FrameLiveRoute = FrameLiveRouteImport.update({
   id: '/_live',
@@ -41,17 +47,20 @@ const FrameLiveStocksSymbolRoute = FrameLiveStocksSymbolRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof FrameLiveIndexRoute
+  '/$': typeof FrameSplatRoute
   '/components': typeof FrameComponentsRoute
   '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesByTo {
   '/': typeof FrameLiveIndexRoute
+  '/$': typeof FrameSplatRoute
   '/components': typeof FrameComponentsRoute
   '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_frame': typeof FrameRouteWithChildren
+  '/_frame/$': typeof FrameSplatRoute
   '/_frame/_live': typeof FrameLiveRouteWithChildren
   '/_frame/components': typeof FrameComponentsRoute
   '/_frame/_live/': typeof FrameLiveIndexRoute
@@ -59,12 +68,13 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/components' | '/stocks/$symbol'
+  fullPaths: '/' | '/$' | '/components' | '/stocks/$symbol'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/components' | '/stocks/$symbol'
+  to: '/' | '/$' | '/components' | '/stocks/$symbol'
   id:
     | '__root__'
     | '/_frame'
+    | '/_frame/$'
     | '/_frame/_live'
     | '/_frame/components'
     | '/_frame/_live/'
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof FrameRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_frame/$': {
+      id: '/_frame/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof FrameSplatRouteImport
+      parentRoute: typeof FrameRoute
     }
     '/_frame/_live': {
       id: '/_frame/_live'
@@ -130,11 +147,13 @@ const FrameLiveRouteWithChildren = FrameLiveRoute._addFileChildren(
 )
 
 interface FrameRouteChildren {
+  FrameSplatRoute: typeof FrameSplatRoute
   FrameLiveRoute: typeof FrameLiveRouteWithChildren
   FrameComponentsRoute: typeof FrameComponentsRoute
 }
 
 const FrameRouteChildren: FrameRouteChildren = {
+  FrameSplatRoute: FrameSplatRoute,
   FrameLiveRoute: FrameLiveRouteWithChildren,
   FrameComponentsRoute: FrameComponentsRoute,
 }
