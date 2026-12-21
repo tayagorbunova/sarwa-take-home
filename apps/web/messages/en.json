@@ -73,6 +73,7 @@
   "stocks_search_placeholder": "Search by name or symbol…",
   "stocks_loading": "Loading stocks…",
   "stocks_failed": "Couldn’t load stocks",
+  "stocks_more_failed": "Couldn’t load more stocks",
   "stocks_no_match": "No stocks match “{query}”",
   "stocks_view_label": "Show",
   "stocks_view_all": "All",

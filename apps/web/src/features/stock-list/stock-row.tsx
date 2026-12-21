@@ -2,6 +2,7 @@ import type { Quote, Stock, Trend } from "@sarwa-take-home/contracts";
 import type { ComponentType, ReactNode, Ref } from "react";
 import { ChangeText } from "@/market/change-text/change-text.tsx";
 import { FlashingPrice } from "@/market/flashing-price/flashing-price.tsx";
+import { useFollowWhileShown } from "@/market/followed-stocks.ts";
 import { useLatestQuote } from "@/market/live-prices.ts";
 import { formatChange, parsePrice } from "@/market/price.ts";
 import { StockLogo } from "@/market/stock-logo/stock-logo.tsx";
@@ -62,6 +63,7 @@ export function StockRow({
   onUnstar,
 }: StockRowProps) {
   const latest = useLatestQuote(stock.quote);
+  const followWhileShown = useFollowWhileShown(stock.symbol);
   const change = {
     from: parsePrice(latest.regularSession.previousClose),
     to: parsePrice(latest.price),
@@ -70,7 +72,7 @@ export function StockRow({
   const linkRef = isReturnedTo ? focusUnlessFocusIsElsewhere : undefined;
 
   return (
-    <li className={`${styles.row} ${STAR_GROUP_CLASS}`}>
+    <li ref={followWhileShown} className={`${styles.row} ${STAR_GROUP_CLASS}`}>
       <div className={styles.identity} style={{ viewTransitionName: stockMoveName(stock.symbol) }}>
         <StockLogo symbol={stock.symbol} name={stock.name} />
         <div className={styles.names}>

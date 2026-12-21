@@ -4,14 +4,14 @@ import {
   HISTORY_PATH,
   type Period,
   type PriceHistory,
-  type Quote,
+  type Trade,
   STATISTICS_PATH,
   type Statistics,
 } from "@sarwa-take-home/contracts";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { getJson, stockPath } from "./api.ts";
-import { useLiveQuote } from "./live-prices.ts";
+import { useLiveTrade } from "./live-prices.ts";
 import {
   type Boundary,
   candlesBoundary,
@@ -22,13 +22,13 @@ import {
   withLiveTip,
 } from "./live-tip.ts";
 import { useDemoChoice } from "./demo/demo-options.ts";
-import { STOCK_LIST_KEY } from "./stock-list.ts";
+import { STOCKS_KEY } from "./stock-list.ts";
 
 const AHEAD: Boundary = { kind: "ahead" };
 
 export function historyQuery(choice: number, symbol: string, period: Period) {
   return queryOptions({
-    queryKey: [...STOCK_LIST_KEY, choice, symbol, "history", period],
+    queryKey: [...STOCKS_KEY, choice, symbol, "history", period],
     queryFn: async ({ client, queryKey }) => {
       const fresh = await getJson<PriceHistory>(stockPath(HISTORY_PATH, symbol), { period });
 
@@ -39,14 +39,14 @@ export function historyQuery(choice: number, symbol: string, period: Period) {
 
 export function candlesQuery(choice: number, symbol: string, period: Period) {
   return queryOptions({
-    queryKey: [...STOCK_LIST_KEY, choice, symbol, "candles", period],
+    queryKey: [...STOCKS_KEY, choice, symbol, "candles", period],
     queryFn: () => getJson<CandleHistory>(stockPath(CANDLES_PATH, symbol), { period }),
   });
 }
 
 export function statisticsQuery(choice: number, symbol: string) {
   return queryOptions({
-    queryKey: [...STOCK_LIST_KEY, choice, symbol, "statistics"],
+    queryKey: [...STOCKS_KEY, choice, symbol, "statistics"],
     queryFn: () => getJson<Statistics>(stockPath(STATISTICS_PATH, symbol)),
   });
 }
@@ -70,13 +70,13 @@ function useFetchOncePast(boundary: Boundary, fetchAgain: () => unknown) {
 type LiveUpdates<Data> = {
   queryKey: readonly unknown[];
   data: Data | undefined;
-  quote: Quote | undefined;
-  update: (data: Data, quote: Quote) => Data;
+  trade: Trade | undefined;
+  update: (data: Data, trade: Trade) => Data;
 };
 
-function useLiveUpdates<Data>({ queryKey, data, quote, update }: LiveUpdates<Data>) {
+function useLiveUpdates<Data>({ queryKey, data, trade, update }: LiveUpdates<Data>) {
   const queryClient = useQueryClient();
-  const apply = useEffectEvent((loaded: Data, latest: Quote) => {
+  const apply = useEffectEvent((loaded: Data, latest: Trade) => {
     const updated = update(loaded, latest);
 
     if (updated !== loaded) {
@@ -85,10 +85,10 @@ function useLiveUpdates<Data>({ queryKey, data, quote, update }: LiveUpdates<Dat
   });
 
   useEffect(() => {
-    if (data !== undefined && quote !== undefined) {
-      apply(data, quote);
+    if (data !== undefined && trade !== undefined) {
+      apply(data, trade);
     }
-  }, [data, quote]);
+  }, [data, trade]);
 }
 
 type ChartQueryOptions = {
@@ -98,8 +98,8 @@ type ChartQueryOptions = {
 export function useLiveHistory(symbol: string, period: Period, { enabled }: ChartQueryOptions) {
   const options = historyQuery(useDemoChoice(), symbol, period);
   const query = useQuery({ ...options, enabled });
-  const quote = useLiveQuote(symbol);
-  useLiveUpdates({ queryKey: options.queryKey, data: query.data, quote, update: withLiveTip });
+  const trade = useLiveTrade(symbol);
+  useLiveUpdates({ queryKey: options.queryKey, data: query.data, trade, update: withLiveTip });
   useFetchOncePast(enabled && query.data ? historyBoundary(query.data) : AHEAD, query.refetch);
 
   return { status: query.status, history: query.data, refetch: query.refetch };
@@ -108,11 +108,11 @@ export function useLiveHistory(symbol: string, period: Period, { enabled }: Char
 export function useLiveCandles(symbol: string, period: Period, { enabled }: ChartQueryOptions) {
   const options = candlesQuery(useDemoChoice(), symbol, period);
   const query = useQuery({ ...options, enabled });
-  const quote = useLiveQuote(symbol);
+  const trade = useLiveTrade(symbol);
 
-  useLiveUpdates({ queryKey: options.queryKey, data: query.data, quote, update: withLiveCandle });
+  useLiveUpdates({ queryKey: options.queryKey, data: query.data, trade, update: withLiveCandle });
   useFetchOncePast(
-    enabled && query.data ? candlesBoundary(query.data, quote) : AHEAD,
+    enabled && query.data ? candlesBoundary(query.data, trade) : AHEAD,
     query.refetch,
   );
 

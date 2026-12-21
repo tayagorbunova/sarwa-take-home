@@ -1,5 +1,6 @@
 .list {
   --row-min-size: 4.25rem;
+  --quote-min-size: 8.25rem;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -24,29 +25,30 @@
 
 .rows {
   display: grid;
-  grid-template-areas: "identity trend quote";
-  grid-template-columns: minmax(0, 1fr) max-content max-content;
-  column-gap: var(--space-4);
   list-style: none;
 }
 
 .row {
   --fill-overhang: var(--space-3);
 
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--row-min-size);
   position: relative;
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+  grid-template-areas: "identity trend quote";
+  grid-template-columns: minmax(0, 1fr) max-content minmax(var(--quote-min-size), max-content);
+  column-gap: var(--space-4);
   align-items: center;
   min-block-size: var(--row-min-size);
+  margin-inline: calc(-1 * var(--fill-overhang));
+  padding-inline: var(--fill-overhang);
   isolation: isolate;
 
   &::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset-block: 0;
-    inset-inline: calc(-1 * var(--fill-overhang));
+    inset: 0;
     border-radius: var(--radius-sm);
   }
 
@@ -105,8 +107,7 @@
   &::after {
     content: "";
     position: absolute;
-    inset-block: 0;
-    inset-inline: calc(-1 * var(--fill-overhang));
+    inset: 0;
     border-radius: var(--radius-sm);
   }
 }
@@ -158,7 +159,7 @@
 }
 
 @container (width < 26rem) {
-  .rows {
+  .row {
     grid-template-areas: "identity quote";
     grid-template-columns: minmax(0, 1fr) max-content;
   }

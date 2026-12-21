@@ -5,6 +5,7 @@ import {
   type Stock,
   statisticsSchema,
   stockListSchema,
+  stockReplySchema,
 } from "@sarwa-take-home/contracts";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { buildServer } from "../server.ts";
@@ -34,16 +35,82 @@ async function getJson(url: string, server = startServer()) {
 }
 
 async function listedStock(symbol: string, server = startServer()): Promise<Stock> {
-  const { body } = await getJson("/api/stocks", server);
-  const stocks = stockListSchema.parse(body).stocks;
-  const stock = stocks.find((listed) => listed.symbol === symbol);
+  const { body } = await getJson(`/api/stocks/${symbol}`, server);
 
-  if (!stock) {
-    throw new Error(`${symbol} is not listed`);
+  return stockReplySchema.parse(body).stock;
+}
+
+async function listedSymbols(url: string) {
+  const server = startServer();
+  const symbols: string[] = [];
+  let pages = 0;
+  let cursor: string | null = "";
+
+  while (cursor !== null) {
+    const separator = url.includes("?") ? "&" : "?";
+    const { body } = await getJson(
+      cursor === "" ? url : `${url}${separator}cursor=${cursor}`,
+      server,
+    );
+    const page = stockListSchema.parse(body);
+    symbols.push(...page.stocks.map((stock) => stock.symbol));
+    cursor = page.nextCursor;
+    pages += 1;
   }
 
-  return stock;
+  return { symbols, pages };
 }
+
+test("lists all 510 stocks in pages of 50, largest first, each stock once", async () => {
+  const { symbols, pages } = await listedSymbols("/api/stocks");
+
+  expect(pages).toBe(11);
+  expect(symbols.slice(0, 3)).toEqual(["AAPL", "GOOGL", "GOOG"]);
+  expect(new Set(symbols).size).toBe(510);
+});
+
+test("every page says how many stocks match in all, so the app can count them before loading every page", async () => {
+  const list = await getJson("/api/stocks?cursor=50");
+  const search = await getJson("/api/stocks?query=app");
+
+  expect(list.body).toMatchObject({ total: 510 });
+  expect(search.body).toMatchObject({ total: 4 });
+});
+
+test("search matches the start of a symbol or any part of a name, with the exact symbol first", async () => {
+  const { symbols } = await listedSymbols("/api/stocks?query=app");
+
+  expect(symbols).toEqual(["APP", "AAPL", "AMAT", "NTAP"]);
+});
+
+test("a search with more than a page of matches pages like the list", async () => {
+  const { symbols, pages } = await listedSymbols("/api/stocks?query=a");
+
+  expect(pages).toBe(7);
+  expect(symbols[0]).toBe("A");
+  expect(new Set(symbols).size).toBe(321);
+});
+
+test("asked for symbols, returns those it lists, in the list's order, on one page", async () => {
+  const { body } = await getJson("/api/stocks?symbols=ZTS,AAPL,ZZZZ");
+  const list = stockListSchema.parse(body);
+
+  expect(list.stocks.map((stock) => stock.symbol)).toEqual(["AAPL", "ZTS"]);
+  expect(list.nextCursor).toBeNull();
+});
+
+test("returns one stock by its symbol, even one far down the list", async () => {
+  const { status, body } = await getJson("/api/stocks/ZTS");
+
+  expect(status).toBe(200);
+  expect(stockReplySchema.parse(body).stock).toMatchObject({ symbol: "ZTS", name: "Zoetis" });
+});
+
+test("returns 404 for a symbol it doesn't list", async () => {
+  const { status } = await getJson("/api/stocks/ZZZZ");
+
+  expect(status).toBe(404);
+});
 
 test("the stock list carries the server's time, moved by the demo clock, so the app can say when its prices were current", async () => {
   const { body } = await getJson("/api/stocks?clockOffset=-3600000");

@@ -4,8 +4,7 @@ import {
   type Period,
   type PriceHistory,
   type Quote,
-  STOCKS_PATH,
-  type StockList,
+  type StockReply,
   type TradingDay,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -61,16 +60,14 @@ const AFTER_HOURS_QUOTE: Quote = {
   },
 };
 
-const APPLE_LIST: StockList = {
+const APPLE_REPLY: StockReply = {
   time: FRIDAY_5_55_PM,
-  stocks: [
-    {
-      symbol: "AAPL",
-      name: "Apple",
-      quote: AFTER_HOURS_QUOTE,
-      trend: { start: 0, step: 900_000, end: 0, prices: [] },
-    },
-  ],
+  stock: {
+    symbol: "AAPL",
+    name: "Apple",
+    quote: AFTER_HOURS_QUOTE,
+    trend: { start: 0, step: 900_000, end: 0, prices: [] },
+  },
 };
 
 function decemberDay(date: number): TradingDay {
@@ -166,7 +163,7 @@ const HISTORIES: Partial<Record<Period, PriceHistory>> = {
 
 function serveApple() {
   worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(APPLE_LIST)),
+    http.get(`${API_PREFIX}/stocks/AAPL`, () => HttpResponse.json(APPLE_REPLY)),
     http.get(`${API_PREFIX}/stocks/AAPL/history`, ({ request }) => {
       const period = new URL(request.url).searchParams.get("period") as Period;
 
@@ -342,18 +339,16 @@ test("from 8 PM until the first overnight trade, the 1D chart measures the new d
     },
   };
   worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
+    http.get(`${API_PREFIX}/stocks/AAPL`, () =>
       HttpResponse.json({
         time: DAY_START + 5 * 60_000,
-        stocks: [
-          {
-            symbol: "AAPL",
-            name: "Apple",
-            quote,
-            trend: { start: 0, step: 900_000, end: 0, prices: [] },
-          },
-        ],
-      } satisfies StockList),
+        stock: {
+          symbol: "AAPL",
+          name: "Apple",
+          quote,
+          trend: { start: 0, step: 900_000, end: 0, prices: [] },
+        },
+      } satisfies StockReply),
     ),
     http.get(`${API_PREFIX}/stocks/AAPL/history`, () =>
       HttpResponse.json({

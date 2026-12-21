@@ -22,6 +22,7 @@ import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
 import { serverClock } from "./server-clock.ts";
+import { useFollow } from "./followed-stocks.ts";
 import { useStockList } from "./stock-list.ts";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
@@ -80,7 +81,7 @@ const APPLE: Stock = {
 };
 
 function appleList(time: number): StockList {
-  return { time, stocks: [APPLE] };
+  return { time, stocks: [APPLE], total: 1, nextCursor: null };
 }
 
 const listedApple = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
@@ -95,6 +96,7 @@ function heartbeat(time: number) {
 
 function useLiveConnection() {
   useLivePrices();
+  useFollow("AAPL", { channel: "trades" });
 
   return useConnection();
 }
@@ -113,6 +115,7 @@ async function renderConnection() {
 }
 
 function LatestPrice({ quote }: { quote: Quote }) {
+  useFollow(quote.symbol, { channel: "trades" });
   const latest = useLatestQuote(quote);
 
   return <p>{formatPrice(parsePrice(latest.price))}</p>;
@@ -142,7 +145,7 @@ test("after reconnecting, prices catch up and the list loads again", async () =>
       const quote = appleQuote(connections === 1 ? "101.00" : "102.00", LISTED_AT + connections);
 
       client.addEventListener("message", () => {
-        const message: StreamMessage = { type: "quotes", time: quote.time, quotes: [quote] };
+        const message: StreamMessage = { type: "trades", time: quote.time, trades: [quote] };
         client.send(JSON.stringify(message));
       });
     }),
@@ -379,6 +382,8 @@ test("after the demo clock moves back, rows show its prices, not the old live on
       const clockOffset = Number(new URL(request.url).searchParams.get("clockOffset"));
       const list: StockList = {
         time: LISTED_AT + clockOffset,
+        total: 1,
+        nextCursor: null,
         stocks: [
           {
             ...APPLE,
@@ -395,7 +400,7 @@ test("after the demo clock moves back, rows show its prices, not the old live on
       client.addEventListener("message", () => {
         if (socketAddresses.length === 1) {
           const quote = appleQuote("101.00", PRICES_AS_OF);
-          const message: StreamMessage = { type: "quotes", time: quote.time, quotes: [quote] };
+          const message: StreamMessage = { type: "trades", time: quote.time, trades: [quote] };
           client.send(JSON.stringify(message));
         }
       });

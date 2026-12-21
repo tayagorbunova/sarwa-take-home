@@ -3,8 +3,11 @@ import {
   type Quote,
   STOCKS_PATH,
   STREAM_PATH,
+  type Stock,
   type StockList,
+  type StockReply,
   type StreamMessage,
+  type StreamRequest,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupWorker } from "msw/browser";
@@ -13,6 +16,7 @@ import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { useFollow } from "@/market/followed-stocks.ts";
 import { useLivePrices } from "@/market/live-prices.ts";
 import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { LiveKeyStatistics } from "./live-key-statistics.tsx";
@@ -63,19 +67,19 @@ function appleQuote(time: number, session: SessionParts = {}): Quote {
 }
 
 function serveApple(quote: Quote) {
-  const list: StockList = {
-    time: quote.time,
-    stocks: [
-      {
-        symbol: "AAPL",
-        name: "Apple",
-        quote,
-        trend: { start: 0, step: 900_000, end: 0, prices: [] },
-      },
-    ],
+  const stock: Stock = {
+    symbol: "AAPL",
+    name: "Apple",
+    quote,
+    trend: { start: 0, step: 900_000, end: 0, prices: [] },
   };
+  const list: StockList = { time: quote.time, stocks: [stock], total: 1, nextCursor: null };
+  const reply: StockReply = { time: quote.time, stock };
 
-  worker.use(http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(list)));
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(list)),
+    http.get(`${API_PREFIX}/stocks/AAPL`, () => HttpResponse.json(reply)),
+  );
 }
 
 function serveStatistics() {
@@ -88,38 +92,63 @@ function serveStatistics() {
 
 function serveStream() {
   const clients: WebSocketHandlerConnection["client"][] = [];
+  const requests: StreamRequest[] = [];
 
   worker.use(
     stream.addEventListener("connection", ({ client }) => {
       clients.push(client);
+      client.addEventListener("message", (event) => {
+        requests.push(JSON.parse(event.data as string) as StreamRequest);
+      });
     }),
   );
 
   return {
-    sendQuote(quote: Quote) {
-      const message: StreamMessage = { type: "quotes", time: quote.time, quotes: [quote] };
+    requests,
+    sendQuote({ regularSession, ...trade }: Quote) {
+      const messages: StreamMessage[] = [
+        { type: "trades", time: trade.time, trades: [trade] },
+        {
+          type: "day-statistics",
+          time: trade.time,
+          statistics: [{ symbol: trade.symbol, regularSession }],
+        },
+      ];
 
       for (const client of clients) {
-        client.send(JSON.stringify(message));
+        for (const message of messages) {
+          client.send(JSON.stringify(message));
+        }
       }
     },
   };
 }
 
-function LiveApple() {
+function LiveApple({ isFollowed }: { isFollowed: boolean }) {
   useLivePrices();
+  useFollow("AAPL", { channel: "day-statistics", enabled: isFollowed });
 
   return <LiveKeyStatistics symbol="AAPL" />;
 }
 
-function renderApple() {
-  return render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <LiveApple />
-    </QueryClientProvider>,
-  );
+async function renderApple() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  function app({ isFollowed }: { isFollowed: boolean }) {
+    return (
+      <QueryClientProvider client={client}>
+        <LiveApple isFollowed={isFollowed} />
+      </QueryClientProvider>
+    );
+  }
+
+  const screen = await render(app({ isFollowed: true }));
+
+  return {
+    ...screen,
+    follow: () => screen.rerender(app({ isFollowed: true })),
+    unfollow: () => screen.rerender(app({ isFollowed: false })),
+  };
 }
 
 test("shows the session's open, previous close, day's range, 52-week range and volume", async () => {
@@ -160,6 +189,24 @@ test("while the market is open, the day's range and volume follow the live price
   expect(screen.getByText(/As of/).query()).toBeNull();
 });
 
+test("day statistics still on their way after the stock was let go are dropped, so coming back never shows the last visit's", async () => {
+  const live = serveStream();
+  serveApple(appleQuote(FRIDAY_AFTERNOON));
+  serveStatistics();
+  const screen = await renderApple();
+  live.sendQuote(appleQuote(FRIDAY_AFTERNOON + 60_000, { high: "361.00", volume: 31_000_000 }));
+  await expect.element(screen.getByRole("definition").nth(4)).toHaveTextContent("31M");
+
+  await screen.unfollow();
+  await expect
+    .poll(() => live.requests.at(-1), { timeout: 3000 })
+    .toEqual({ type: "unsubscribe", channel: "day-statistics", symbols: ["AAPL"] });
+  live.sendQuote(appleQuote(FRIDAY_AFTERNOON + 120_000, { high: "362.00", volume: 32_000_000 }));
+  await screen.follow();
+
+  await expect.element(screen.getByRole("definition").nth(4)).toHaveTextContent("30.81M");
+});
+
 test("before the next open, the numbers are the last session's, as of that day's close", async () => {
   vi.setSystemTime(Date.UTC(2026, 11, 18, 12, 30));
   serveStream();
@@ -182,12 +229,15 @@ test("in the evening, New York's date decides that the close was today, though i
   await expect.element(screen.getByText("As of today’s close")).toBeVisible();
 });
 
-test("if the stock list fails, key statistics show the failure, and Try again loads it again", async () => {
+test("if a stock that isn't in the loaded list fails to load, key statistics show the failure, and Try again loads it", async () => {
   serveStream();
   serveStatistics();
   serveApple(appleQuote(FRIDAY_AFTERNOON));
   worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(null, { status: 500 }), {
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
+      HttpResponse.json({ time: FRIDAY_AFTERNOON, stocks: [], total: 0, nextCursor: null }),
+    ),
+    http.get(`${API_PREFIX}/stocks/AAPL`, () => HttpResponse.json(null, { status: 500 }), {
       once: true,
     }),
   );

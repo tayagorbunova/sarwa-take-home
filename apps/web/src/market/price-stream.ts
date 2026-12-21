@@ -1,4 +1,12 @@
-import type { MarketStatus, Quote, StreamMessage, StreamRequest } from "@sarwa-take-home/contracts";
+import {
+  type DayStatistics,
+  type MarketStatus,
+  STREAM_CHANNELS,
+  type StreamChannel,
+  type StreamMessage,
+  type StreamRequest,
+  type Trade,
+} from "@sarwa-take-home/contracts";
 import { timeBehindServer } from "./server-clock.ts";
 
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16_000];
@@ -26,7 +34,8 @@ export type Connection =
 
 type PriceStreamOptions = {
   address: string;
-  onQuotes: (quotes: Quote[]) => void;
+  onTrades: (trades: Trade[]) => void;
+  onDayStatistics: (statistics: DayStatistics[]) => void;
   onMarket: (market: MarketStatus) => void;
   onReconnect: () => void;
   onConnection: (connection: Connection) => void;
@@ -41,7 +50,10 @@ function retryDelay(attempt: number) {
 export class PriceStream {
   readonly #listeners: Omit<PriceStreamOptions, "address">;
   #address: string;
-  readonly #watched = new Set<string>();
+  readonly #watched: Record<StreamChannel, Set<string>> = {
+    trades: new Set(),
+    "day-statistics": new Set(),
+  };
   #socket: WebSocket | undefined;
   #retry: Retry = { kind: "trying" };
   #attempt = 0;
@@ -63,15 +75,24 @@ export class PriceStream {
     this.#connect();
   }
 
-  subscribe(symbols: string[]) {
-    const added = symbols.filter((symbol) => !this.#watched.has(symbol));
+  subscribe(channel: StreamChannel, symbols: string[]) {
+    const watched = this.#watched[channel];
+    const added = symbols.filter((symbol) => !watched.has(symbol));
 
     for (const symbol of added) {
-      this.#watched.add(symbol);
+      watched.add(symbol);
     }
 
     if (added.length > 0) {
-      this.#send({ type: "subscribe", symbols: added });
+      this.#send({ type: "subscribe", channel, symbols: added });
+    }
+  }
+
+  unsubscribe(channel: StreamChannel, symbols: string[]) {
+    const removed = symbols.filter((symbol) => this.#watched[channel].delete(symbol));
+
+    if (removed.length > 0) {
+      this.#send({ type: "unsubscribe", channel, symbols: removed });
     }
   }
 
@@ -185,8 +206,12 @@ export class PriceStream {
   #handleOpen = () => {
     clearTimeout(this.#watchdogTimer);
 
-    if (this.#watched.size > 0) {
-      this.#send({ type: "subscribe", symbols: [...this.#watched] });
+    for (const channel of STREAM_CHANNELS) {
+      const watched = this.#watched[channel];
+
+      if (watched.size > 0) {
+        this.#send({ type: "subscribe", channel, symbols: [...watched] });
+      }
     }
 
     if (this.#hasOpened) {
@@ -209,9 +234,13 @@ export class PriceStream {
     this.#restartWatchdog();
 
     switch (message.type) {
-      case "quotes":
+      case "trades":
         this.#arrive(message.time);
-        this.#listeners.onQuotes(message.quotes);
+        this.#listeners.onTrades(message.trades);
+        break;
+      case "day-statistics":
+        this.#arrive(message.time);
+        this.#listeners.onDayStatistics(message.statistics);
         break;
       case "heartbeat":
         this.#arrive(message.time);
