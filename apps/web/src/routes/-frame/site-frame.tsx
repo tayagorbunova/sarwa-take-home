@@ -21,8 +21,8 @@ export function SiteFrame() {
           <SectionLink to="/components">{m.section_components()}</SectionLink>
         </Navigation>
         <div className={styles.end}>
-          <ThemeSwitch />
           <FrameDemo />
+          <ThemeSwitch />
         </div>
       </header>
       <main className={styles.content}>
