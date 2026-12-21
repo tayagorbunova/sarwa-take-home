@@ -13,12 +13,7 @@ export default defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     babel({ presets: [reactCompilerPreset()] }),
-    paraglideVitePlugin({
-      project: "./project.inlang",
-      outdir: "./src/paraglide",
-      emitTsDeclarations: true,
-      outputStructure: "message-modules",
-    }),
+    paraglideVitePlugin({ project: "./project.inlang" }),
     msw(),
   ],
   resolve: {

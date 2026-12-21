@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "postinstall": "pnpm generate",
-    "generate": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --emit-ts-declarations",
+    "generate": "paraglide-js compile --project ./project.inlang",
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --build",
