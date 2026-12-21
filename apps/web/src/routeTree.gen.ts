@@ -15,9 +15,11 @@ import { Route as FrameRouteImport } from './routes/_frame'
 import { Route as FrameSplatRouteImport } from './routes/_frame.$'
 import { Route as FrameLiveRouteImport } from './routes/_frame._live'
 import { Route as FrameLiveIndexRouteImport } from './routes/_frame._live.index'
+import { Route as FrameDocsIndexRouteImport } from './routes/_frame.docs.index'
 import { Route as FrameLiveStocksSymbolRouteImport } from './routes/_frame._live.stocks.$symbol'
 
 const FrameComponentsLazyRouteImport = createFileRoute('/_frame/components')()
+const FrameDocsDocLazyRouteImport = createFileRoute('/_frame/docs/$doc')()
 
 const FrameRoute = FrameRouteImport.update({
   id: '/_frame',
@@ -44,6 +46,18 @@ const FrameLiveIndexRoute = FrameLiveIndexRouteImport.update({
   path: '/',
   getParentRoute: () => FrameLiveRoute,
 } as any)
+const FrameDocsIndexRoute = FrameDocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => FrameRoute,
+} as any)
+const FrameDocsDocLazyRoute = FrameDocsDocLazyRouteImport.update({
+  id: '/docs/$doc',
+  path: '/docs/$doc',
+  getParentRoute: () => FrameRoute,
+} as any).lazy(() =>
+  import('./routes/_frame.docs.$doc.lazy').then((d) => d.Route),
+)
 const FrameLiveStocksSymbolRoute = FrameLiveStocksSymbolRouteImport.update({
   id: '/stocks/$symbol',
   path: '/stocks/$symbol',
@@ -54,12 +68,16 @@ export interface FileRoutesByFullPath {
   '/': typeof FrameLiveIndexRoute
   '/$': typeof FrameSplatRoute
   '/components': typeof FrameComponentsLazyRoute
+  '/docs/$doc': typeof FrameDocsDocLazyRoute
+  '/docs/': typeof FrameDocsIndexRoute
   '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesByTo {
   '/': typeof FrameLiveIndexRoute
   '/$': typeof FrameSplatRoute
   '/components': typeof FrameComponentsLazyRoute
+  '/docs/$doc': typeof FrameDocsDocLazyRoute
+  '/docs': typeof FrameDocsIndexRoute
   '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesById {
@@ -68,21 +86,26 @@ export interface FileRoutesById {
   '/_frame/$': typeof FrameSplatRoute
   '/_frame/_live': typeof FrameLiveRouteWithChildren
   '/_frame/components': typeof FrameComponentsLazyRoute
+  '/_frame/docs/$doc': typeof FrameDocsDocLazyRoute
   '/_frame/_live/': typeof FrameLiveIndexRoute
+  '/_frame/docs/': typeof FrameDocsIndexRoute
   '/_frame/_live/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$' | '/components' | '/stocks/$symbol'
+  fullPaths:
+    '/' | '/$' | '/components' | '/docs/$doc' | '/docs/' | '/stocks/$symbol'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$' | '/components' | '/stocks/$symbol'
+  to: '/' | '/$' | '/components' | '/docs/$doc' | '/docs' | '/stocks/$symbol'
   id:
     | '__root__'
     | '/_frame'
     | '/_frame/$'
     | '/_frame/_live'
     | '/_frame/components'
+    | '/_frame/docs/$doc'
     | '/_frame/_live/'
+    | '/_frame/docs/'
     | '/_frame/_live/stocks/$symbol'
   fileRoutesById: FileRoutesById
 }
@@ -127,6 +150,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrameLiveIndexRouteImport
       parentRoute: typeof FrameLiveRoute
     }
+    '/_frame/docs/': {
+      id: '/_frame/docs/'
+      path: '/docs'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof FrameDocsIndexRouteImport
+      parentRoute: typeof FrameRoute
+    }
+    '/_frame/docs/$doc': {
+      id: '/_frame/docs/$doc'
+      path: '/docs/$doc'
+      fullPath: '/docs/$doc'
+      preLoaderRoute: typeof FrameDocsDocLazyRouteImport
+      parentRoute: typeof FrameRoute
+    }
     '/_frame/_live/stocks/$symbol': {
       id: '/_frame/_live/stocks/$symbol'
       path: '/stocks/$symbol'
@@ -155,12 +192,16 @@ interface FrameRouteChildren {
   FrameSplatRoute: typeof FrameSplatRoute
   FrameLiveRoute: typeof FrameLiveRouteWithChildren
   FrameComponentsLazyRoute: typeof FrameComponentsLazyRoute
+  FrameDocsDocLazyRoute: typeof FrameDocsDocLazyRoute
+  FrameDocsIndexRoute: typeof FrameDocsIndexRoute
 }
 
 const FrameRouteChildren: FrameRouteChildren = {
   FrameSplatRoute: FrameSplatRoute,
   FrameLiveRoute: FrameLiveRouteWithChildren,
   FrameComponentsLazyRoute: FrameComponentsLazyRoute,
+  FrameDocsDocLazyRoute: FrameDocsDocLazyRoute,
+  FrameDocsIndexRoute: FrameDocsIndexRoute,
 }
 
 const FrameRouteWithChildren = FrameRoute._addFileChildren(FrameRouteChildren)
