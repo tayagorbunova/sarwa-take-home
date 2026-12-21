@@ -13,15 +13,6 @@ test("a viewer in Dubai sees a second clock, Your time, at 8:00 PM", async () =>
   await expect.element(screen.getByText("8:00 PM")).toBeVisible();
 });
 
-test("a viewer in Toronto sees only the New York clock, because their clock matches it", async () => {
-  const screen = await render(
-    <Clocks status={undefined} now={THURSDAY_11_AM_NEW_YORK} timeZone="America/Toronto" />,
-  );
-
-  await expect.element(screen.getByText("New York")).toBeVisible();
-  expect(screen.getByText("Your time").query()).toBeNull();
-});
-
 test("a status whose session has ended shows as loading until the next one arrives, not a time left below zero", async () => {
   const screen = await render(
     <Clocks

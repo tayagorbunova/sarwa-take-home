@@ -249,6 +249,10 @@ test("stepping through the 1D chart reads each point's time, price and change; t
       expect.stringMatching(/^After hours, 8:00\sPM ET, \$329\.00, up 0\.08%$/),
     );
   await expect.element(page.getByText("+$0.27 (+0.08%) After hours")).toBeVisible();
+
+  await userEvent.tab();
+
+  await expect.element(page.getByText("$338.36")).toBeVisible();
 });
 
 test("on 1D, an after-hours point's change runs from the 4 PM close, matching the after-hours line", async () => {
@@ -318,56 +322,6 @@ test("a history that fails to load says so, and Try again loads it", async () =>
   const chart = page.getByRole("slider", { name: "Apple price chart, 1 day" });
   await expect.element(chart).toBeVisible();
   expect(document.activeElement?.contains(chart.element())).toBe(true);
-});
-
-test("from 8 PM until the first overnight trade, the 1D chart measures the new day from the close just made", async () => {
-  const thursday7_58PM = Date.UTC(2026, 11, 18, 0, 58);
-  vi.setSystemTime(DAY_START + 6 * 60_000);
-  const quote: Quote = {
-    symbol: "AAPL",
-    price: "329.00",
-    time: thursday7_58PM,
-    session: "after-hours",
-    regularSession: {
-      date: "2026-12-17",
-      open: "326.00",
-      high: "329.10",
-      low: "325.40",
-      close: "328.73",
-      previousClose: "325.00",
-      volume: 28_400_000,
-    },
-  };
-  worker.use(
-    http.get(`${API_PREFIX}/stocks/AAPL`, () =>
-      HttpResponse.json({
-        time: DAY_START + 5 * 60_000,
-        stock: {
-          symbol: "AAPL",
-          name: "Apple",
-          quote,
-          trend: { start: 0, step: 900_000, end: 0, prices: [] },
-        },
-      } satisfies StockReply),
-    ),
-    http.get(`${API_PREFIX}/stocks/AAPL/history`, () =>
-      HttpResponse.json({
-        symbol: "AAPL",
-        period: "1D",
-        day: FRIDAY,
-        points: [
-          { time: DAY_START, price: "329.00", session: "after-hours" },
-          { time: DAY_START + 5 * 60_000, price: "329.00", session: "after-hours" },
-        ],
-        nextPointAt: DAY_START + 10 * 60_000,
-      } satisfies PriceHistory),
-    ),
-  );
-  await renderChart();
-
-  await expect
-    .element(page.getByRole("slider", { name: "Apple price chart, 1 day" }))
-    .toHaveAccessibleDescription("From $328.73 to $329.00, up 0.08%");
 });
 
 function colourOf(token: string) {

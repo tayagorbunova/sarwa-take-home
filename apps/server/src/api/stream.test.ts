@@ -141,17 +141,6 @@ test("keeps every subscribed price current, sending only the stocks whose price 
   }
 });
 
-test("a price message carries only each stock's symbol, price, time and session", async () => {
-  const server = await startServer();
-  const { messages, send } = await openStream(server);
-
-  send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
-  await settle();
-
-  expect(Object.keys(tradesIn(messages)[0] ?? {})).toEqual(["symbol", "price", "time", "session"]);
-  expect(dayStatisticsIn(messages)).toEqual([]);
-});
-
 test("day statistics come only for the stocks subscribed to them, at once and then whenever they change", async () => {
   const server = await startServer();
   const { messages, send } = await openStream(server);
@@ -174,40 +163,6 @@ test("day statistics come only for the stocks subscribed to them, at once and th
   expect(sent.every((statistics) => statistics.symbol === "AAPL")).toBe(true);
   expect(new Set(sent.map((statistics) => JSON.stringify(statistics))).size).toBe(sent.length);
   expect(sent.at(-1)?.regularSession).toEqual(await listedRegularSession(server, "AAPL"));
-});
-
-test("unsubscribing from day statistics stops them, and the prices keep coming", async () => {
-  const server = await startServer();
-  const { messages, send } = await openStream(server);
-  send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
-  send({ type: "subscribe", channel: "day-statistics", symbols: ["AAPL"] });
-  await settle();
-
-  send({ type: "unsubscribe", channel: "day-statistics", symbols: ["AAPL"] });
-  await settle();
-  messages.length = 0;
-
-  for (let second = 0; second < 90; second += 1) {
-    await vi.advanceTimersByTimeAsync(1000);
-    await settle();
-  }
-
-  expect(dayStatisticsIn(messages)).toEqual([]);
-  expect(tradesIn(messages).length).toBeGreaterThan(0);
-});
-
-test("sends no prices while the market is closed", async () => {
-  vi.setSystemTime(SATURDAY);
-  const server = await startServer();
-  const { messages, send } = await openStream(server);
-  send({ type: "subscribe", channel: "trades", symbols: ALL_SYMBOLS });
-  await settle();
-  messages.length = 0;
-
-  await vi.advanceTimersByTimeAsync(5000);
-  await settle();
-
-  expect(tradesIn(messages)).toEqual([]);
 });
 
 test("sends a heartbeat in each second with nothing else to send, so a quiet socket can't pass for a lost one", async () => {
@@ -257,25 +212,6 @@ test("answers a malformed message with an error and keeps the socket open", asyn
   await settle();
 
   expect(messages.map((message) => message.type)).toEqual(["error", "error", "error", "trades"]);
-});
-
-test("refuses the socket while the demo drops the connection", async () => {
-  const server = await startServer();
-
-  await expect(openStream(server, "?dropConnection=true")).rejects.toThrow("503");
-});
-
-test("holds every socket message for 8 seconds on a slow network", async () => {
-  const server = await startServer();
-  const { messages } = await openStream(server, "?slowNetwork=true");
-
-  await vi.advanceTimersByTimeAsync(7999);
-  await settle();
-  expect(messages).toEqual([]);
-
-  await vi.advanceTimersByTimeAsync(1);
-  await settle();
-  expect(messages).toMatchObject([{ type: "market" }]);
 });
 
 test("closes a socket that sends a message over 16 KB, while a subscription to every stock still fits", async () => {

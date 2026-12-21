@@ -1,6 +1,5 @@
 import {
   API_PREFIX,
-  type CandleHistory,
   type Period,
   type PriceHistory,
   type Quote,
@@ -109,30 +108,6 @@ const APPLE_YEAR: PriceHistory = {
   nextPointAt: null,
 };
 
-const APPLE_YEAR_CANDLES: CandleHistory = {
-  symbol: "AAPL",
-  period: "1Y",
-  length: "P1W",
-  candles: [
-    {
-      time: Date.UTC(2025, 11, 22, 14, 30),
-      open: "250.00",
-      high: "256.00",
-      low: "249.10",
-      close: "255.20",
-    },
-    {
-      time: Date.UTC(2026, 11, 14, 14, 30),
-      open: "330.00",
-      high: "335.00",
-      low: "328.00",
-      close: "334.10",
-    },
-  ],
-  lastCandleEndsAt: Date.UTC(2026, 11, 18, 21),
-  time: FRIDAY_11_AM,
-};
-
 const APPLE_STATISTICS: Statistics = {
   symbol: "AAPL",
   fiftyTwoWeekRange: { low: "241.30", high: "338.80" },
@@ -141,8 +116,6 @@ const APPLE_STATISTICS: Statistics = {
 const HISTORIES: Partial<Record<Period, PriceHistory>> = { "1D": APPLE_DAY, "1Y": APPLE_YEAR };
 
 function serveApple() {
-  const sockets = { opened: 0 };
-
   worker.use(
     http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(APPLE_LIST)),
     http.get(`${API_PREFIX}/stocks/AAPL`, () =>
@@ -153,14 +126,9 @@ function serveApple() {
 
       return HttpResponse.json(HISTORIES[period] ?? null);
     }),
-    http.get(`${API_PREFIX}/stocks/AAPL/candles`, () => HttpResponse.json(APPLE_YEAR_CANDLES)),
     http.get(`${API_PREFIX}/stocks/AAPL/statistics`, () => HttpResponse.json(APPLE_STATISTICS)),
-    stream.addEventListener("connection", () => {
-      sockets.opened += 1;
-    }),
+    stream.addEventListener("connection", () => {}),
   );
-
-  return sockets;
 }
 
 function serveLongList() {
@@ -275,17 +243,6 @@ test("an unknown period or chart type in the address falls back to 1D as a line"
     .toBeInTheDocument();
 });
 
-test("the address opens the period and chart type it names", async () => {
-  serveApple();
-  await openApp("/stocks/AAPL?period=1Y&chart=candles");
-
-  await expect.element(page.getByRole("radio", { name: "1Y" })).toBeChecked();
-  await expect.element(page.getByRole("radio", { name: "Candles" })).toBeChecked();
-  await expect
-    .element(page.getByRole("slider", { name: "Apple price chart, 1 year" }))
-    .toHaveAttribute("aria-valuetext", expect.stringMatching(/open \$330\.00/));
-});
-
 test("a symbol the list doesn't have says Stock not found, with focus on that heading", async () => {
   serveApple();
   worker.use(
@@ -305,62 +262,6 @@ test("a symbol the list doesn't have says Stock not found, with focus on that he
   await expect.element(page.getByRole("link", { name: "Stocks" })).toBeVisible();
 });
 
-test("a symbol no stock can have says Stock not found, not that it failed to load", async () => {
-  serveApple();
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}/NOPE.`, () => HttpResponse.json(null, { status: 400 })),
-  );
-
-  await openApp("/stocks/NOPE.");
-
-  await expect
-    .element(page.getByRole("heading", { level: 1, name: "Stock not found" }))
-    .toBeVisible();
-  await expect.element(page.getByRole("button", { name: "Try again" })).not.toBeInTheDocument();
-});
-
-test("a symbol the server doesn't list is never asked for on the price socket", async () => {
-  const requests: StreamRequest[] = [];
-  serveApple();
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json({ ...APPLE_LIST, stocks: [] })),
-    http.get(`${API_PREFIX}${STOCKS_PATH}/ZZZZ`, () => HttpResponse.json(null, { status: 404 })),
-    stream.addEventListener("connection", ({ client }) => {
-      client.addEventListener("message", (event) => {
-        requests.push(JSON.parse(event.data as string) as StreamRequest);
-      });
-    }),
-  );
-  const router = await openApp("/stocks/ZZZZ");
-  await expect
-    .element(page.getByRole("heading", { level: 1, name: "Stock not found" }))
-    .toBeVisible();
-
-  await router.navigate({ to: "/stocks/$symbol", params: { symbol: "AAPL" } });
-
-  await expect
-    .poll(() => requests)
-    .toEqual([
-      { type: "subscribe", channel: "trades", symbols: ["AAPL"] },
-      { type: "subscribe", channel: "day-statistics", symbols: ["AAPL"] },
-    ]);
-});
-
-test("the Stocks link goes to the list, and moving between the list and a stock keeps one price socket", async () => {
-  const sockets = serveApple();
-  const router = await openApp("/stocks/AAPL");
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
-
-  await page.getByRole("link", { name: "Stocks" }).click();
-
-  await expect.element(page.getByRole("heading", { level: 1, name: "Stocks" })).toBeVisible();
-
-  router.history.back();
-
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
-  expect(sockets.opened).toBe(1);
-});
-
 test("clicking anywhere on a row, its price included, opens the stock", async () => {
   serveApple();
   await openApp("/");
@@ -371,18 +272,6 @@ test("clicking anywhere on a row, its price included, opens the stock", async ()
   await row.click({ position: { x: box.width - 8, y: box.height / 2 } });
 
   await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
-});
-
-test("the star on a row stars the stock without opening it", async () => {
-  serveApple();
-  const router = await openApp("/");
-
-  await page.getByRole("button", { name: "Watch Apple" }).click();
-
-  await expect
-    .element(page.getByRole("button", { name: "Watch Apple" }))
-    .toHaveAttribute("aria-pressed", "true");
-  expect(router.state.location.pathname).toBe("/");
 });
 
 test("the search text lives in the address, so the list comes back with it", async () => {

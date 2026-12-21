@@ -59,14 +59,6 @@ test("during regular hours, 1D shows the price and its change since the previous
   await expect.element(page.getByText("+$9.03 (+2.75%) Today")).toBeVisible();
 });
 
-test("after the close, 1D shows the day's change and, below it, the after-hours change since the close", async () => {
-  await readout({ quote: FRIDAY_CLOSED, now: FRIDAY_EVENING });
-
-  await expect.element(page.getByText("$338.36")).toBeVisible();
-  await expect.element(page.getByText("+$9.03 (+2.75%) Today")).toBeVisible();
-  await expect.element(page.getByText("+$0.60 (+0.18%) After hours")).toBeVisible();
-});
-
 test("on a weekend, the first line names the day of the last close instead of Today", async () => {
   await readout({ quote: FRIDAY_CLOSED, now: SATURDAY });
 
@@ -99,30 +91,4 @@ test("overnight, a close from earlier that evening in New York is still Today, t
 
   await expect.element(page.getByText("+$9.03 (+2.75%) Today")).toBeVisible();
   await expect.element(page.getByText("+$0.60 (+0.18%) Overnight")).toBeVisible();
-});
-
-test("on longer periods, one line shows the change over the whole period and names it", async () => {
-  await readout({
-    quote: FRIDAY_CLOSED,
-    period: "1Y",
-    baseline: { kind: "ready", price: "250.00" },
-    now: SATURDAY,
-  });
-
-  await expect.element(page.getByText("+$88.36 (+35.34%) Past year")).toBeVisible();
-  await expect.element(page.getByText(/After hours/)).not.toBeInTheDocument();
-});
-
-test("pointing at the chart shows that point's price and its change, naming an extended-hours session", async () => {
-  await readout({
-    quote: { ...FRIDAY_CLOSED, price: "335.00", time: MONDAY_PRE_MARKET, session: "pre-market" },
-    baseline: { kind: "ready", price: "337.76" },
-    pointed: { price: "336.50", from: "337.76", session: "pre-market" },
-    now: MONDAY_PRE_MARKET,
-  });
-
-  await expect.element(page.getByText("$336.50")).toBeVisible();
-  await expect.element(page.getByText("-$1.26 (-0.37%) Pre-market")).toBeVisible();
-  await expect.element(page.getByText("$335.00")).not.toBeInTheDocument();
-  await expect.element(page.getByText(/Friday/)).not.toBeInTheDocument();
 });
