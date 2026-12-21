@@ -3,12 +3,19 @@ import {
   candleHistorySchema,
   HISTORY_PATH,
   type Period,
+  periodSchema,
   priceHistorySchema,
   type Trade,
   STATISTICS_PATH,
   statisticsSchema,
 } from "@sarwa-take-home/contracts";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  noop,
+  type QueryExecuteOptions,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { getReply, stockPath } from "./api.ts";
 import { useLiveTrade } from "./live-prices.ts";
@@ -97,12 +104,38 @@ type ChartQueryOptions = {
   enabled: boolean;
 };
 
+type PeriodQuery<Data> = (
+  choice: number,
+  symbol: string,
+  period: Period,
+) => QueryExecuteOptions<Data, Error, Data, Data, (string | number)[]>;
+
+function usePrefetchPeriods<Data>(
+  queryFor: PeriodQuery<Data>,
+  symbol: string,
+  { enabled }: ChartQueryOptions,
+) {
+  const queryClient = useQueryClient();
+  const choice = useDemoChoice();
+
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
+    for (const period of periodSchema.options) {
+      queryClient.query({ ...queryFor(choice, symbol, period), staleTime: "static" }).catch(noop);
+    }
+  }, [queryClient, queryFor, choice, symbol, enabled]);
+}
+
 export function useLiveHistory(symbol: string, period: Period, { enabled }: ChartQueryOptions) {
   const options = historyQuery(useDemoChoice(), symbol, period);
   const query = useQuery({ ...options, enabled });
   const trade = useLiveTrade(symbol);
   useLiveUpdates({ queryKey: options.queryKey, data: query.data, trade, update: withLiveTip });
   useFetchOncePast(enabled && query.data ? historyBoundary(query.data) : AHEAD, query.refetch);
+  usePrefetchPeriods(historyQuery, symbol, { enabled: enabled && query.data !== undefined });
 
   return { status: query.status, history: query.data, refetch: query.refetch };
 }
@@ -117,6 +150,7 @@ export function useLiveCandles(symbol: string, period: Period, { enabled }: Char
     enabled && query.data ? candlesBoundary(query.data, trade) : AHEAD,
     query.refetch,
   );
+  usePrefetchPeriods(candlesQuery, symbol, { enabled: enabled && query.data !== undefined });
 
   return { status: query.status, candles: query.data, refetch: query.refetch };
 }

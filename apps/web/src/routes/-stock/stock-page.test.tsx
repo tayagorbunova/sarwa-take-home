@@ -15,7 +15,16 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { HttpResponse, http } from "msw/http";
 import { setupWorker } from "msw/browser";
 import { ws } from "msw/ws";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createAppRouter } from "@/router.ts";
@@ -223,6 +232,34 @@ test("a stock page follows its stock's prices and day statistics on the price so
       { type: "subscribe", channel: "trades", symbols: ["AAPL"] },
       { type: "subscribe", channel: "day-statistics", symbols: ["AAPL"] },
     ]);
+});
+
+test("a period picked once the chart has loaded shows at once, without waiting for the server", async () => {
+  const requested: Period[] = [];
+  const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
+  onTestFinished(() => answer());
+  serveApple();
+  worker.use(
+    http.get(`${API_PREFIX}/stocks/AAPL/history`, async ({ request }) => {
+      const period = new URL(request.url).searchParams.get("period") as Period;
+      const isRepeated = requested.includes(period);
+      requested.push(period);
+
+      if (isRepeated) {
+        await answered;
+      }
+
+      return HttpResponse.json(HISTORIES[period] ?? null);
+    }),
+  );
+  await openApp("/stocks/AAPL");
+  await expect.poll(() => requested).toContain("1Y");
+
+  await page.getByRole("radio", { name: "1Y" }).click();
+
+  await expect
+    .element(page.getByRole("slider", { name: "Apple price chart, 1 year" }))
+    .toBeInTheDocument();
 });
 
 test("a symbol typed in any case opens the stock, at its address in capitals", async () => {
