@@ -1,7 +1,11 @@
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
-import type { MouseEvent } from "react";
-import { Navigation, NavigationButton, NavigationLink } from "@/ui/navigation/navigation.tsx";
-import { GalleryExample, GalleryExamples } from "./gallery.tsx";
+import { SlidersHorizontalIcon, TranslateIcon } from "@phosphor-icons/react";
+import {
+  Navigation,
+  NavigationButton,
+  NavigationIconLink,
+  NavigationLink,
+} from "@/ui/navigation/navigation.tsx";
+import { GalleryExample, GalleryExamples, stayOnPage } from "./gallery.tsx";
 import styles from "./navigation-examples.module.css";
 
 const LINKS = [
@@ -9,10 +13,6 @@ const LINKS = [
   { name: "Components", isCurrent: false },
   { name: "Docs", isCurrent: false },
 ];
-
-function stayOnPage(event: MouseEvent) {
-  event.preventDefault();
-}
 
 export function NavigationExamples() {
   return (
@@ -36,6 +36,13 @@ export function NavigationExamples() {
       <GalleryExample caption="Button">
         <div className={styles.frame}>
           <NavigationButton icon={SlidersHorizontalIcon}>Demo</NavigationButton>
+        </div>
+      </GalleryExample>
+      <GalleryExample caption="Link with an icon">
+        <div className={styles.frame}>
+          <NavigationIconLink href="#" icon={TranslateIcon} onClick={stayOnPage}>
+            Language
+          </NavigationIconLink>
         </div>
       </GalleryExample>
     </GalleryExamples>

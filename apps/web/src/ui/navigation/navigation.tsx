@@ -18,6 +18,11 @@ type NavigationButtonProps = Omit<
   children: string;
 };
 
+type NavigationIconLinkProps = Omit<ComponentProps<"a">, "className" | "style" | "children"> & {
+  icon: PhosphorIcon;
+  children: string;
+};
+
 export function Navigation({ label, children }: NavigationProps) {
   return (
     <nav aria-label={label}>
@@ -38,9 +43,18 @@ export function NavigationLink(props: NavigationLinkProps) {
 
 export function NavigationButton({ icon: Icon, children, ...props }: NavigationButtonProps) {
   return (
-    <BaseButton {...props} className={`${styles.link} ${styles.button}`}>
+    <BaseButton {...props} className={`${styles.link} ${styles.withIcon} ${styles.button}`}>
       <Icon aria-hidden="true" className={styles.icon} />
       {children}
     </BaseButton>
+  );
+}
+
+export function NavigationIconLink({ icon: Icon, children, ...props }: NavigationIconLinkProps) {
+  return (
+    <a {...props} className={`${styles.link} ${styles.withIcon}`}>
+      <Icon aria-hidden="true" className={styles.icon} />
+      {children}
+    </a>
   );
 }
