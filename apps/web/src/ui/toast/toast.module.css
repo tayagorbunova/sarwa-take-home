@@ -11,7 +11,7 @@
   margin-inline: auto;
 
   @media (width >= 48rem) {
-    inset-block-start: var(--space-6);
+    inset-block: auto var(--space-6);
     margin-inline: auto var(--space-6);
   }
 }
