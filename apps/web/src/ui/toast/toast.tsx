@@ -66,8 +66,8 @@ function ToastAction({ toastId, actionLabel, onAction }: ToastActionProps) {
   const { close } = BaseToast.useToastManager<ToastData>();
 
   function runAction() {
-    onAction();
     close(toastId);
+    onAction();
   }
 
   return (

@@ -1,17 +1,14 @@
+import { tickStep } from "d3-array";
+
 export type Range = readonly [number, number];
 
 export type Scale = {
   at: (value: number) => number;
-  invert: (position: number) => number;
 };
 
 const RANGE_PADDING = 0.12;
 
-const NICE_MULTIPLES = [
-  { multiple: 10, from: Math.sqrt(50) },
-  { multiple: 5, from: Math.sqrt(10) },
-  { multiple: 2, from: Math.sqrt(2) },
-];
+const CHARACTER_WIDTH = 7;
 
 export function linearScale(domain: Range, range: Range): Scale {
   const [domainStart, domainEnd] = domain;
@@ -21,7 +18,6 @@ export function linearScale(domain: Range, range: Range): Scale {
 
   return {
     at: (value) => rangeStart + ((value - domainStart) / domainSpan) * rangeSpan,
-    invert: (position) => domainStart + ((position - rangeStart) / rangeSpan) * domainSpan,
   };
 }
 
@@ -39,15 +35,11 @@ export function priceRange(settled: readonly number[], live: readonly number[]):
 }
 
 export function niceTicks([low, high]: Range, count: number, smallestStep = 0) {
-  const rawStep = (high - low) / Math.max(1, count);
-
-  if (!(rawStep > 0)) {
+  if (!(high > low)) {
     return { step: 0, values: [] };
   }
 
-  const power = 10 ** Math.floor(Math.log10(rawStep));
-  const multiple = NICE_MULTIPLES.find((nice) => rawStep / power >= nice.from)?.multiple ?? 1;
-  const step = Math.max(multiple * power, smallestStep);
+  const step = Math.max(tickStep(low, high, count), smallestStep);
   const first = Math.ceil(low / step);
   const last = Math.floor(high / step);
 
@@ -68,22 +60,6 @@ export function pathThrough(points: readonly (readonly [number, number])[]) {
     .join("");
 }
 
-export function nearestIndex(positions: readonly number[], position: number) {
-  let low = 0;
-  let high = positions.length - 1;
-
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2);
-
-    if ((positions[middle] ?? 0) <= position) {
-      low = middle;
-    } else {
-      high = middle;
-    }
-  }
-
-  const before = positions[low] ?? 0;
-  const after = positions[high] ?? before;
-
-  return position - before <= after - position ? low : high;
+export function labelWidth(text: string, scale: number) {
+  return text.length * CHARACTER_WIDTH * scale;
 }

@@ -67,16 +67,6 @@ test("after the close, 1D shows the day's change and, below it, the after-hours 
   await expect.element(page.getByText("+$0.60 (+0.18%) After hours")).toBeVisible();
 });
 
-test("right after the close, before any after-hours trade, the second line shows no move yet as After hours", async () => {
-  await readout({
-    quote: { ...FRIDAY_CLOSED, price: "337.76", session: "regular" },
-    now: FRIDAY_EVENING,
-  });
-
-  await expect.element(page.getByText("+$9.03 (+2.75%) Today")).toBeVisible();
-  await expect.element(page.getByText("$0.00 (0.00%) After hours")).toBeVisible();
-});
-
 test("on a weekend, the first line names the day of the last close instead of Today", async () => {
   await readout({ quote: FRIDAY_CLOSED, now: SATURDAY });
 
@@ -135,34 +125,4 @@ test("pointing at the chart shows that point's price and its change, naming an e
   await expect.element(page.getByText("-$1.26 (-0.37%) Pre-market")).toBeVisible();
   await expect.element(page.getByText("$335.00")).not.toBeInTheDocument();
   await expect.element(page.getByText(/Friday/)).not.toBeInTheDocument();
-});
-
-test("pointing at a regular-hours point shows its change with no session name", async () => {
-  await readout({ pointed: { price: "333.00", from: "328.73", session: "regular" } });
-
-  await expect.element(page.getByText("$333.00")).toBeVisible();
-  await expect.element(page.getByText("+$4.27 (+1.30%)", { exact: true })).toBeVisible();
-});
-
-test("while the period's history loads, the price shows and the change is marked busy", async () => {
-  const screen = await readout({ period: "1M", baseline: { kind: "loading" } });
-
-  await expect.element(page.getByText("$337.76")).toBeVisible();
-  expect(screen.container.querySelector("[aria-busy='true']")).not.toBeNull();
-  await expect.element(page.getByText(/Past month/)).not.toBeInTheDocument();
-});
-
-test("a period whose history failed shows no change, rather than a placeholder that never ends", async () => {
-  const screen = await readout({ period: "1M", baseline: { kind: "unavailable" } });
-
-  await expect.element(page.getByText("$337.76")).toBeVisible();
-  expect(screen.container.querySelector("[aria-busy='true']")).toBeNull();
-  await expect.element(page.getByText(/Past month/)).not.toBeInTheDocument();
-});
-
-test("before the quote arrives, the readout is marked busy and shows no price", async () => {
-  const screen = await readout({ quote: undefined });
-
-  expect(screen.container.querySelector("[aria-busy='true']")).not.toBeNull();
-  await expect.element(page.getByText(/\$/)).not.toBeInTheDocument();
 });

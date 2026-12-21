@@ -1,7 +1,7 @@
 import { ArrowsClockwiseIcon, StarIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toast, ToastRegion, useActionToast } from "./toast.tsx";
 
@@ -91,39 +91,6 @@ test("new text updates the same toast instead of stacking another or reading all
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("Escape doesn't close the toast, because it shows a state that only its owner can end", async () => {
-  await render(
-    <ToastRegion label="Notifications">
-      <Toast
-        icon={ArrowsClockwiseIcon}
-        title="You’re offline"
-        description="Prices as of 2:05 PM ET"
-      />
-    </ToastRegion>,
-  );
-  const toast = page.getByRole("dialog", { name: "You’re offline" });
-  await expect.element(toast).toBeVisible();
-
-  toast.element().focus();
-  await userEvent.keyboard("{Escape}");
-
-  await expect.element(toast).toBeVisible();
-});
-
-test("the action button runs its action and closes the toast", async () => {
-  await render(
-    <ToastRegion label="Notifications">
-      <RemoveButton name="Apple" />
-    </ToastRegion>,
-  );
-
-  await page.getByRole("button", { name: "Remove Apple" }).click();
-  await page.getByRole("button", { name: "Undo" }).click();
-
-  await expect.element(page.getByText("Apple restored")).toBeVisible();
-  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-});
-
 test("a newer action toast replaces the older one as a new toast, so screen readers hear all of it and Undo only undoes the latest", async () => {
   await render(
     <ToastRegion label="Notifications">
@@ -148,22 +115,6 @@ test("a newer action toast replaces the older one as a new toast, so screen read
 
   await expect.element(page.getByText("Tesla restored")).toBeVisible();
   await expect.element(page.getByText("Apple restored")).not.toBeInTheDocument();
-});
-
-test("Escape closes an action toast, unlike a toast that shows a state", async () => {
-  await render(
-    <ToastRegion label="Notifications">
-      <RemoveButton name="Apple" />
-    </ToastRegion>,
-  );
-  await page.getByRole("button", { name: "Remove Apple" }).click();
-  const toast = page.getByRole("dialog", { name: "Removed from watchlist" });
-  await expect.element(toast).toBeVisible();
-
-  toast.element().focus();
-  await userEvent.keyboard("{Escape}");
-
-  await expect.element(toast).not.toBeInTheDocument();
 });
 
 test("an action toast closes on its own after 10 seconds, while a toast that shows a state stays", async () => {

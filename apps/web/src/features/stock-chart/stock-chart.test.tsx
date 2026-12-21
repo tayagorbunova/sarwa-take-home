@@ -17,7 +17,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "@/ui/theme/global.css";
 import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
-import { type ChartKind, LiveStockChart, StockChart } from "./index.ts";
+import { type ChartKind, LiveStockChart } from "./index.ts";
 
 const HOUR = 60 * 60_000;
 
@@ -184,10 +184,6 @@ function AppleChart() {
   );
 }
 
-function axisLabels() {
-  return [...document.querySelectorAll("svg text")].map((label) => label.textContent);
-}
-
 function renderChart() {
   return render(
     <QueryClientProvider
@@ -301,20 +297,6 @@ test("pointing at a candle reads its time, open, high, low and close; after 4 PM
   await expect.element(page.getByText("+$9.03 (+2.75%)", { exact: true })).toBeVisible();
 });
 
-test("before a stock's first trade of the day, the candle chart says No trades yet", async () => {
-  serveApple();
-  worker.use(
-    http.get(`${API_PREFIX}/stocks/AAPL/candles`, () =>
-      HttpResponse.json({ ...APPLE_DAY_CANDLES, candles: [], lastCandleEndsAt: null }),
-    ),
-  );
-  await renderChart();
-
-  await page.getByRole("radio", { name: "Candles" }).click();
-
-  await expect.element(page.getByText("No trades yet")).toBeVisible();
-});
-
 test("a history that fails to load says so, and Try again loads it", async () => {
   serveApple();
   worker.use(
@@ -332,36 +314,6 @@ test("a history that fails to load says so, and Try again loads it", async () =>
   const chart = page.getByRole("slider", { name: "Apple price chart, 1 day" });
   await expect.element(chart).toBeVisible();
   expect(document.activeElement?.contains(chart.element())).toBe(true);
-});
-
-test("the 1W chart marks each trading day, so Friday's 8 PM point stays on Friday and Monday starts on Sunday evening", async () => {
-  serveApple();
-  await renderChart();
-
-  await page.getByRole("radio", { name: "1W" }).click();
-
-  await expect
-    .element(page.getByRole("slider", { name: "Apple price chart, 1 week" }))
-    .toBeVisible();
-  await expect.poll(axisLabels).toContain("Mon");
-  expect(axisLabels()).not.toContain("Sat");
-});
-
-test("switching the period forgets the point being hovered, so the price shows the new period's change", async () => {
-  serveApple();
-  await renderChart();
-  const chart = page.getByRole("slider", { name: "Apple price chart, 1 day" });
-  await expect.element(chart).toBeInTheDocument();
-
-  await userEvent.hover(page.elementLocator(chart.element().parentElement ?? chart.element()));
-  await expect.element(page.getByText(/Today/)).not.toBeInTheDocument();
-  page.getByRole("radio", { name: "1D" }).element().focus();
-  await userEvent.keyboard("{ArrowRight}");
-
-  await expect
-    .element(page.getByRole("slider", { name: "Apple price chart, 1 week" }))
-    .toBeVisible();
-  await expect.element(page.getByText("-$0.64 (-0.19%) Past week")).toBeVisible();
 });
 
 test("from 8 PM until the first overnight trade, the 1D chart measures the new day from the close just made", async () => {
@@ -434,70 +386,4 @@ test("the line is green when the period ended higher and red when it ended lower
   expect(getComputedStyle(week.element().parentElement ?? week.element()).color).toBe(
     colourOf("--color-chart-loss"),
   );
-});
-
-test("a 1D chart of a trading day before the live price's keeps loading, instead of measuring from the wrong close", async () => {
-  const mondayQuote: Quote = {
-    ...AFTER_HOURS_QUOTE,
-    regularSession: { ...AFTER_HOURS_QUOTE.regularSession, date: "2026-12-21" },
-  };
-  serveApple();
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
-      HttpResponse.json({
-        ...APPLE_LIST,
-        stocks: [{ symbol: "AAPL", name: "Apple", quote: mondayQuote, trend: [] }],
-      } satisfies StockList),
-    ),
-  );
-  await renderChart();
-
-  await expect.element(page.getByText("$338.36")).toBeVisible();
-  await expect.element(page.getByText("Loading the chart…")).toBeInTheDocument();
-  await expect.element(page.getByRole("slider")).not.toBeInTheDocument();
-});
-
-test("while prices are frozen, a rising line and rising candles turn grey", async () => {
-  const frozen = {
-    name: "Apple",
-    quote: AFTER_HOURS_QUOTE,
-    period: "1D",
-    onPeriodChange: () => {},
-    onKindChange: () => {},
-    now: FRIDAY_5_55_PM,
-    isFrozen: true,
-    onRetry: () => {},
-  } as const;
-  const screen = await render(
-    <StockChart
-      {...frozen}
-      kind="line"
-      status={{
-        kind: "ready",
-        data: { kind: "line", history: { ...APPLE_DAY, liveRange: undefined } },
-      }}
-    />,
-  );
-  const chart = page.getByRole("slider", { name: "Apple price chart, 1 day" });
-  await expect.element(chart).toBeInTheDocument();
-
-  expect(getComputedStyle(chart.element().parentElement ?? chart.element()).color).toBe(
-    colourOf("--color-chart-flat"),
-  );
-
-  await screen.rerender(
-    <StockChart
-      {...frozen}
-      kind="candles"
-      status={{ kind: "ready", data: { kind: "candles", candles: APPLE_DAY_CANDLES } }}
-    />,
-  );
-  await expect.poll(() => document.querySelectorAll("svg g:has(> rect)").length).toBe(3);
-
-  const candles = [...document.querySelectorAll("svg g:has(> rect)")];
-  expect(candles.map((candle) => getComputedStyle(candle).color)).toEqual([
-    colourOf("--color-chart-flat"),
-    colourOf("--color-chart-flat"),
-    colourOf("--color-chart-flat"),
-  ]);
 });

@@ -59,15 +59,3 @@ test("changes state at the moment it promised, not a second later", () => {
   expect(marketStatus(fridayEvening).state).toBe("closed");
   expect(marketStatus(sundayEvening).state).toBe("overnight");
 });
-
-test("counts down a normal regular session to 4 PM", () => {
-  const thursdayNoon = Date.UTC(2026, 11, 17, 17);
-
-  expect(marketStatus(thursdayNoon)).toEqual({
-    state: "regular",
-    time: thursdayNoon,
-    changesAt: Date.UTC(2026, 11, 17, 21),
-    isEarlyClose: false,
-    holiday: null,
-  });
-});

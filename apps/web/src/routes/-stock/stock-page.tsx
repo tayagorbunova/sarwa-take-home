@@ -6,8 +6,8 @@ import { type ChartKind, LiveStockChart } from "@/features/stock-chart";
 import { useStockList } from "@/market/stock-list.ts";
 import { LogoPlaceholder, StockLogo } from "@/market/stock-logo/stock-logo.tsx";
 import { stockMoveName } from "@/market/stock-move.ts";
-import { useStarActions } from "@/market/watchlist/star-actions.tsx";
-import { useWatchlist, type WatchedStock } from "@/market/watchlist/watchlist.ts";
+import { useStarActions, type WatchedStock } from "@/market/watchlist/star-actions.tsx";
+import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { useHeadingFocus } from "@/shared/use-heading-focus.ts";
@@ -71,7 +71,7 @@ function Star({ symbol, name }: WatchedStock) {
     <div className={STAR_AFTER_TEXT_CLASS}>
       <StarButton
         label={m.watchlist_watch({ name })}
-        isStarred={watchlist.data?.has(symbol) ?? false}
+        isStarred={watchlist.has(symbol)}
         onStar={() => stars.star({ symbol, name })}
         onUnstar={() => stars.unstar({ symbol, name })}
       />
