@@ -23,6 +23,8 @@ const LATE_MS = 3000;
 
 const SECOND_MS = 1000;
 
+const PAUSE_AFTER_MS = 60_000;
+
 export type Retry = { kind: "trying" } | { kind: "waiting"; at: number };
 
 export type Connection =
@@ -58,12 +60,14 @@ export class PriceStream {
   #retry: Retry = { kind: "trying" };
   #attempt = 0;
   #hasOpened = false;
+  #isPaused = false;
   #phase: "live" | "down" | "back" = "live";
   #asOf: number | undefined;
   #behind = 0;
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #watchdogTimer: ReturnType<typeof setTimeout> | undefined;
   #backTimer: ReturnType<typeof setTimeout> | undefined;
+  #pauseTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor({ address, ...listeners }: PriceStreamOptions) {
     this.#address = address;
@@ -72,6 +76,8 @@ export class PriceStream {
     window.addEventListener("offline", this.#handleOffline);
     window.addEventListener("pagehide", this.#handlePageHide);
     window.addEventListener("pageshow", this.#handlePageShow);
+    document.addEventListener("visibilitychange", this.#handleVisibilityChange);
+    this.#handleVisibilityChange();
     this.#connect();
   }
 
@@ -109,7 +115,9 @@ export class PriceStream {
       this.#phase = "live";
     }
 
-    this.#connect();
+    if (!this.#isPaused) {
+      this.#connect();
+    }
   }
 
   close() {
@@ -117,6 +125,8 @@ export class PriceStream {
     window.removeEventListener("offline", this.#handleOffline);
     window.removeEventListener("pagehide", this.#handlePageHide);
     window.removeEventListener("pageshow", this.#handlePageShow);
+    document.removeEventListener("visibilitychange", this.#handleVisibilityChange);
+    clearTimeout(this.#pauseTimer);
     this.#stop();
   }
 
@@ -136,6 +146,18 @@ export class PriceStream {
     this.#retry = { kind: "trying" };
     this.#restartWatchdog();
     this.#report();
+  }
+
+  #reopen() {
+    this.#isPaused = false;
+
+    if (this.#socket !== undefined) {
+      return;
+    }
+
+    this.#attempt = 0;
+    this.#phase = "live";
+    this.#connect();
   }
 
   #closeSocket() {
@@ -294,7 +316,7 @@ export class PriceStream {
   };
 
   #handleOnline = () => {
-    if (this.#socket === undefined) {
+    if (this.#socket === undefined && !this.#isPaused) {
       clearTimeout(this.#retryTimer);
       this.#connect();
     }
@@ -314,9 +336,22 @@ export class PriceStream {
 
   #handlePageShow = (event: PageTransitionEvent) => {
     if (event.persisted) {
-      this.#attempt = 0;
-      this.#phase = "live";
-      this.#connect();
+      this.#reopen();
     }
+  };
+
+  #handleVisibilityChange = () => {
+    clearTimeout(this.#pauseTimer);
+
+    if (document.visibilityState === "hidden") {
+      this.#pauseTimer = setTimeout(this.#handlePause, PAUSE_AFTER_MS);
+    } else if (this.#isPaused) {
+      this.#reopen();
+    }
+  };
+
+  #handlePause = () => {
+    this.#isPaused = true;
+    this.#stop();
   };
 }

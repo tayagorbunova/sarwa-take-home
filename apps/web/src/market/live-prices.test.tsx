@@ -366,6 +366,82 @@ test("leaving for the back/forward cache closes the socket, and coming back open
   expect(closes).toBe(1);
 });
 
+function showPage(visibility: "visible" | "hidden") {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
+  document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+}
+
+test("a tab hidden for a minute closes its socket, and coming back subscribes on a new one with no toast", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  let connections = 0;
+  let closes = 0;
+  let subscribes = 0;
+
+  worker.use(
+    listedApple,
+    stream.addEventListener("connection", ({ client }) => {
+      connections += 1;
+      client.addEventListener("message", () => {
+        subscribes += 1;
+      });
+      client.addEventListener("close", () => {
+        closes += 1;
+      });
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await expect.poll(() => subscribes).toBe(1);
+
+  showPage("hidden");
+  await passTime(59_000);
+
+  expect(closes).toBe(0);
+
+  await passTime(1000);
+
+  expect(closes).toBe(1);
+
+  window.dispatchEvent(new Event("online"));
+  await passTime(60_000);
+
+  expect(connections).toBe(1);
+
+  showPage("visible");
+  await passTime(0);
+
+  expect(connections).toBe(2);
+  expect(subscribes).toBe(2);
+  expect(result.current).toEqual({ kind: "live" });
+});
+
+test("a quick look at another tab keeps the socket open", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  let connections = 0;
+  let closes = 0;
+
+  worker.use(
+    listedApple,
+    stream.addEventListener("connection", ({ client }) => {
+      connections += 1;
+      client.addEventListener("close", () => {
+        closes += 1;
+      });
+    }),
+  );
+
+  await renderConnection();
+  await expect.poll(() => connections).toBe(1);
+
+  showPage("hidden");
+  await passTime(30_000);
+  showPage("visible");
+  await passTime(60_000);
+
+  expect(closes).toBe(0);
+  expect(connections).toBe(1);
+});
+
 test("after the demo clock moves back, rows show its prices, not the old live ones", async () => {
   const anHourBack = -60 * 60 * 1000;
   const socketAddresses: string[] = [];

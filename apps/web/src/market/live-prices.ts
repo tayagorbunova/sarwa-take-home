@@ -131,7 +131,7 @@ export function useLivePrices() {
         }
       },
       onReconnect: () => {
-        void queryClient.invalidateQueries({ queryKey: STOCKS_KEY });
+        void queryClient.invalidateQueries({ queryKey: STOCKS_KEY }, { cancelRefetch: false });
       },
       onConnection: (connection) => {
         useLivePricesStore.setState({ connection });
