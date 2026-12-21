@@ -67,3 +67,23 @@ export function pathThrough(points: readonly (readonly [number, number])[]) {
     .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
     .join("");
 }
+
+export function nearestIndex(positions: readonly number[], position: number) {
+  let low = 0;
+  let high = positions.length - 1;
+
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+
+    if ((positions[middle] ?? 0) <= position) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+
+  const before = positions[low] ?? 0;
+  const after = positions[high] ?? before;
+
+  return position - before <= after - position ? low : high;
+}

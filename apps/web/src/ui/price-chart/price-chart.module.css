@@ -4,6 +4,8 @@
   color: var(--color-chart-flat);
   font-size: var(--font-size-body-small);
   letter-spacing: var(--letter-spacing-body-small);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
 
   &[data-tone="gain"] {
     color: var(--color-chart-gain);
@@ -12,6 +14,21 @@
   &[data-tone="loss"] {
     color: var(--color-chart-loss);
   }
+
+  &:has(.range:focus-visible) {
+    border-radius: var(--radius-sm);
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+.range {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 .svg {
@@ -48,6 +65,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cursor {
+  stroke: var(--color-chart-cursor);
+  stroke-width: 1px;
+}
+
+.dot {
+  fill: currentColor;
+}
+
+.tag {
+  fill: var(--color-surface-soft);
+}
+
+.tagText {
+  fill: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (forced-colors: active) {
   .baseline {
     stroke: CanvasText;
@@ -57,7 +92,17 @@
     visibility: hidden;
   }
 
-  .label {
+  .label,
+  .tagText {
     fill: CanvasText;
+  }
+
+  .cursor {
+    stroke: CanvasText;
+  }
+
+  .tag {
+    fill: Canvas;
+    stroke: CanvasText;
   }
 }
