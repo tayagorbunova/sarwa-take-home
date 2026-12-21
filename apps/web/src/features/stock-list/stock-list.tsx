@@ -287,7 +287,7 @@ export function StockList({
       <VisuallyHidden>
         <span role="status">{announcement}</span>
       </VisuallyHidden>
-      {status.kind === "ready" && shown.kind !== "empty watchlist" && (
+      {shown.kind !== "empty watchlist" && (
         <SearchField
           label={m.stocks_search_label()}
           clearLabel={m.stocks_search_clear()}

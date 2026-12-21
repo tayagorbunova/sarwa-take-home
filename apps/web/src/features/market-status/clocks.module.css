@@ -1,9 +1,11 @@
 .clocks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
+  display: grid;
   gap: var(--space-3) var(--space-6);
+  align-items: end;
+
+  @media (width >= 40rem) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
 }
 
 .status {
