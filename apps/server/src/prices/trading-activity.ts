@@ -9,6 +9,8 @@ export const SESSION_VARIANCE_SHARES: Readonly<Record<Session, number>> = {
   "after-hours": 0.07,
 };
 
+export const EARLY_CLOSE_VOLUME_SHARE = 0.44;
+
 const REGULAR_PACE = 18 / 35;
 
 const SECONDS_PER_MINUTE = 60;

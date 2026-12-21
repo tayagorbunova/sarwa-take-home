@@ -1,7 +1,7 @@
 import type { MarketState, MarketStatus, Session } from "@sarwa-take-home/contracts";
 import { CALENDAR_END, CALENDAR_START, EARLY_CLOSES, HOLIDAYS } from "./holidays.ts";
 
-export const NEW_YORK = "America/New_York";
+const NEW_YORK = "America/New_York";
 
 const OVERNIGHT_OPEN = Temporal.PlainTime.from("20:00");
 
@@ -124,6 +124,12 @@ export function tradingDayAt(time: number): TradingDay | undefined {
 
 export function latestTradingDay(time: number) {
   return tradingDayAt(time) ?? tradingDayAtIndex(firstDayEndingAfter(time) - 1);
+}
+
+export function tradingDayUpTo(date: Temporal.PlainDate) {
+  const next = TRADING_DAYS.findIndex((day) => day.date > date.toString());
+
+  return tradingDayAtIndex((next === -1 ? TRADING_DAYS.length : next) - 1);
 }
 
 export function nextTradingDay(time: number) {

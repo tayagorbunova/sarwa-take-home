@@ -5,8 +5,14 @@ import {
   type TradingDay,
   tradingDayAtIndex,
 } from "../market/calendar.ts";
-import { periodWindow } from "./periods.ts";
-import { lastTrade, type StockModel, type Trade } from "./price-path.ts";
+import { type MultiDayPeriod, periodWindow } from "./periods.ts";
+import {
+  lastTrade,
+  openingAuctionTime,
+  previousCloseCents,
+  type StockModel,
+  type Trade,
+} from "./price-path.ts";
 import { priceText } from "./price-text.ts";
 
 const MINUTE_MS = 60_000;
@@ -53,14 +59,21 @@ function dayMarks(period: Period, day: TradingDay) {
   }
 }
 
-function periodMarks(period: Period, now: number) {
+function startTime(model: StockModel, period: MultiDayPeriod, now: number) {
+  const listedAt = openingAuctionTime(model, tradingDayAtIndex(model.firstDay));
+
+  return Math.max(periodWindow(period, now).from, listedAt);
+}
+
+function periodMarks(model: StockModel, period: Period, now: number) {
   if (period === "1D") {
     return dayMarks(period, latestTradingDay(now));
   }
 
-  const window = periodWindow(period, now);
+  const start = startTime(model, period, now);
+  const marks = periodWindow(period, now).days.flatMap((day) => dayMarks(period, day));
 
-  return window.days.flatMap((day) => dayMarks(period, day)).filter((mark) => mark >= window.from);
+  return [start, ...marks.filter((mark) => mark > start)];
 }
 
 function nextPointAt(period: Period, now: number) {
@@ -109,9 +122,24 @@ function samplePoints(model: StockModel, marks: number[]) {
   return points;
 }
 
+export function startPrice(model: StockModel, period: Period, now: number) {
+  if (period === "1D") {
+    return priceText(previousCloseCents(model, latestTradingDay(now).index));
+  }
+
+  const trade = lastTrade(model, startTime(model, period, now));
+
+  if (!trade) {
+    throw new RangeError(`${model.stock.symbol} hadn't traded by ${now}`);
+  }
+
+  return priceText(trade.cents);
+}
+
 export function historyPoints(model: StockModel, period: Period, now: number) {
   return {
-    points: samplePoints(model, untilNow(periodMarks(period, now), now)),
+    startPrice: startPrice(model, period, now),
+    points: samplePoints(model, untilNow(periodMarks(model, period, now), now)),
     nextPointAt: nextPointAt(period, now),
   };
 }
@@ -121,6 +149,7 @@ export function trendLine(model: StockModel, now: number): Trend {
   const points = samplePoints(model, untilNow(marksBetween(day.start, day.end, TREND_STEP), now));
 
   return {
+    startPrice: startPrice(model, "1D", now),
     start: points[0]?.time ?? day.start,
     step: TREND_STEP,
     end: points.at(-1)?.time ?? day.start,

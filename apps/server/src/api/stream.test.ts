@@ -191,7 +191,7 @@ test("a demo clock in one browser doesn't change another's", async () => {
   demo.send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
   await settle();
 
-  await vi.advanceTimersByTimeAsync(5000);
+  await vi.advanceTimersByTimeAsync(20_000);
   await settle();
 
   expect(live.messages[0]).toMatchObject({ type: "market", market: { state: "regular" } });

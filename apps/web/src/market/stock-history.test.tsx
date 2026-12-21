@@ -91,7 +91,7 @@ const APPLE_LIST: StockList = {
       symbol: "AAPL",
       name: "Apple",
       quote: appleQuote({ price: "100.00", time: LISTED_AT }),
-      trend: { start: 0, step: 900_000, end: 0, prices: [] },
+      trend: { startPrice: "99.00", start: 0, step: 900_000, end: 0, prices: [] },
     },
   ],
 };
@@ -170,6 +170,7 @@ test("the live price moves the chart's last point, and a point that has ended is
   const live = serveStream();
   const first: PriceHistory = {
     symbol: "AAPL",
+    startPrice: "99.00",
     period: "1D",
     day: FRIDAY,
     points: [
@@ -181,6 +182,7 @@ test("the live price moves the chart's last point, and a point that has ended is
   };
   const second: PriceHistory = {
     symbol: "AAPL",
+    startPrice: "99.00",
     period: "1D",
     day: FRIDAY,
     points: [
@@ -230,6 +232,7 @@ test("a live price inside the last half hour moves its candle, and one after it 
   const live = serveStream();
   const first: CandleHistory = {
     symbol: "AAPL",
+    startPrice: "99.00",
     period: "1D",
     day: FRIDAY,
     length: "PT30M",

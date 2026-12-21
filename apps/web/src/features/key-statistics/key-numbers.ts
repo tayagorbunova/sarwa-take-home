@@ -13,10 +13,15 @@ export const KEY_NUMBERS = ["open", "previousClose", "dayRange", "yearRange", "v
 
 export type KeyNumberName = (typeof KEY_NUMBERS)[number];
 
-const VOLUME = new Intl.NumberFormat(INTL_LOCALE, {
+const WHOLE_VOLUME = new Intl.NumberFormat(INTL_LOCALE);
+
+const COMPACT_VOLUME = new Intl.NumberFormat(INTL_LOCALE, {
   notation: "compact",
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+
+const SMALLEST_COMPACT_VOLUME = 1000;
 
 export const KEY_NUMBER_LABELS: Readonly<Record<KeyNumberName, () => string>> = {
   open: m.key_statistics_open,
@@ -32,6 +37,10 @@ function lower(first: string, second: string) {
 
 function higher(first: string, second: string) {
   return parsePrice(second) > parsePrice(first) ? second : first;
+}
+
+function formatVolume(volume: number) {
+  return (volume < SMALLEST_COMPACT_VOLUME ? WHOLE_VOLUME : COMPACT_VOLUME).format(volume);
 }
 
 function formatRange(range: PriceRange) {
@@ -64,7 +73,7 @@ export function keyNumberValue(name: KeyNumberName, numbers: KeyNumbers) {
     case "yearRange":
       return formatRange(numbers.yearRange);
     case "volume":
-      return VOLUME.format(session.volume);
+      return formatVolume(session.volume);
   }
 }
 

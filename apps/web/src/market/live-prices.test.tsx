@@ -23,7 +23,7 @@ import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
 import { serverClock } from "./server-clock.ts";
 import { useFollow } from "./followed-stocks.ts";
-import { useStockList } from "./stock-list.ts";
+import { useStock, useStockList } from "./stock-list.ts";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 
@@ -75,7 +75,7 @@ const APPLE: Stock = {
   symbol: "AAPL",
   name: "Apple",
   quote: appleQuote("100.00", LISTED_AT),
-  trend: { start: 0, step: 900_000, end: 0, prices: [] },
+  trend: { startPrice: "99.00", start: 0, step: 900_000, end: 0, prices: [] },
 };
 
 function appleList(time: number): StockList {
@@ -92,11 +92,20 @@ function heartbeat(time: number) {
   return JSON.stringify(message);
 }
 
-function useLiveConnection() {
+function useLiveConnection(symbol?: string) {
   useLivePrices();
   useFollow("AAPL", { channel: "trades" });
 
-  return useConnection();
+  return useConnection(symbol);
+}
+
+function useOpenStockConnection() {
+  useStock("AAPL");
+
+  return {
+    connection: useLiveConnection("AAPL"),
+    listTime: useStockList((list) => list.time).data,
+  };
 }
 
 async function passTime(ms: number) {
@@ -104,12 +113,12 @@ async function passTime(ms: number) {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
+function Queries({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
+}
+
 async function renderConnection() {
-  return renderHook(useLiveConnection, {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
-    ),
-  });
+  return renderHook(() => useLiveConnection(), { wrapper: Queries });
 }
 
 function LatestPrice({ quote }: { quote: Quote }) {
@@ -215,6 +224,47 @@ test("a drop shows reconnecting once the first retry fails, with prices as of th
   await passTime(5000);
 
   expect(result.current).toEqual({ kind: "live" });
+});
+
+test("on a stock's page, prices are as of that stock's own price, even when the list behind it reloads during a drop", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+  const quarterHourLater = PRICES_AS_OF + 15 * 60_000;
+  let connections = 0;
+  let answers = 0;
+  const sockets: WebSocketHandlerConnection["client"][] = [];
+
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(appleList(quarterHourLater))),
+    http.get(`${API_PREFIX}/stocks/AAPL`, () =>
+      HttpResponse.json({ time: LISTED_AT, stock: APPLE }),
+    ),
+    stream.addEventListener("connection", ({ client }) => {
+      connections += 1;
+      sockets.push(client);
+
+      if (connections === 2) {
+        client.close();
+      }
+
+      client.addEventListener("message", () => {
+        answers += 1;
+        client.send(heartbeat(PRICES_AS_OF));
+      });
+    }),
+  );
+
+  const { result } = await renderHook(useOpenStockConnection, { wrapper: Queries });
+  await expect.poll(() => answers).toBe(1);
+  await expect.poll(() => result.current.listTime).toBe(quarterHourLater);
+
+  for (const socket of sockets) {
+    socket.close();
+  }
+
+  await passTime(1000);
+
+  expect(result.current.connection).toMatchObject({ kind: "reconnecting", asOf: PRICES_AS_OF });
 });
 
 test("a socket that goes 5 seconds without a message is replaced, so a silent drop can't pass for a quiet market", async () => {

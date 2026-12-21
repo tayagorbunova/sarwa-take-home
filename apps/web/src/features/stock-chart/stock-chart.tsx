@@ -9,7 +9,7 @@ import { type ChartSelection, NO_SELECTION } from "@/ui/price-chart/chart-select
 import { PriceChart } from "@/ui/price-chart/price-chart.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
 import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
-import { type ChartData, type ChartView, chartView } from "./chart-view.tsx";
+import { type ChartData, type ChartView, chartView, startPriceOf } from "./chart-view.tsx";
 import { PriceReadout, type PriceReadoutProps } from "./price-readout.tsx";
 import styles from "./stock-chart.module.css";
 
@@ -89,15 +89,18 @@ function areaOf({ name, quote, period, kind, status, isFrozen }: StockChartProps
     return { kind: "empty", message: emptyMessage(period, kind) };
   }
 
-  return content.kind === "outdated" ? { kind: "loading" } : content;
+  return content;
 }
 
-function baselineOf(area: Area): PriceReadoutProps["baseline"] {
-  if (area.kind === "chart") {
-    return { kind: "ready", price: area.view.startPrice };
+function baselineOf(status: ChartStatus): PriceReadoutProps["baseline"] {
+  switch (status.kind) {
+    case "loading":
+      return status;
+    case "failed":
+      return { kind: "unavailable" };
+    case "ready":
+      return { kind: "ready", price: startPriceOf(status.data) };
   }
-
-  return area.kind === "loading" ? area : { kind: "unavailable" };
 }
 
 function Plot({
@@ -183,7 +186,7 @@ export function StockChart(props: StockChartProps) {
       <PriceReadout
         quote={quote}
         period={period}
-        baseline={baselineOf(area)}
+        baseline={baselineOf(props.status)}
         pointed={pointed}
         now={now}
         isFrozen={isFrozen}

@@ -15,7 +15,7 @@ export type RegularSummary = RegularPrices & {
 function regularVolume(model: StockModel, day: TradingDay, time: number) {
   const elapsed = (time - day.regularOpen) / (day.regularClose - day.regularOpen);
 
-  return Math.round(dailyVolume(model, day.index) * regularVolumeShare(elapsed));
+  return Math.round(dailyVolume(model, day) * regularVolumeShare(elapsed));
 }
 
 function summarize(model: StockModel, day: TradingDay, time: number): RegularSummary {
