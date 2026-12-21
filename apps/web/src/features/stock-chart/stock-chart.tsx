@@ -12,7 +12,9 @@ import { type ChartData, type ChartView, chartView } from "./chart-view.tsx";
 import { PriceReadout, type PriceReadoutProps } from "./price-readout.tsx";
 import styles from "./stock-chart.module.css";
 
-export type ChartKind = "line" | "candles";
+export const CHART_KINDS = ["line", "candles"] as const;
+
+export type ChartKind = (typeof CHART_KINDS)[number];
 
 export type ChartStatus =
   { kind: "loading" } | { kind: "failed" } | { kind: "ready"; data: ChartData };

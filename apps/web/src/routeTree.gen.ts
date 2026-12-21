@@ -33,6 +33,7 @@ import { Route as LabDemoPanelDocsRouteImport } from './routes/lab/demo-panel/do
 import { Route as LabLayoutIndexRouteImport } from './routes/lab/layout/index'
 import { Route as LabLayoutComponentsRouteImport } from './routes/lab/layout/components'
 import { Route as LabLayoutDocsRouteImport } from './routes/lab/layout/docs'
+import { Route as FrameLiveStocksSymbolRouteImport } from './routes/_frame._live.stocks.$symbol'
 import { Route as LabCandlesStocksSymbolRouteImport } from './routes/lab/candles/stocks.$symbol'
 import { Route as LabConnectionStocksSymbolRouteImport } from './routes/lab/connection/stocks.$symbol'
 import { Route as LabDemoPanelStocksSymbolRouteImport } from './routes/lab/demo-panel/stocks.$symbol'
@@ -156,6 +157,11 @@ const LabLayoutDocsRoute = LabLayoutDocsRouteImport.update({
   path: '/docs',
   getParentRoute: () => LabLayoutRoute,
 } as any)
+const FrameLiveStocksSymbolRoute = FrameLiveStocksSymbolRouteImport.update({
+  id: '/stocks/$symbol',
+  path: '/stocks/$symbol',
+  getParentRoute: () => FrameLiveRoute,
+} as any)
 const LabCandlesStocksSymbolRoute = LabCandlesStocksSymbolRouteImport.update({
   id: '/stocks/$symbol',
   path: '/stocks/$symbol',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/lab/connection/': typeof LabConnectionIndexRoute
   '/lab/demo-panel/': typeof LabDemoPanelIndexRoute
   '/lab/layout/': typeof LabLayoutIndexRoute
+  '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
   '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
   '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
   '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
@@ -226,6 +233,7 @@ export interface FileRoutesByTo {
   '/lab/connection': typeof LabConnectionIndexRoute
   '/lab/demo-panel': typeof LabDemoPanelIndexRoute
   '/lab/layout': typeof LabLayoutIndexRoute
+  '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
   '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
   '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
   '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/lab/connection/': typeof LabConnectionIndexRoute
   '/lab/demo-panel/': typeof LabDemoPanelIndexRoute
   '/lab/layout/': typeof LabLayoutIndexRoute
+  '/_frame/_live/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
   '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
   '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
   '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/lab/connection/'
     | '/lab/demo-panel/'
     | '/lab/layout/'
+    | '/stocks/$symbol'
     | '/lab/candles/stocks/$symbol'
     | '/lab/connection/stocks/$symbol'
     | '/lab/demo-panel/stocks/$symbol'
@@ -311,6 +321,7 @@ export interface FileRouteTypes {
     | '/lab/connection'
     | '/lab/demo-panel'
     | '/lab/layout'
+    | '/stocks/$symbol'
     | '/lab/candles/stocks/$symbol'
     | '/lab/connection/stocks/$symbol'
     | '/lab/demo-panel/stocks/$symbol'
@@ -341,6 +352,7 @@ export interface FileRouteTypes {
     | '/lab/connection/'
     | '/lab/demo-panel/'
     | '/lab/layout/'
+    | '/_frame/_live/stocks/$symbol'
     | '/lab/candles/stocks/$symbol'
     | '/lab/connection/stocks/$symbol'
     | '/lab/demo-panel/stocks/$symbol'
@@ -529,6 +541,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabLayoutDocsRouteImport
       parentRoute: typeof LabLayoutRoute
     }
+    '/_frame/_live/stocks/$symbol': {
+      id: '/_frame/_live/stocks/$symbol'
+      path: '/stocks/$symbol'
+      fullPath: '/stocks/$symbol'
+      preLoaderRoute: typeof FrameLiveStocksSymbolRouteImport
+      parentRoute: typeof FrameLiveRoute
+    }
     '/lab/candles/stocks/$symbol': {
       id: '/lab/candles/stocks/$symbol'
       path: '/stocks/$symbol'
@@ -562,10 +581,12 @@ declare module '@tanstack/react-router' {
 
 interface FrameLiveRouteChildren {
   FrameLiveIndexRoute: typeof FrameLiveIndexRoute
+  FrameLiveStocksSymbolRoute: typeof FrameLiveStocksSymbolRoute
 }
 
 const FrameLiveRouteChildren: FrameLiveRouteChildren = {
   FrameLiveIndexRoute: FrameLiveIndexRoute,
+  FrameLiveStocksSymbolRoute: FrameLiveStocksSymbolRoute,
 }
 
 const FrameLiveRouteWithChildren = FrameLiveRoute._addFileChildren(

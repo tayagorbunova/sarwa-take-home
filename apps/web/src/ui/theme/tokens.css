@@ -93,6 +93,9 @@
 
   --opacity-disabled: 0.4;
 
+  --content-inline-size: 40rem;
+  --page-padding-inline: clamp(var(--space-4), 4vw, var(--space-8));
+
   --z-navigation: 1;
   --z-popover: 2;
   --z-toast: 3;

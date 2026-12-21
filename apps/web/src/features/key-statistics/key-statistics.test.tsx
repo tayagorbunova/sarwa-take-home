@@ -23,6 +23,7 @@ import {
 } from "vitest";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
+import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { LiveKeyStatistics } from "./live-key-statistics.tsx";
 
 const FRIDAY_AFTERNOON = Date.UTC(2026, 11, 18, 19, 5);
@@ -34,7 +35,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: "error" });
+  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
 beforeEach(() => {

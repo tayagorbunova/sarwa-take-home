@@ -1,10 +1,8 @@
 .page {
-  --column-inline-size: 40rem;
-
   display: grid;
-  grid-template-columns: minmax(0, var(--column-inline-size));
+  grid-template-columns: minmax(0, var(--content-inline-size));
   gap: var(--space-6);
   justify-content: center;
   padding-block: var(--space-10);
-  padding-inline: clamp(var(--space-4), 4vw, var(--space-8));
+  padding-inline: var(--page-padding-inline);
 }

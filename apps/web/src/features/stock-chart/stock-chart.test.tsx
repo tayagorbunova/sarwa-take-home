@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "@/ui/theme/global.css";
+import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { type ChartKind, LiveStockChart, StockChart } from "./index.ts";
 
 const HOUR = 60 * 60_000;
@@ -27,7 +28,7 @@ const FRIDAY_5_55_PM = Date.UTC(2026, 11, 18, 22, 55);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: "error" });
+  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
 beforeEach(() => {

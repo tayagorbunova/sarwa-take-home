@@ -23,6 +23,7 @@ import {
   setSlowNetwork,
   useDemoSettings,
 } from "./demo/demo-settings.ts";
+import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
 import { serverClock } from "./server-clock.ts";
@@ -41,7 +42,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: "error" });
+  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
 beforeEach(async () => {

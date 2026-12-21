@@ -16,6 +16,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
 import { ToastRegion } from "@/ui/toast/toast.tsx";
+import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { LiveStockList } from "./live-stock-list.tsx";
 import type { ListView } from "./stock-list.tsx";
 
@@ -26,7 +27,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: "error" });
+  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
 afterEach(() => {
