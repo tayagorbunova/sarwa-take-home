@@ -1,11 +1,10 @@
 import { useState } from "react";
+import { type ChartSelection, NO_SELECTION } from "@/ui/price-chart/chart-selection.ts";
 import {
   type ChartCandle,
   type ChartMark,
   type ChartPoint,
-  type ChartSelection,
   type ChartSeries,
-  NO_SELECTION,
   PriceChart,
   type PriceChartProps,
 } from "@/ui/price-chart/price-chart.tsx";

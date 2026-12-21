@@ -2,7 +2,8 @@ import { useState } from "react";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { type ChartSelection, NO_SELECTION, PriceChart } from "./price-chart.tsx";
+import { type ChartSelection, NO_SELECTION } from "./chart-selection.ts";
+import { PriceChart } from "./price-chart.tsx";
 
 const CENT = 0.01;
 
