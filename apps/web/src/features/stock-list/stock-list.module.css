@@ -1,5 +1,4 @@
 .list {
-  --font-weight-semibold: 600;
   --row-min-size: 4.25rem;
 
   display: grid;

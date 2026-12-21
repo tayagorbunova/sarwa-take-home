@@ -9,7 +9,9 @@ export function useAnnouncement(message: string) {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setAnnounced((last) => (last === message ? `${message}${NO_BREAK_SPACE}` : message));
+      setAnnounced((last) =>
+        message !== "" && last === message ? `${message}${NO_BREAK_SPACE}` : message,
+      );
     }, ANNOUNCE_DELAY_MS);
 
     return () => {

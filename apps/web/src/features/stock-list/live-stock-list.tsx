@@ -59,7 +59,7 @@ export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
       icon: WarningCircleIcon,
       title: m.watchlist_save_failed(),
       description: nameOf(symbol),
-      actionLabel: m.watchlist_try_again(),
+      actionLabel: m.try_again(),
       onAction: () => retry(symbol),
     });
   }

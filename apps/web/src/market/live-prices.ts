@@ -134,13 +134,12 @@ export function useLivePrices() {
   }, [symbols]);
 }
 
-export function useLatestQuote(listed: Quote) {
-  const choice = useDemoChoice();
-  const live = useLivePricesStore((state) =>
-    state.choice === choice ? state.quotes[listed.symbol] : undefined,
-  );
-
+function newerQuote(listed: Quote, live: Quote | undefined) {
   return live !== undefined && live.time >= listed.time ? live : listed;
+}
+
+export function useLatestQuote(listed: Quote) {
+  return newerQuote(listed, useLiveQuote(listed.symbol));
 }
 
 export function useLiveQuote(symbol: string) {
@@ -149,6 +148,15 @@ export function useLiveQuote(symbol: string) {
   return useLivePricesStore((state) =>
     state.choice === choice ? state.quotes[symbol] : undefined,
   );
+}
+
+export function useQuote(symbol: string) {
+  const listed = useStockList(
+    (list) => list.stocks.find((stock) => stock.symbol === symbol)?.quote,
+  ).data;
+  const live = useLiveQuote(symbol);
+
+  return listed === undefined ? live : newerQuote(listed, live);
 }
 
 export function useMarketStatus() {

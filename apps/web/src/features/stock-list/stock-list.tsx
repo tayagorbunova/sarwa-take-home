@@ -1,6 +1,8 @@
 import type { Stock } from "@sarwa-take-home/contracts";
 import { type RefObject, useEffect, useRef } from "react";
 import { m } from "@/paraglide/messages.js";
+import { useAnnouncement } from "@/shared/use-announcement.ts";
+import { useRefocusAfterFailure } from "@/shared/use-refocus-after-failure.ts";
 import { Button } from "@/ui/button/button.tsx";
 import { SearchField } from "@/ui/search-field/search-field.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
@@ -8,7 +10,6 @@ import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
 import { PlaceholderRows } from "./placeholder-rows.tsx";
 import styles from "./stock-list.module.css";
 import { StockRow } from "./stock-row.tsx";
-import { useAnnouncement } from "./use-announcement.ts";
 
 export type ListView = "all" | "watchlist";
 
@@ -116,7 +117,7 @@ function Body({ shown, rowsRef, watchlist, onStar, onUnstar, onRetry, onFailureF
       <div className={styles.failed} onFocus={onFailureFocus}>
         <p className={styles.message}>{m.stocks_failed()}</p>
         <Button pending={shown.isRetrying} onClick={onRetry}>
-          {m.stocks_try_again()}
+          {m.try_again()}
         </Button>
       </div>
     );
@@ -174,25 +175,13 @@ export function StockList({
 }: StockListProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const rowsRef = useRef<HTMLUListElement>(null);
-  const focusWasInFailure = useRef(false);
   const removedRowIndex = useRef<number | null>(null);
   const starred = starredStocks(status, watchlist);
   const starredCount = status.kind === "ready" ? starred.length : watchlist.size;
   const listed = listedStocks(status, view, starred);
   const shown = shownFor(status, listed, view, query);
   const announcement = useAnnouncement(announcementFor(shown));
-
-  useEffect(() => {
-    if (shown.kind === "failed") {
-      return;
-    }
-
-    if (focusWasInFailure.current && document.activeElement === document.body) {
-      headingRef.current?.focus();
-    }
-
-    focusWasInFailure.current = false;
-  }, [shown.kind]);
+  const rememberFailureFocus = useRefocusAfterFailure(headingRef, shown.kind === "failed");
 
   useEffect(() => {
     const index = removedRowIndex.current;
@@ -215,10 +204,6 @@ export function StockList({
     }
 
     onUnstar(stock);
-  }
-
-  function rememberFailureFocus() {
-    focusWasInFailure.current = true;
   }
 
   return (
