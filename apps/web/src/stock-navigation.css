@@ -1,0 +1,24 @@
+:root:active-view-transition-type(stock-move) {
+  --stock-move-duration: 400ms;
+
+  &::view-transition-group(*) {
+    animation-duration: var(--stock-move-duration);
+    animation-timing-function: var(--easing-drawer);
+  }
+
+  &::view-transition-old(*) {
+    animation: none;
+    opacity: 0;
+  }
+
+  &::view-transition-new(*) {
+    inline-size: auto;
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::view-transition-group(*) {
+      animation: none;
+    }
+  }
+}

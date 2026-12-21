@@ -9,9 +9,11 @@ import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
 import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
 import { PlaceholderRows } from "./placeholder-rows.tsx";
 import styles from "./stock-list.module.css";
-import { StockRow } from "./stock-row.tsx";
+import { type RowLink, StockRow } from "./stock-row.tsx";
 
-export type ListView = "all" | "watchlist";
+export const LIST_VIEWS = ["all", "watchlist"] as const;
+
+export type ListView = (typeof LIST_VIEWS)[number];
 
 export type ListStatus =
   | { kind: "loading" }
@@ -24,14 +26,20 @@ type Stars = {
   onUnstar: (stock: Stock) => void;
 };
 
-type StockListProps = Stars & {
-  status: ListStatus;
-  view: ListView;
-  onViewChange: (view: ListView) => void;
-  query: string;
-  onQueryChange: (query: string) => void;
-  onRetry: () => void;
+type Rows = {
+  rowLink: RowLink;
+  returnedFrom?: string;
 };
+
+type StockListProps = Stars &
+  Rows & {
+    status: ListStatus;
+    view: ListView;
+    onViewChange: (view: ListView) => void;
+    query: string;
+    onQueryChange: (query: string) => void;
+    onRetry: () => void;
+  };
 
 type Shown =
   | { kind: "loading" }
@@ -40,12 +48,13 @@ type Shown =
   | { kind: "no match"; query: string }
   | { kind: "empty watchlist" };
 
-type BodyProps = Stars & {
-  shown: Shown;
-  rowsRef: RefObject<HTMLUListElement | null>;
-  onRetry: () => void;
-  onFailureFocus: () => void;
-};
+type BodyProps = Stars &
+  Rows & {
+    shown: Shown;
+    rowsRef: RefObject<HTMLUListElement | null>;
+    onRetry: () => void;
+    onFailureFocus: () => void;
+  };
 
 const FIRST_STRONG_ISOLATE = "\u2068";
 
@@ -111,7 +120,17 @@ function announcementFor(shown: Shown) {
   }
 }
 
-function Body({ shown, rowsRef, watchlist, onStar, onUnstar, onRetry, onFailureFocus }: BodyProps) {
+function Body({
+  shown,
+  rowsRef,
+  rowLink,
+  returnedFrom,
+  watchlist,
+  onStar,
+  onUnstar,
+  onRetry,
+  onFailureFocus,
+}: BodyProps) {
   if (shown.kind === "failed") {
     return (
       <div className={styles.failed} onFocus={onFailureFocus}>
@@ -152,6 +171,8 @@ function Body({ shown, rowsRef, watchlist, onStar, onUnstar, onRetry, onFailureF
           <StockRow
             key={stock.symbol}
             stock={stock}
+            link={rowLink}
+            isReturnedTo={stock.symbol === returnedFrom}
             isFrozen={shown.isFrozen}
             isStarred={watchlist.has(stock.symbol)}
             onStar={onStar}
@@ -166,6 +187,8 @@ export function StockList({
   status,
   view,
   onViewChange,
+  rowLink,
+  returnedFrom,
   watchlist,
   onStar,
   onUnstar,
@@ -240,6 +263,8 @@ export function StockList({
       <Body
         shown={shown}
         rowsRef={rowsRef}
+        rowLink={rowLink}
+        returnedFrom={returnedFrom}
         watchlist={watchlist}
         onStar={onStar}
         onUnstar={unstarAndKeepFocus}

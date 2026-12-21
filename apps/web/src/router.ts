@@ -1,37 +1,29 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter, type RouterHistory } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen.ts";
+import { isStockMove, STOCK_MOVE } from "./stock-navigation.ts";
 
 type AppRouterOptions = {
   queryClient: QueryClient;
   history?: RouterHistory;
 };
 
-const STOCK_PAGE = /\/stocks\/[^/]+$/;
-
-function listOf(stockPath: string) {
-  return stockPath.replace(STOCK_PAGE, "") || "/";
-}
-
-function isStockMove(from: string, to: string) {
-  return (
-    (STOCK_PAGE.test(from) && listOf(from) === to) || (STOCK_PAGE.test(to) && listOf(to) === from)
-  );
-}
-
 export function createAppRouter({ queryClient, history }: AppRouterOptions) {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     history,
     context: { queryClient },
     scrollRestoration: true,
     defaultViewTransition: {
-      types: ({ fromLocation, toLocation }) =>
-        fromLocation !== undefined && isStockMove(fromLocation.pathname, toLocation.pathname)
-          ? ["stock-move"]
+      types: ({ fromLocation, toLocation }): string[] | false =>
+        fromLocation !== undefined &&
+        isStockMove(router, fromLocation.pathname, toLocation.pathname)
+          ? [STOCK_MOVE]
           : false,
     },
   });
+
+  return router;
 }
 
 declare module "@tanstack/react-router" {

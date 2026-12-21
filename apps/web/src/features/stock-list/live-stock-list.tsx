@@ -1,13 +1,13 @@
 import type { Stock } from "@sarwa-take-home/contracts";
 import { StarIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
 import { useIsDisconnected } from "@/market/live-prices.ts";
 import { useStockList } from "@/market/stock-list.ts";
 import { useStar, useUnstar, useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { useActionToast } from "@/ui/toast/toast.tsx";
 import { type ListStatus, type ListView, StockList } from "./stock-list.tsx";
+import type { RowLink } from "./stock-row.tsx";
 
 const NO_STARS: ReadonlySet<string> = new Set();
 
@@ -34,13 +34,23 @@ function statusOf(
 type LiveStockListProps = {
   view: ListView;
   onViewChange: (view: ListView) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
+  rowLink: RowLink;
+  returnedFrom?: string;
 };
 
-export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
+export function LiveStockList({
+  view,
+  onViewChange,
+  query,
+  onQueryChange,
+  rowLink,
+  returnedFrom,
+}: LiveStockListProps) {
   const stocks = useStockList((list) => list.stocks);
   const watchlist = useWatchlist();
   const isDisconnected = useIsDisconnected();
-  const [query, setQuery] = useState("");
   const [isRetrying, setIsRetrying] = useState(false);
   const showActionToast = useActionToast();
 
@@ -83,11 +93,13 @@ export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
       status={statusOf(stocks, isDisconnected, isRetrying)}
       view={view}
       onViewChange={onViewChange}
+      rowLink={rowLink}
+      returnedFrom={returnedFrom}
       watchlist={watchlist.data ?? NO_STARS}
       onStar={(stock) => star(stock.symbol)}
       onUnstar={unstarWithUndo}
       query={query}
-      onQueryChange={setQuery}
+      onQueryChange={onQueryChange}
       onRetry={() => void retryLoad()}
     />
   );

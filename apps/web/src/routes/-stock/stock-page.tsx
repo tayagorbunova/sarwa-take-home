@@ -1,10 +1,11 @@
 import type { Period, StockList } from "@sarwa-take-home/contracts";
-import { createLink, getRouteApi, useRouter } from "@tanstack/react-router";
-import { type RefCallback, useState } from "react";
+import { createLink, getRouteApi, useLocation, useRouter } from "@tanstack/react-router";
+import { type MouseEvent, type RefCallback, useState } from "react";
 import { LiveKeyStatistics } from "@/features/key-statistics";
 import { type ChartKind, LiveStockChart } from "@/features/stock-chart";
 import { useStockList } from "@/market/stock-list.ts";
 import { LogoPlaceholder, StockLogo } from "@/market/stock-logo/stock-logo.tsx";
+import { stockMoveName } from "@/market/stock-move.ts";
 import { m } from "@/paraglide/messages.js";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { BackLink } from "@/ui/back-link/back-link.tsx";
@@ -89,7 +90,7 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
   }
 
   return (
-    <div className={styles.identity}>
+    <div className={styles.identity} style={{ viewTransitionName: stockMoveName(symbol) }}>
       <StockLogo symbol={symbol} name={listing.name} />
       <div className={styles.names}>
         <h1 ref={headingRef} tabIndex={-1} dir="auto" translate="no" className={styles.name}>
@@ -110,16 +111,20 @@ function Stock({ symbol, listing, headingRef }: NameBlockProps) {
   function showPeriod(period: Period) {
     void navigate({
       search: (previous) => ({ ...previous, period }),
+      state: true,
       replace: true,
       resetScroll: false,
+      viewTransition: false,
     });
   }
 
   function showChart(chart: ChartKind) {
     void navigate({
       search: (previous) => ({ ...previous, chart }),
+      state: true,
       replace: true,
       resetScroll: false,
+      viewTransition: false,
     });
   }
 
@@ -164,6 +169,30 @@ function Content({ symbol, listing, headingRef, onRetry, onFailureFocus }: Conte
   return <Stock symbol={symbol} listing={listing} headingRef={headingRef} />;
 }
 
+function isPlainClick(event: MouseEvent) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+function StocksBackLink() {
+  const router = useRouter();
+  const isOpenedFromList = useLocation({ select: (location) => location.state.openedFromList });
+
+  function goBackToList(event: MouseEvent) {
+    if (isOpenedFromList !== true || !isPlainClick(event)) {
+      return;
+    }
+
+    event.preventDefault();
+    router.history.back();
+  }
+
+  return (
+    <StocksLink to="/" onClick={goBackToList}>
+      {m.stocks_title()}
+    </StocksLink>
+  );
+}
+
 export function StockPage() {
   const { symbol } = route.useParams();
   const { listing, retry } = useListing(symbol);
@@ -173,7 +202,7 @@ export function StockPage() {
   return (
     <article className={styles.page}>
       <div className={styles.back}>
-        <StocksLink to="/">{m.stocks_title()}</StocksLink>
+        <StocksBackLink />
       </div>
       <VisuallyHidden>
         <span role="status">{announcement}</span>

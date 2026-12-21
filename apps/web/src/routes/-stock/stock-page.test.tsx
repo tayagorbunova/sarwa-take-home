@@ -20,6 +20,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createAppRouter } from "@/router.ts";
 import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
+import "@/ui/theme/global.css";
 
 const FRIDAY_11_AM = Date.UTC(2026, 11, 18, 16, 0);
 
@@ -44,7 +45,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  await document.activeViewTransition?.finished;
   vi.useRealTimers();
+  localStorage.clear();
   await page.viewport(414, 896);
   worker.resetHandlers();
 });
@@ -145,6 +148,22 @@ function serveApple() {
   );
 
   return sockets;
+}
+
+function serveLongList() {
+  serveApple();
+
+  const others = Array.from({ length: 12 }, (_, index) => {
+    const symbol = `S${index}`;
+
+    return { symbol, name: `Stock ${index}`, quote: { ...APPLE_QUOTE, symbol }, trend: [] };
+  });
+
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
+      HttpResponse.json({ ...APPLE_LIST, stocks: [...others, ...APPLE_LIST.stocks] }),
+    ),
+  );
 }
 
 async function openApp(address: string) {
@@ -314,4 +333,115 @@ test("the Stocks link goes to the list, and moving between the list and a stock 
 
   await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
   expect(sockets.opened).toBe(1);
+});
+
+test("clicking a stock's row in the list opens its page", async () => {
+  serveApple();
+  await openApp("/");
+
+  await page.getByRole("link", { name: "Apple" }).click();
+
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+});
+
+test("clicking anywhere on a row, its price included, opens the stock", async () => {
+  serveApple();
+  await openApp("/");
+  const row = page.getByRole("listitem").filter({ hasText: "Apple" });
+  await expect.element(row).toBeVisible();
+  const box = row.element().getBoundingClientRect();
+
+  await row.click({ position: { x: box.width - 8, y: box.height / 2 } });
+
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+});
+
+test("the star on a row stars the stock without opening it", async () => {
+  serveApple();
+  const router = await openApp("/");
+
+  await page.getByRole("button", { name: "Watch Apple" }).click();
+
+  await expect
+    .element(page.getByRole("button", { name: "Watch Apple" }))
+    .toHaveAttribute("aria-pressed", "true");
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("the search text lives in the address, so the list comes back with it", async () => {
+  serveApple();
+  const router = await openApp("/");
+
+  await page.getByRole("searchbox", { name: "Search stocks" }).fill("app");
+
+  await expect.poll(() => router.state.location.searchStr).toBe("?q=app");
+
+  await page.getByRole("link", { name: "Apple" }).click();
+  await page.getByRole("link", { name: "Stocks" }).click();
+
+  await expect.element(page.getByRole("searchbox", { name: "Search stocks" })).toHaveValue("app");
+});
+
+test("the Stocks link goes back in history when the stock was opened from the list, instead of stacking another list", async () => {
+  serveApple();
+  const router = await openApp("/");
+
+  await page.getByRole("link", { name: "Apple" }).click();
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+  await page.getByRole("link", { name: "Stocks" }).click();
+
+  await expect.element(page.getByRole("heading", { level: 1, name: "Stocks" })).toBeVisible();
+  expect(router.history.canGoBack()).toBe(false);
+});
+
+test("going back to the list puts focus on the row of the stock just left", async () => {
+  serveApple();
+  await openApp("/");
+
+  await page.getByRole("link", { name: "Apple" }).click();
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+  await page.getByRole("link", { name: "Stocks" }).click();
+
+  await expect.element(page.getByRole("link", { name: "Apple" })).toHaveFocus();
+});
+
+test("after switching the period, the Stocks link still goes back to the list it came from", async () => {
+  serveApple();
+  const router = await openApp("/?q=app");
+
+  await page.getByRole("link", { name: "Apple" }).click();
+  await page.getByRole("radio", { name: "1Y" }).click();
+  await expect.poll(() => router.state.location.searchStr).toBe("?period=1Y");
+  await page.getByRole("link", { name: "Stocks" }).click();
+
+  await expect.element(page.getByRole("searchbox", { name: "Search stocks" })).toHaveValue("app");
+  expect(router.history.canGoBack()).toBe(false);
+});
+
+test("going back to the list returns it to where it was scrolled", async () => {
+  serveLongList();
+  await page.viewport(375, 500);
+  await openApp("/");
+  const apple = page.getByRole("link", { name: "Apple" });
+  await expect.element(apple).toBeVisible();
+  apple.element().scrollIntoView({ block: "center" });
+  const scrolled = window.scrollY;
+  expect(scrolled).toBeGreaterThan(0);
+
+  await apple.click();
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+  await page.getByRole("link", { name: "Stocks" }).click();
+
+  await expect.element(page.getByRole("heading", { level: 1, name: "Stocks" })).toBeInTheDocument();
+  await expect.poll(() => window.scrollY).toBe(scrolled);
+});
+
+test("the Stocks link puts focus on the stock's row even when the stock was opened straight from its address", async () => {
+  serveApple();
+  await openApp("/stocks/AAPL");
+  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Stocks" }).click();
+
+  await expect.element(page.getByRole("link", { name: "Apple" })).toHaveFocus();
 });
