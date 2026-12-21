@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "postinstall": "pnpm generate",
-    "generate": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --emit-ts-declarations",
+    "generate": "paraglide-js compile --project ./project.inlang",
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --build",
@@ -15,6 +15,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/google-sans-flex": "^5.3.5",
+    "@fontsource-variable/readex-pro": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",

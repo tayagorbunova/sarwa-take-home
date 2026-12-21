@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter, type RouterHistory } from "@tanstack/react-router";
+import { deLocalizeUrl, localizeUrl } from "@/paraglide/runtime.js";
 import { routeTree } from "./routeTree.gen.ts";
 import { isStockMove, STOCK_MOVE } from "./stock-navigation.ts";
 
@@ -14,6 +15,10 @@ export function createAppRouter({ queryClient, history }: AppRouterOptions) {
     history,
     context: { queryClient },
     scrollRestoration: true,
+    rewrite: {
+      input: ({ url }) => deLocalizeUrl(url),
+      output: ({ url }) => localizeUrl(url),
+    },
     defaultViewTransition: {
       types: ({ fromLocation, toLocation }): string[] | false =>
         fromLocation !== undefined &&

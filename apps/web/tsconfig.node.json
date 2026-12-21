@@ -7,5 +7,11 @@
     "module": "nodenext",
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "vitest.setup.ts", "playwright.config.ts", "e2e"]
+  "include": [
+    "vite.config.ts",
+    "project.inlang/paraglide.config.ts",
+    "vitest.setup.ts",
+    "playwright.config.ts",
+    "e2e"
+  ]
 }

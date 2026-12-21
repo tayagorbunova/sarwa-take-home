@@ -88,6 +88,10 @@ export default defineConfig({
       rules: { "standards/kebab-case-folders": "off" },
     },
     {
+      files: ["apps/web/project.inlang/**"],
+      rules: { "standards/kebab-case-folders": "off" },
+    },
+    {
       files: inWebSource("features"),
       rules: restrictImports(ROUTE_IMPORTS, FEATURE_IMPORTS, BASE_UI_IMPORTS),
     },

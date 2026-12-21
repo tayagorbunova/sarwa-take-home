@@ -78,7 +78,7 @@ export function StockRow({
         <div className={styles.names}>
           <div className={styles.nameLine}>
             <Link symbol={stock.symbol} className={styles.link} ref={linkRef}>
-              <span translate="no" dir="auto">
+              <span lang="en" translate="no" dir="auto">
                 {stock.name}
               </span>
             </Link>
@@ -91,7 +91,7 @@ export function StockRow({
               />
             </div>
           </div>
-          <span translate="no" className={styles.symbol}>
+          <span lang="en" translate="no" className={styles.symbol}>
             {stock.symbol}
           </span>
         </div>

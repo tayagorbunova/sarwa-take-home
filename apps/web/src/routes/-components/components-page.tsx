@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import { DirectionProvider } from "@/ui/direction-provider/direction-provider.ts";
 import { BackLinkExamples } from "./back-link-examples.tsx";
 import { ButtonExamples } from "./button-examples.tsx";
 import { ChoiceListExamples } from "./choice-list-examples.tsx";
@@ -44,6 +45,11 @@ const GROUPS: readonly Group[] = [
       { name: "Back link", Examples: BackLinkExamples },
       { name: "Button", Examples: ButtonExamples },
       { name: "Choice list", Examples: ChoiceListExamples },
+      {
+        name: "Direction provider",
+        description:
+          "Tells the components inside it whether text runs left to right or right to left, so popovers open on the right side and mirror with the page in Arabic.",
+      },
       { name: "Icon button", Examples: IconButtonExamples },
       { name: "Navigation", Examples: NavigationExamples },
       { name: "Popover", Examples: PopoverExamples },
@@ -88,25 +94,28 @@ function EntryContent({ entry }: EntryContentProps) {
 
 export function ComponentsPage() {
   return (
-    <div className={styles.page}>
-      <header className={styles.intro}>
-        <h1 className={styles.title}>Components</h1>
-        <p className={styles.lead}>
-          Every component the app is built from, in its important states, grouped by the folder it
-          lives in. A real project would use Storybook, but here that would mean a separate app with
-          its own setup, build and dependencies, so a page that shows each component is enough.
-        </p>
-      </header>
+    <DirectionProvider direction="ltr">
+      <div lang="en" dir="ltr" className={styles.page}>
+        <header className={styles.intro}>
+          <h1 className={styles.title}>Components</h1>
+          <p className={styles.lead}>
+            Every component the app is built from, in its important states, grouped by the folder it
+            lives in. A real project would use Storybook, but here that would mean a separate app
+            with its own setup, build and dependencies, so a page that shows each component is
+            enough.
+          </p>
+        </header>
 
-      {GROUPS.map((group) => (
-        <GalleryGroup key={group.name} name={group.name} description={group.description}>
-          {group.entries.map((entry) => (
-            <GalleryEntry key={entry.name} name={entry.name}>
-              <EntryContent entry={entry} />
-            </GalleryEntry>
-          ))}
-        </GalleryGroup>
-      ))}
-    </div>
+        {GROUPS.map((group) => (
+          <GalleryGroup key={group.name} name={group.name} description={group.description}>
+            {group.entries.map((entry) => (
+              <GalleryEntry key={entry.name} name={entry.name}>
+                <EntryContent entry={entry} />
+              </GalleryEntry>
+            ))}
+          </GalleryGroup>
+        ))}
+      </div>
+    </DirectionProvider>
   );
 }

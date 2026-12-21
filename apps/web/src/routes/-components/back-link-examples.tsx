@@ -1,10 +1,5 @@
-import type { MouseEvent } from "react";
 import { BackLink } from "@/ui/back-link/back-link.tsx";
-import { GalleryExample, GalleryExamples } from "./gallery.tsx";
-
-function stayOnPage(event: MouseEvent) {
-  event.preventDefault();
-}
+import { GalleryExample, GalleryExamples, stayOnPage } from "./gallery.tsx";
 
 export function BackLinkExamples() {
   return (

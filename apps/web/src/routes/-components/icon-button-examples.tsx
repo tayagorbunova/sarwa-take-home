@@ -1,6 +1,6 @@
-import { SunIcon } from "@phosphor-icons/react";
-import { IconButton } from "@/ui/button/button.tsx";
-import { GalleryExample, GalleryExamples } from "./gallery.tsx";
+import { SunIcon, TranslateIcon } from "@phosphor-icons/react";
+import { IconButton, IconLink } from "@/ui/button/button.tsx";
+import { GalleryExample, GalleryExamples, stayOnPage } from "./gallery.tsx";
 
 export function IconButtonExamples() {
   return (
@@ -10,6 +10,9 @@ export function IconButtonExamples() {
       </GalleryExample>
       <GalleryExample caption="Disabled">
         <IconButton label="Disabled example" icon={SunIcon} disabled />
+      </GalleryExample>
+      <GalleryExample caption="Link">
+        <IconLink href="#" label="Link example" icon={TranslateIcon} onClick={stayOnPage} />
       </GalleryExample>
     </GalleryExamples>
   );

@@ -3,6 +3,7 @@ import { ThemeSwitch } from "@/features/theme";
 import { m } from "@/paraglide/messages.js";
 import { Navigation, NavigationLink } from "@/ui/navigation/navigation.tsx";
 import { FrameDemo } from "./frame-demo.tsx";
+import { FrameLanguage } from "./frame-language.tsx";
 import styles from "./site-frame.module.css";
 
 const SectionLink = createLink(NavigationLink);
@@ -25,6 +26,7 @@ export function SiteFrame() {
         </div>
         <div className={styles.end}>
           <ThemeSwitch />
+          <FrameLanguage />
         </div>
       </header>
       <main className={styles.content}>

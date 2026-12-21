@@ -1,3 +1,4 @@
+import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { XIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
@@ -32,11 +33,14 @@ export function Popover({
   onOpenChange,
   children,
 }: PopoverProps) {
+  const direction = useDirection();
+
   return (
     <BasePopover.Root onOpenChange={(open) => onOpenChange?.(open)}>
       <BasePopover.Trigger render={trigger} />
       <BasePopover.Portal>
         <BasePopover.Positioner
+          dir={direction}
           side={side}
           align={align}
           positionMethod={positionMethod}

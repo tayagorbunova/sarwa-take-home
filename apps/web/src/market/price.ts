@@ -11,15 +11,25 @@ const MILLIONTHS_PER_CENT = 10_000;
 
 const CENTS_PER_DOLLAR = 100;
 
-const PRICE = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const MILLIONTHS_PER_DOLLAR = MILLIONTHS_PER_CENT * CENTS_PER_DOLLAR;
 
-const AMOUNT = new Intl.NumberFormat("en-US", {
+const PRICE_LOCALE = "en-US";
+
+const PRICE = new Intl.NumberFormat(PRICE_LOCALE, { style: "currency", currency: "USD" });
+
+const WHOLE_DOLLARS = new Intl.NumberFormat(PRICE_LOCALE, {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+const AMOUNT = new Intl.NumberFormat(PRICE_LOCALE, {
   style: "currency",
   currency: "USD",
   signDisplay: "exceptZero",
 });
 
-const PERCENT = new Intl.NumberFormat("en-US", {
+const PERCENT = new Intl.NumberFormat(PRICE_LOCALE, {
   style: "percent",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -46,6 +56,10 @@ function directionOf(cents: number): Direction {
 
 export function formatPrice(price: number) {
   return PRICE.format(toCents(price) / CENTS_PER_DOLLAR);
+}
+
+export function formatWholeDollars(price: number) {
+  return WHOLE_DOLLARS.format(price / MILLIONTHS_PER_DOLLAR);
 }
 
 export function formatUnsignedPercent(change: PriceChange) {

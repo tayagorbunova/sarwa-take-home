@@ -1,3 +1,4 @@
+import { useDirection } from "@base-ui/react/direction-provider";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { type ComponentProps, type RefObject, useRef } from "react";
 import { SCREEN_EDGE_GAP } from "@/ui/popover/placement.ts";
@@ -32,6 +33,7 @@ export function Tip({
   positionMethod,
   collisionAvoidance,
 }: TipProps) {
+  const direction = useDirection();
   const popup = useRef<HTMLDivElement>(null);
   const returnsFocus = useRef(false);
 
@@ -55,6 +57,7 @@ export function Tip({
     <BasePopover.Root open={open} onOpenChange={changeOpen}>
       <BasePopover.Portal>
         <BasePopover.Positioner
+          dir={direction}
           anchor={anchor}
           side={side}
           align={align}

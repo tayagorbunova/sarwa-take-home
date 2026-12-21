@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type MouseEvent, type ReactNode, useId } from "react";
 import styles from "./gallery.module.css";
 
 type GalleryGroupProps = {
@@ -25,6 +25,10 @@ type GalleryExampleProps = {
   caption?: string;
   children: ReactNode;
 };
+
+export function stayOnPage(event: MouseEvent) {
+  event.preventDefault();
+}
 
 export function GalleryGroup({ name, description, children }: GalleryGroupProps) {
   const id = useId();

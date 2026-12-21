@@ -19,7 +19,8 @@ type ToastProps = {
   description: string;
 };
 
-type ActionToast = Omit<ToastProps, "spokenTitle"> & {
+type ActionToast = Omit<ToastProps, "spokenTitle" | "description"> & {
+  description: ReactNode;
   actionLabel: string;
   onAction: () => void;
   staysOpen?: boolean;

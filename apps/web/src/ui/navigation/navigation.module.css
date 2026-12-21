@@ -11,8 +11,7 @@
   justify-content: center;
   min-block-size: var(--control-size);
   min-inline-size: var(--control-size);
-  padding-block: var(--space-2);
-  padding-inline: var(--space-3);
+  padding: var(--space-2);
   border-radius: var(--radius-full);
   color: var(--color-text-muted);
   font-size: var(--font-size-label-large);
@@ -53,9 +52,11 @@
   }
 }
 
-.button {
+.withIcon {
   gap: var(--space-2);
-  padding-inline-start: var(--space-2);
+}
+
+.button {
   border: 0;
   outline: 1px solid transparent;
   background: none;
@@ -86,6 +87,7 @@
     justify-content: start;
     text-align: start;
     min-block-size: var(--link-size);
+    padding-inline: var(--space-3);
     border-radius: var(--radius-sm);
 
     @media (pointer: fine) {
@@ -96,6 +98,10 @@
       background-color: var(--color-surface-soft);
       color: var(--color-text);
     }
+  }
+
+  .withIcon {
+    padding-inline-start: var(--space-2);
   }
 }
 

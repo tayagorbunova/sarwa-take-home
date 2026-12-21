@@ -1,3 +1,4 @@
+import { useDirection } from "@base-ui/react/direction-provider";
 import { type ReactNode, useRef } from "react";
 import styles from "./point-box.module.css";
 import { useElementSize } from "./use-element-size.ts";
@@ -25,6 +26,7 @@ export function PointBox({
 }: PointBoxProps) {
   const ref = useRef<HTMLDivElement>(null);
   const size = useElementSize(ref);
+  const direction = useDirection();
   const gap = BOX_GAP * scale;
   const before = cursorX - gap - size.width;
   const after = cursorX + gap;
@@ -33,14 +35,15 @@ export function PointBox({
   const towardMiddle = cursorX > (plotStart + plotEnd) / 2 ? before : after;
   const fitting = fitsBefore ? before : after;
   const wanted = fitsBefore === fitsAfter ? towardMiddle : fitting;
-  const start = Math.max(0, Math.min(wanted, chartWidth - size.width));
+  const left = Math.max(0, Math.min(wanted, chartWidth - size.width));
 
   return (
     <div
       ref={ref}
       aria-hidden="true"
+      dir={direction}
       className={styles.box}
-      style={{ insetBlockStart: plotTop, insetInlineStart: start }}
+      style={{ insetBlockStart: plotTop, left }}
     >
       {children}
     </div>

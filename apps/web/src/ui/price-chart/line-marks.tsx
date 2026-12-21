@@ -1,3 +1,4 @@
+import { useDirection } from "@base-ui/react/direction-provider";
 import { labelWidth, pathThrough, type Scale } from "./chart-scale.ts";
 import styles from "./line-marks.module.css";
 import type { ChartPoint } from "./price-chart.tsx";
@@ -30,6 +31,7 @@ const CURSOR_DOT_RADIUS = 3.5;
 function TimeTag({ text, cursorX, chartWidth, labelRow, scale }: TimeTagProps) {
   const width = labelWidth(text, scale) + 2 * TAG_PADDING * scale;
   const height = TAG_HEIGHT * scale;
+  const direction = useDirection();
   const center = Math.min(chartWidth - width / 2, Math.max(width / 2, cursorX));
 
   return (
@@ -47,6 +49,7 @@ function TimeTag({ text, cursorX, chartWidth, labelRow, scale }: TimeTagProps) {
         y={labelRow / 2}
         textAnchor="middle"
         dominantBaseline="middle"
+        direction={direction}
         className={styles.tagText}
       >
         {text}

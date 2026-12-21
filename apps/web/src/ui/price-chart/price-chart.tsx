@@ -1,3 +1,4 @@
+import { useDirection } from "@base-ui/react/direction-provider";
 import { type ChangeEvent, type ReactNode, useId, useRef, useState } from "react";
 import { type CandleColouring, CandleMarks } from "./candle-marks.tsx";
 import { type ChartSelection, NO_SELECTION } from "./chart-selection.ts";
@@ -151,6 +152,7 @@ export function PriceChart({
 }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const summaryId = useId();
+  const direction = useDirection();
   const [spoken, setSpoken] = useState<string | null>(null);
   const size = useElementSize(containerRef);
   const places = seriesPlaces(series);
@@ -252,6 +254,7 @@ export function PriceChart({
               y={size.height - labelRow / 2}
               textAnchor="middle"
               dominantBaseline="middle"
+              direction={direction}
               className={styles.label}
             >
               {mark.label}

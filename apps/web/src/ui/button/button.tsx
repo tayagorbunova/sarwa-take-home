@@ -19,6 +19,11 @@ type IconButtonProps = BaseProps & {
   size?: "medium" | "small";
 };
 
+type IconLinkProps = Omit<ComponentProps<"a">, "className" | "style" | "children"> & {
+  label: string;
+  icon: PhosphorIcon;
+};
+
 const ICON_WEIGHTS = {
   medium: "regular",
   small: "bold",
@@ -49,5 +54,13 @@ export function IconButton({ label, icon: Icon, size = "medium", ...props }: Ico
     >
       <Icon aria-hidden="true" weight={ICON_WEIGHTS[size]} className={styles.icon} />
     </BaseButton>
+  );
+}
+
+export function IconLink({ label, icon: Icon, ...props }: IconLinkProps) {
+  return (
+    <a {...props} aria-label={label} className={`${styles.button} ${styles.round}`}>
+      <Icon aria-hidden="true" weight={ICON_WEIGHTS.medium} className={styles.icon} />
+    </a>
   );
 }

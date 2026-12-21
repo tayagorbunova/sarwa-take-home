@@ -1,15 +1,16 @@
 import type { Period, StockList } from "@sarwa-take-home/contracts";
 import { createLink, getRouteApi, useLocation, useRouter } from "@tanstack/react-router";
-import { type MouseEvent, type RefCallback, useState } from "react";
+import type { MouseEvent, RefCallback } from "react";
 import { LiveKeyStatistics } from "@/features/key-statistics";
 import { type ChartKind, LiveStockChart } from "@/features/stock-chart";
 import { useStockList } from "@/market/stock-list.ts";
 import { LogoPlaceholder, StockLogo } from "@/market/stock-logo/stock-logo.tsx";
 import { stockMoveName } from "@/market/stock-move.ts";
-import { useStarActions, type WatchedStock } from "@/market/watchlist/star-actions.ts";
+import { useStarActions, type WatchedStock } from "@/market/watchlist/star-actions.tsx";
 import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
+import { useHeadingFocus } from "@/shared/use-heading-focus.ts";
 import { BackLink } from "@/ui/back-link/back-link.tsx";
 import { Button } from "@/ui/button/button.tsx";
 import { Skeleton } from "@/ui/skeleton/skeleton.tsx";
@@ -62,19 +63,6 @@ function useListing(symbol: string) {
   return { listing: listingOf(), retry: () => void loaded.refetch() };
 }
 
-function useHeadingFocus() {
-  const router = useRouter();
-  const [isFocusDue, setIsFocusDue] = useState(() => router.state.resolvedLocation !== undefined);
-
-  function headingRef(heading: HTMLHeadingElement | null) {
-    if (heading !== null && isFocusDue && document.activeElement === document.body) {
-      heading.focus();
-    }
-  }
-
-  return { headingRef, focusNextHeading: () => setIsFocusDue(true) };
-}
-
 function Star({ symbol, name }: WatchedStock) {
   const watchlist = useWatchlist();
   const stars = useStarActions();
@@ -100,7 +88,7 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
           <span className={styles.name}>
             <Skeleton width="8rem" />
           </span>
-          <span translate="no" className={styles.symbol}>
+          <span lang="en" translate="no" className={styles.symbol}>
             {symbol}
           </span>
         </div>
@@ -113,12 +101,19 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
       <StockLogo symbol={symbol} name={listing.name} />
       <div className={styles.names}>
         <div className={styles.nameLine}>
-          <h1 ref={headingRef} tabIndex={-1} dir="auto" translate="no" className={styles.name}>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            dir="auto"
+            lang="en"
+            translate="no"
+            className={styles.name}
+          >
             {listing.name}
           </h1>
           <Star symbol={symbol} name={listing.name} />
         </div>
-        <span translate="no" className={styles.symbol}>
+        <span lang="en" translate="no" className={styles.symbol}>
           {symbol}
         </span>
       </div>
