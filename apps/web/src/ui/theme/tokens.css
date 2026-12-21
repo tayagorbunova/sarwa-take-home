@@ -73,6 +73,7 @@
   }
 
   --icon-size: 1.25rem;
+  --icon-size-small: 1rem;
 
   --z-navigation: 1;
   --z-toast: 2;

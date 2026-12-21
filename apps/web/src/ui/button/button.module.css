@@ -52,7 +52,7 @@
   padding: 0;
 
   &[data-size="small"] {
-    --icon-size: 1rem;
+    --icon-size: var(--icon-size-small);
   }
 }
 

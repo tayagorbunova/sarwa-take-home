@@ -1,5 +1,6 @@
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { useId } from "react";
+import listItemStyles from "@/ui/list-item/list-item.module.css";
 import styles from "./switch.module.css";
 
 type SwitchProps = {
@@ -14,10 +15,10 @@ export function Switch({ label, description, checked, onCheckedChange }: SwitchP
   const descriptionId = useId();
 
   return (
-    <label className={styles.row}>
-      <span className={styles.text}>
+    <label className={`${listItemStyles.item} ${styles.row}`}>
+      <span className={listItemStyles.text}>
         <span id={labelId}>{label}</span>
-        <span id={descriptionId} className={styles.description}>
+        <span id={descriptionId} className={listItemStyles.description}>
           {description}
         </span>
       </span>
