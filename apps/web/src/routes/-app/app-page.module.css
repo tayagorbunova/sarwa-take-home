@@ -5,4 +5,8 @@
   justify-content: center;
   padding-block: var(--space-10);
   padding-inline: var(--page-padding-inline);
+
+  @media (width >= 48rem) {
+    padding-block-end: var(--space-32);
+  }
 }
