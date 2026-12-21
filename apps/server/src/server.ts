@@ -1,3 +1,5 @@
+import { constants } from "node:zlib";
+import fastifyCompress from "@fastify/compress";
 import fastifyStatic from "@fastify/static";
 import fastifyWebsocket from "@fastify/websocket";
 import { API_PREFIX } from "@sarwa-take-home/contracts";
@@ -14,6 +16,8 @@ import { stockRoutes, UnlistedStockError } from "./api/stocks.ts";
 import { streamRoutes } from "./api/stream.ts";
 import type { PriceSource } from "./prices/price-source.ts";
 import { createSimulator } from "./prices/simulator.ts";
+
+const BROTLI_QUALITY = 5;
 
 type Options = {
   webRoot?: string;
@@ -59,6 +63,11 @@ const api: FastifyPluginCallback<{ prices: PriceSource }> = (scope, options, don
 export function buildServer(options: Options) {
   const server = Fastify({ logger: options.logger ?? false });
 
+  void server.register(fastifyCompress, {
+    encodings: ["br", "gzip"],
+    brotliOptions: { params: { [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY } },
+    globalDecompression: false,
+  });
   void server.register(fastifyWebsocket);
   void server.register(api, { prefix: API_PREFIX, prices: createSimulator() });
 
