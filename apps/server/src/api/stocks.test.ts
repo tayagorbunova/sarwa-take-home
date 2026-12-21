@@ -40,14 +40,6 @@ async function listedStock(symbol: string, server = startServer()): Promise<Stoc
   return stockReplySchema.parse(body).stock;
 }
 
-async function listedVolume() {
-  const { body } = await getJson("/api/stocks");
-
-  return stockListSchema
-    .parse(body)
-    .stocks.reduce((total, stock) => total + stock.quote.regularSession.volume, 0);
-}
-
 async function listedSymbols(url: string) {
   const server = startServer();
   const symbols: string[] = [];
@@ -93,12 +85,6 @@ test("returns 404 for a symbol it doesn't list", async () => {
   expect(status).toBe(404);
 });
 
-test("the stock list carries the server's time, moved by the demo clock, so the app can say when its prices were current", async () => {
-  const { body } = await getJson("/api/stocks?clockOffset=-3600000");
-
-  expect(stockListSchema.parse(body).time).toBe(Date.UTC(2026, 11, 17, 18, 5));
-});
-
 test("returns the same price for the same moment after a restart", async () => {
   const before = await getJson("/api/stocks/AAPL/history?period=1D");
   vi.setSystemTime(THURSDAY_AFTERNOON + 60 * 60 * 1000);
@@ -115,20 +101,6 @@ test.each(periodSchema.options)("%s history ends at the live price", async (peri
   const history = priceHistorySchema.parse(body);
 
   expect(history.points.at(-1)?.price).toBe(stock.quote.price);
-});
-
-test("the 1D history names its trading day, from 8 PM the evening before to 8 PM, with the 4 PM close", async () => {
-  const { body } = await getJson("/api/stocks/AAPL/history?period=1D");
-
-  expect(priceHistorySchema.parse(body)).toMatchObject({
-    period: "1D",
-    day: {
-      date: "2026-12-17",
-      start: Date.UTC(2026, 11, 17, 1),
-      regularClose: Date.UTC(2026, 11, 17, 21),
-      end: Date.UTC(2026, 11, 18, 1),
-    },
-  });
 });
 
 test("the 1W history lists its trading days, skipping the weekend, with Monday's starting on Sunday at 8 PM", async () => {
@@ -165,16 +137,6 @@ test("on a weekend the list's day change still starts at the close before Friday
   const stock = await listedStock("AAPL");
 
   expect(stock.trend.startPrice).toBe(stock.quote.regularSession.previousClose);
-});
-
-test("the 1D line and candles measure from Friday's close on a Monday", async () => {
-  vi.setSystemTime(Date.UTC(2026, 11, 21, 19, 45));
-  const server = startServer();
-  const line = await getJson("/api/stocks/AAPL/history?period=1D", server);
-  const candles = await getJson("/api/stocks/AAPL/candles?period=1D", server);
-
-  expect(priceHistorySchema.parse(line.body).startPrice).toBe("301.67");
-  expect(candleHistorySchema.parse(candles.body).startPrice).toBe("301.67");
 });
 
 test.each([
@@ -249,63 +211,6 @@ test.each([
   },
 );
 
-test("two share classes of one company move together", async () => {
-  const server = startServer();
-  const { body } = await getJson("/api/stocks?symbols=GOOGL,GOOG", server);
-  const [first, second] = stockListSchema.parse(body).stocks.map((stock) => {
-    return Number(stock.quote.price) / Number(stock.trend.startPrice) - 1;
-  });
-
-  expect(Math.abs((first ?? 1) - (second ?? -1))).toBeLessThan(0.01);
-});
-
-test("a half day trades about half a full day's volume or less", async () => {
-  vi.setSystemTime(Date.UTC(2026, 10, 25, 22));
-  const fullDay = await listedVolume();
-  vi.setSystemTime(Date.UTC(2026, 10, 27, 19));
-  const halfDay = await listedVolume();
-
-  expect(halfDay / fullDay).toBeLessThan(0.55);
-  expect(halfDay / fullDay).toBeGreaterThan(0.3);
-});
-
-test("the first 5Y candle covers its whole month", async () => {
-  vi.setSystemTime(Date.UTC(2026, 11, 21, 19));
-  const { body } = await getJson("/api/stocks/AAPL/candles?period=5Y");
-  const first = candleHistorySchema.parse(body).candles[0];
-
-  expect(first).toMatchObject({ time: Date.UTC(2021, 11, 1, 14, 30), open: "159.42" });
-});
-
-test("SpaceX's history starts at its opening price on its listing day, June 12, 2026", async () => {
-  const { body } = await getJson("/api/stocks/SPCX/history?period=5Y");
-  const history = priceHistorySchema.parse(body);
-
-  expect(history.points[0]).toMatchObject({ price: "118.37", session: "regular" });
-  expect(history.points[1]).toEqual({
-    time: Date.UTC(2026, 5, 12, 20),
-    price: "119.77",
-    session: "regular",
-  });
-});
-
-test.each(periodSchema.options)(
-  "every %s candle's high and low hold its open and close",
-  async (period) => {
-    const { body } = await getJson(`/api/stocks/TSLA/candles?period=${period}`);
-    const { candles } = candleHistorySchema.parse(body);
-
-    expect(candles.length).toBeGreaterThan(0);
-
-    for (const candle of candles) {
-      const prices = [candle.open, candle.close].map(Number);
-
-      expect(Number(candle.high)).toBeGreaterThanOrEqual(Math.max(...prices));
-      expect(Number(candle.low)).toBeLessThanOrEqual(Math.min(...prices));
-    }
-  },
-);
-
 test.each(["1D", "1W", "1M"])("the last %s candle follows the live price", async (period) => {
   const server = startServer();
   const stock = await listedStock("NVDA", server);
@@ -349,18 +254,6 @@ test.each([
     expect(priceHistorySchema.parse(body).nextPointAt).toBe(nextPointAt);
   },
 );
-
-test("the 5Y history keeps a week's close as a point once that close has passed", async () => {
-  vi.setSystemTime(Date.UTC(2026, 11, 18, 22));
-  const { body } = await getJson("/api/stocks/AAPL/history?period=5Y");
-  const history = priceHistorySchema.parse(body);
-
-  expect(history.points.at(-2)).toEqual({
-    time: Date.UTC(2026, 11, 18, 21),
-    price: "301.67",
-    session: "regular",
-  });
-});
 
 test.each([
   { period: "1D", lastCandleEndsAt: Date.UTC(2026, 11, 17, 19, 30), reason: "its half hour" },

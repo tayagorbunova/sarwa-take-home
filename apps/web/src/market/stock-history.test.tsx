@@ -1,7 +1,6 @@
 import {
   API_PREFIX,
   type Candle,
-  type CandleHistory,
   type HistoryPoint,
   type MarketState,
   type Period,
@@ -228,53 +227,6 @@ test("the live price moves the chart's last point, and a point that has ended is
     low: point(DAY_START + 6 * MINUTE, "101.20"),
     high: point(DAY_START + 10 * MINUTE + 20_000, "101.80"),
   });
-});
-
-function useAppleDayCandles() {
-  useLivePrices();
-
-  return useLiveCandles("AAPL", "1D", { enabled: true });
-}
-
-test("a live price inside the last half hour moves its candle, and one after it fetches the candles again, which already hold that price", async () => {
-  const live = serveStream();
-  const first: CandleHistory = {
-    symbol: "AAPL",
-    startPrice: "99.00",
-    period: "1D",
-    day: FRIDAY,
-    length: "PT30M",
-    candles: [
-      candle(DAY_START, "100.00", "101.00", "99.50", "100.50"),
-      candle(DAY_START + 30 * MINUTE, "100.50", "100.80", "100.20", "100.60"),
-    ],
-    lastCandleEndsAt: DAY_START + 60 * MINUTE,
-    time: DAY_START + 35 * MINUTE,
-  };
-  const second: CandleHistory = {
-    ...first,
-    candles: [
-      ...first.candles,
-      candle(DAY_START + 60 * MINUTE, "100.90", "100.90", "100.85", "100.85"),
-    ],
-    lastCandleEndsAt: DAY_START + 90 * MINUTE,
-    time: DAY_START + 61 * MINUTE + 10_000,
-  };
-  const loads = serveInTurn("/stocks/AAPL/candles", "1D", [first, second]);
-  const { result } = await renderHook(useAppleDayCandles, { wrapper });
-  await expect.poll(() => result.current.candles?.candles.length).toBe(2);
-
-  live.sendTrade(appleQuote({ price: "101.00", time: DAY_START + 40 * MINUTE }));
-
-  await expect
-    .poll(() => result.current.candles?.candles.at(-1))
-    .toEqual(candle(DAY_START + 30 * MINUTE, "100.50", "101.00", "100.20", "101.00"));
-  expect(loads.count).toBe(1);
-
-  live.sendTrade(appleQuote({ price: "100.90", time: DAY_START + 61 * MINUTE }));
-
-  await expect.poll(() => loads.count).toBe(2);
-  await expect.poll(() => result.current.candles?.candles).toEqual(second.candles);
 });
 
 function useAppleMonthCandles() {

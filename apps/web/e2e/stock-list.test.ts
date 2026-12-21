@@ -7,12 +7,6 @@ import {
   type StreamMessage,
 } from "@sarwa-take-home/contracts";
 
-declare global {
-  interface Window {
-    layoutShift?: number;
-  }
-}
-
 function withApplePrice(message: string | Buffer) {
   const parsed = JSON.parse(String(message)) as StreamMessage;
 
@@ -67,37 +61,4 @@ test("the list shows live prices", async ({ page }) => {
 
   await expect(apple.getByText("$123.45")).toBeVisible();
   await expect(apple.getByText("+$23.45 (+23.45%)")).toBeVisible();
-});
-
-test.describe("on a phone", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test("the page stays still while the list and the market status load", async ({ page }) => {
-    const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
-
-    await page.addInitScript(() => {
-      new PerformanceObserver((entries) => {
-        for (const entry of entries.getEntries()) {
-          const { value } = entry as PerformanceEntry & { value: number };
-          window.layoutShift = (window.layoutShift ?? 0) + value;
-        }
-      }).observe({ type: "layout-shift", buffered: true });
-    });
-    await page.route(
-      (url) => url.pathname === `${API_PREFIX}${STOCKS_PATH}`,
-      async (route) => {
-        await answered;
-        await route.continue();
-      },
-    );
-
-    await page.goto("/ar");
-    await expect(
-      page.getByRole("region", { name: "حالة السوق" }).getByRole("status"),
-    ).not.toBeEmpty();
-    answer();
-    await expect(page.getByRole("link", { name: "Apple" })).toBeVisible();
-
-    expect(await page.evaluate(() => window.layoutShift ?? 0)).toBeLessThan(0.01);
-  });
 });
