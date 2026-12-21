@@ -337,6 +337,19 @@ test("the search text lives in the address, so the list comes back with it", asy
   await expect.element(page.getByRole("searchbox", { name: "Search stocks" })).toHaveValue("app");
 });
 
+test("App stays marked as the current section while the list is searched or shows the Watchlist", async () => {
+  serveApple();
+  await openApp("/");
+  const app = page.getByRole("link", { name: "App", exact: true });
+  await expect.element(app).toHaveAttribute("aria-current", "page");
+
+  await page.getByRole("searchbox", { name: "Search stocks" }).fill("app");
+  await page.getByRole("radio", { name: "Watchlist 0" }).click();
+
+  await expect.element(page.getByText("No stocks yet")).toBeVisible();
+  await expect.element(app).toHaveAttribute("aria-current", "page");
+});
+
 test("going back to the list puts focus on the row of the stock just left", async () => {
   serveApple();
   await openApp("/");
