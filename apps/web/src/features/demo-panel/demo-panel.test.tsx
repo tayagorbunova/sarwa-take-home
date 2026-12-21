@@ -6,15 +6,12 @@ import {
   type MarketState,
   type MarketStatus,
   STOCKS_PATH,
-  STREAM_PATH,
   type StockList,
-  type StreamMessage,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
 import { setupWorker } from "msw/browser";
 import { HttpResponse, http } from "msw/http";
-import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -24,22 +21,16 @@ import {
   setSlowNetwork,
   useDemoSettings,
 } from "@/market/demo/demo-settings.ts";
-import { useLivePrices } from "@/market/live-prices.ts";
-import { useHasStockList } from "@/market/stock-list.ts";
-import "@/ui/theme/global.css";
+import { useStockList } from "@/market/stock-list.ts";
 import { DemoHint } from "./demo-hint.tsx";
 import { DemoPanel } from "./demo-panel.tsx";
 import { useHintDismissal } from "./hint-dismissal.ts";
 
 const NOW = Date.UTC(2026, 11, 18, 22, 5);
 
-const HINT = /Try other hours in the demo panel/;
+const HINT = /See the app at other market hours/;
 
 const FRAME_MS = 16;
-
-const FADE_FRAMES = 20;
-
-const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 
 const worker = setupWorker();
 
@@ -72,12 +63,6 @@ async function passTime(ms: number) {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
-async function passFrames(count: number) {
-  for (let frame = 0; frame < count; frame += 1) {
-    await passTime(FRAME_MS);
-  }
-}
-
 function listLoaded() {
   return page.getByText("List loaded").query() !== null;
 }
@@ -93,8 +78,7 @@ function withQueries(children: ReactNode, queryClient = new QueryClient()) {
 }
 
 function Page({ hasPanel = false }: { hasPanel?: boolean }) {
-  useLivePrices();
-  const hasList = useHasStockList();
+  const hasList = useStockList(() => true).data === true;
   const anchor = useRef<HTMLButtonElement>(null);
   const trigger = (
     <button ref={anchor} type="button">
@@ -113,25 +97,10 @@ function Page({ hasPanel = false }: { hasPanel?: boolean }) {
   );
 }
 
-function quietMarket(state: MarketState) {
-  const loads = { sockets: 0, openMarket: () => {} };
+function serveList() {
   const list: StockList = { time: NOW, stocks: [] };
 
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(list)),
-    http.get(`${API_PREFIX}${MARKET_STATUS_PATH}`, () => HttpResponse.json(statusOf(state))),
-    stream.addEventListener("connection", ({ client }) => {
-      loads.sockets += 1;
-      const message: StreamMessage = { type: "market", market: statusOf(state) };
-      client.send(JSON.stringify(message));
-      loads.openMarket = () => {
-        const opening: StreamMessage = { type: "market", market: statusOf("regular") };
-        client.send(JSON.stringify(opening));
-      };
-    }),
-  );
-
-  return loads;
+  worker.use(http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(list)));
 }
 
 test("picking other hours checks them at once, before the demo clock answers", async () => {
@@ -209,61 +178,36 @@ test("Follow New York time says what New York's market is doing now", async () =
   await expect.element(page.getByText("Market closed now")).toBeVisible();
 });
 
-test("while New York is quiet, the hint points at the panel 2 seconds after the list loads", async () => {
+test("on a first visit the hint describes the panel 2 seconds after the list loads", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const loads = quietMarket("after-hours");
+  serveList();
 
   await render(withQueries(<Page />));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 0);
+  await passTimeUntil(listLoaded);
   await passTime(1900);
 
   expect(page.getByText(HINT).query()).toBeNull();
 
   await passTime(200);
 
-  expect(page.getByText(HINT).query()).not.toBeNull();
-});
-
-test("during regular hours there's no hint, since live prices show the app at its best", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const loads = quietMarket("regular");
-
-  await render(withQueries(<Page />));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 0);
-  await passTime(2100);
-
-  expect(page.getByText(HINT).query()).toBeNull();
-});
-
-test("when the market opens, the hint keeps its words as it fades away", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const loads = quietMarket("after-hours");
-
-  await render(withQueries(<Page />));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 0);
-  await passTime(2100);
-  await passFrames(FADE_FRAMES);
-  loads.openMarket();
-  await passFrames(3);
-
-  expect(page.getByText(/after the close/).query()).not.toBeNull();
-
-  await passTimeUntil(() => page.getByRole("button", { name: "Got it" }).query() === null);
+  await expect
+    .element(page.getByText(HINT))
+    .toHaveTextContent("See the app at other market hours, or with a dropped or slow connection.");
 });
 
 test("Got it keeps the hint away, even when the page opens again", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const loads = quietMarket("closed");
+  serveList();
   const queryClient = new QueryClient();
 
   const firstVisit = await render(withQueries(<Page />, queryClient));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 0);
+  await passTimeUntil(listLoaded);
   await passTime(2100);
   await page.getByRole("button", { name: "Got it" }).click();
   await firstVisit.unmount();
 
   await render(withQueries(<Page />, queryClient));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 1);
+  await passTimeUntil(listLoaded);
   await passTime(2100);
 
   expect(page.getByText(HINT).query()).toBeNull();
@@ -271,19 +215,20 @@ test("Got it keeps the hint away, even when the page opens again", async () => {
 
 test("a click elsewhere closes the hint for the rest of the visit, even if it's drawn again", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const loads = quietMarket("closed");
+  serveList();
   const queryClient = new QueryClient();
 
   const firstDrawing = await render(withQueries(<Page />, queryClient));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 0);
+  await passTimeUntil(listLoaded);
   await passTime(2100);
-  await passFrames(FADE_FRAMES);
+  await passTimeUntil(() => page.getByText(HINT).query() !== null);
+  await passTime(300);
   await page.getByRole("button", { name: "Demo" }).click();
   await passTimeUntil(() => page.getByText(HINT).query() === null);
   await firstDrawing.unmount();
 
   await render(withQueries(<Page />, queryClient));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 1);
+  await passTimeUntil(listLoaded);
   await passTime(2100);
 
   expect(page.getByText(HINT).query()).toBeNull();
@@ -291,18 +236,21 @@ test("a click elsewhere closes the hint for the rest of the visit, even if it's 
 
 test("opening the panel dismisses the hint for good, since the reviewer has found it", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const loads = quietMarket("overnight");
+  serveList();
+  worker.use(
+    http.get(`${API_PREFIX}${MARKET_STATUS_PATH}`, () => HttpResponse.json(statusOf("regular"))),
+  );
   const queryClient = new QueryClient();
 
   const firstVisit = await render(withQueries(<Page hasPanel />, queryClient));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 0);
+  await passTimeUntil(listLoaded);
   await passTime(2100);
   await page.getByRole("button", { name: "Demo" }).click();
   await passTimeUntil(() => page.getByText(HINT).query() === null);
 
   await firstVisit.unmount();
   await render(withQueries(<Page hasPanel />, queryClient));
-  await passTimeUntil(() => listLoaded() && loads.sockets > 1);
+  await passTimeUntil(listLoaded);
   await passTime(2100);
 
   expect(page.getByText(HINT).query()).toBeNull();

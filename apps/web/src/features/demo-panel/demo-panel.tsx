@@ -16,7 +16,10 @@ import { Switch } from "@/ui/switch/switch.tsx";
 import { dismissHint } from "./hint-dismissal.ts";
 import styles from "./demo-panel.module.css";
 
-type DemoPanelProps = Pick<ComponentProps<typeof Popover>, "trigger" | "side" | "align">;
+type DemoPanelProps = Pick<
+  ComponentProps<typeof Popover>,
+  "trigger" | "side" | "align" | "positionMethod"
+>;
 
 const HOURS_LABELS: Record<DemoHours, () => string> = {
   "new-york": m.demo_hours_new_york,
@@ -101,7 +104,7 @@ function dismissHintOnOpen(open: boolean) {
   }
 }
 
-export function DemoPanel({ trigger, side, align }: DemoPanelProps) {
+export function DemoPanel({ trigger, side, align, positionMethod }: DemoPanelProps) {
   return (
     <Popover
       trigger={trigger}
@@ -110,6 +113,7 @@ export function DemoPanel({ trigger, side, align }: DemoPanelProps) {
       closeLabel={m.demo_close()}
       side={side}
       align={align}
+      positionMethod={positionMethod}
       onOpenChange={dismissHintOnOpen}
     >
       <HoursChoice />

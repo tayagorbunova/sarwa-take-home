@@ -14,6 +14,7 @@ type PopoverProps = {
   closeLabel: string;
   side: NonNullable<Positioner["side"]>;
   align: NonNullable<Positioner["align"]>;
+  positionMethod?: Positioner["positionMethod"];
   onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 };
@@ -27,6 +28,7 @@ export function Popover({
   closeLabel,
   side,
   align,
+  positionMethod,
   onOpenChange,
   children,
 }: PopoverProps) {
@@ -37,6 +39,7 @@ export function Popover({
         <BasePopover.Positioner
           side={side}
           align={align}
+          positionMethod={positionMethod}
           sideOffset={TRIGGER_GAP}
           collisionPadding={SCREEN_EDGE_GAP}
           className={styles.positioner}

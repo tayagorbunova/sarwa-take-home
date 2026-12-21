@@ -2,6 +2,7 @@ import { createLink, Link, Outlet } from "@tanstack/react-router";
 import { ThemeSwitch } from "@/features/theme";
 import { m } from "@/paraglide/messages.js";
 import { Navigation, NavigationLink } from "@/ui/navigation/navigation.tsx";
+import { FrameDemo } from "./frame-demo.tsx";
 import styles from "./site-frame.module.css";
 
 const SectionLink = createLink(NavigationLink);
@@ -21,6 +22,7 @@ export function SiteFrame() {
         </Navigation>
         <div className={styles.end}>
           <ThemeSwitch />
+          <FrameDemo />
         </div>
       </header>
       <main className={styles.content}>

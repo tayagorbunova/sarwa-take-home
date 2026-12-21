@@ -1,22 +1,15 @@
-import type { MarketState } from "@sarwa-take-home/contracts";
 import { type ComponentProps, useEffect, useState } from "react";
-import { useDemoSettings } from "@/market/demo/demo-settings.ts";
-import { useMarketStatus } from "@/market/live-prices.ts";
 import { useHasStockList } from "@/market/stock-list.ts";
 import { m } from "@/paraglide/messages.js";
 import { type CloseReason, Tip } from "@/ui/tip/tip.tsx";
 import { closeHintForVisit, dismissHint, useHintDismissal } from "./hint-dismissal.ts";
 
-type DemoHintProps = Pick<ComponentProps<typeof Tip>, "anchor" | "side" | "align">;
+type DemoHintProps = Pick<
+  ComponentProps<typeof Tip>,
+  "anchor" | "side" | "align" | "positionMethod"
+>;
 
 const HINT_DELAY_MS = 2000;
-
-const QUIET_TEXT: Record<Exclude<MarketState, "regular">, () => string> = {
-  overnight: m.demo_hint_overnight,
-  "pre-market": m.demo_hint_pre_market,
-  "after-hours": m.demo_hint_after_hours,
-  closed: m.demo_hint_closed,
-};
 
 function useListSettled() {
   const hasList = useHasStockList();
@@ -35,16 +28,11 @@ function useListSettled() {
   return isSettled;
 }
 
-export function DemoHint({ anchor, side, align }: DemoHintProps) {
+export function DemoHint({ anchor, side, align, positionMethod }: DemoHintProps) {
   const isSettled = useListSettled();
-  const status = useMarketStatus();
-  const followsNewYork = useDemoSettings((settings) => settings.hours === "new-york");
   const isDismissed = useHintDismissal((dismissal) => dismissal.isDismissed);
   const isClosedForVisit = useHintDismissal((dismissal) => dismissal.isClosedForVisit);
-  const quietState = status === undefined || status.state === "regular" ? undefined : status.state;
-  const text = quietState === undefined ? "" : QUIET_TEXT[quietState]();
-  const isOpen =
-    isSettled && quietState !== undefined && followsNewYork && !isDismissed && !isClosedForVisit;
+  const isOpen = isSettled && !isDismissed && !isClosedForVisit;
 
   function close(reason: CloseReason) {
     if (reason === "dismiss") {
@@ -59,10 +47,11 @@ export function DemoHint({ anchor, side, align }: DemoHintProps) {
       anchor={anchor}
       open={isOpen}
       onClose={close}
-      text={text}
+      text={m.demo_hint()}
       dismissLabel={m.demo_hint_dismiss()}
       side={side}
       align={align}
+      positionMethod={positionMethod}
     />
   );
 }
