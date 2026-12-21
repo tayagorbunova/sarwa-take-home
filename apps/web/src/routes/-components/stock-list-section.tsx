@@ -7,6 +7,8 @@ import styles from "./stock-list-section.module.css";
 type Example = {
   caption: string;
   status: ComponentProps<typeof StockList>["status"];
+  view?: ComponentProps<typeof StockList>["view"];
+  starred?: readonly string[];
   query: string;
   width: "list" | "narrow" | "phone";
 };
@@ -71,6 +73,8 @@ const STRESS_STOCKS = [
   listed("LLY", "Eli Lilly", "1302.70", "1317.42"),
 ];
 
+const STARRED_AT_FIRST = ["AAPL", "NVDA", "DIA"];
+
 const EXAMPLES: readonly Example[] = [
   { caption: "Loading", status: { kind: "loading" }, query: "", width: "list" },
   {
@@ -118,6 +122,21 @@ const EXAMPLES: readonly Example[] = [
     width: "list",
   },
   {
+    caption: "Watchlist: only starred stocks. Unstarring one removes its row at once.",
+    status: { kind: "ready", stocks: STOCKS, isFrozen: false },
+    view: "watchlist",
+    query: "",
+    width: "list",
+  },
+  {
+    caption: "Empty watchlist, with no search",
+    status: { kind: "ready", stocks: STOCKS, isFrozen: false },
+    view: "watchlist",
+    starred: [],
+    query: "",
+    width: "phone",
+  },
+  {
     caption: "No match, with a long query",
     status: { kind: "ready", stocks: STOCKS, isFrozen: false },
     query: "berkshirehathawayclassashares",
@@ -132,12 +151,29 @@ const EXAMPLES: readonly Example[] = [
 ];
 
 function ExampleList({ example }: { example: Example }) {
+  const [view, setView] = useState(example.view ?? "all");
   const [query, setQuery] = useState(example.query);
+  const [watchlist, setWatchlist] = useState<ReadonlySet<string>>(
+    new Set(example.starred ?? STARRED_AT_FIRST),
+  );
+
+  function star(stock: Stock) {
+    setWatchlist((symbols) => new Set(symbols).add(stock.symbol));
+  }
+
+  function unstar(stock: Stock) {
+    setWatchlist((symbols) => new Set([...symbols].filter((symbol) => symbol !== stock.symbol)));
+  }
 
   return (
     <div className={styles.frame} data-width={example.width}>
       <StockList
         status={example.status}
+        view={view}
+        onViewChange={setView}
+        watchlist={watchlist}
+        onStar={star}
+        onUnstar={unstar}
         query={query}
         onQueryChange={setQuery}
         onRetry={() => {}}
@@ -150,7 +186,7 @@ export function StockListSection() {
   return (
     <GallerySection
       title="Stock list"
-      description="Each stock’s logo, name and symbol, its trend line for the day, its live price and the change since the last close. Search matches any part of a name or the start of a symbol. While the list loads, placeholder bars stand in for the rows. While the connection is down, prices stop and turn grey, with their changes and trend lines, until it’s back. Screen readers hear when the list is loading, how many stocks show once it loads or a search changes, and when it fails. Try again moves focus to the heading."
+      description="All shows every stock, and Watchlist only the starred ones, with their count. Each stock’s logo, name and symbol, a star that adds it to the watchlist or takes it out, its trend line for the day, its live price and the change since the last close. Search matches any part of a name or the start of a symbol. While the list loads, placeholder bars stand in for the rows. While the connection is down, prices stop and turn grey, with their changes and trend lines, until it’s back. An empty watchlist says so and hides the search. When a row leaves the Watchlist view, focus moves to the next row’s star, or the one above if it was the last row, or to the heading if none is left. Screen readers hear when the list is loading, how many stocks show once it loads or a search changes, and when it fails. Try again moves focus to the heading."
     >
       <GalleryExamples layout="column">
         {EXAMPLES.map((example) => (

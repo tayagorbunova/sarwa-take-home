@@ -17,6 +17,7 @@ import { SegmentedControlSection } from "./segmented-control-section.tsx";
 import { ShapeSection } from "./shape-section.tsx";
 import { SkeletonSection } from "./skeleton-section.tsx";
 import { SparklineSection } from "./sparkline-section.tsx";
+import { StarButtonSection } from "./star-button-section.tsx";
 import { StockListSection } from "./stock-list-section.tsx";
 import { StockLogoSection } from "./stock-logo-section.tsx";
 import { SwitchSection } from "./switch-section.tsx";
@@ -41,6 +42,7 @@ export function ComponentsPage() {
       <SegmentedControlSection />
       <ButtonSection />
       <IconButtonSection />
+      <StarButtonSection />
       <NavigationSection />
       <SparklineSection />
       <SearchFieldSection />

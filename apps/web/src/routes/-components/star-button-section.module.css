@@ -1,0 +1,10 @@
+.rows {
+  display: grid;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
