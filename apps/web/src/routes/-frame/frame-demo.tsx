@@ -12,7 +12,7 @@ export function FrameDemo() {
   const isWide = useMediaQuery(WIDE);
   const opener = useRef<HTMLButtonElement>(null);
   const side = isWide ? "inline-end" : "top";
-  const align = isWide ? "end" : "center";
+  const align = isWide ? "start" : "center";
   const trigger = isWide ? (
     <NavigationButton ref={opener} icon={SlidersHorizontalIcon}>
       {m.demo_title()}

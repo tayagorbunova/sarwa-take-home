@@ -12,6 +12,8 @@ type StarButtonProps = {
 
 export const STAR_GROUP_CLASS = styles.group;
 
+export const STAR_AFTER_TEXT_CLASS = styles.afterText;
+
 export function StarButton({
   label,
   isStarred,

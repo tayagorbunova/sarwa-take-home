@@ -16,8 +16,10 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
 import { ToastRegion } from "@/ui/toast/toast.tsx";
+import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { LiveStockList } from "./live-stock-list.tsx";
 import type { ListView } from "./stock-list.tsx";
+import type { RowLinkProps } from "./stock-row.tsx";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 
@@ -26,7 +28,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: "error" });
+  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
 afterEach(() => {
@@ -72,10 +74,23 @@ const failingStocks = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
   HttpResponse.json(null, { status: 500 }),
 );
 
+function RowLink({ symbol, ...props }: RowLinkProps) {
+  return <a {...props} href={`#${symbol}`} />;
+}
+
 function ListWithView() {
   const [view, setView] = useState<ListView>("all");
+  const [query, setQuery] = useState("");
 
-  return <LiveStockList view={view} onViewChange={setView} />;
+  return (
+    <LiveStockList
+      view={view}
+      onViewChange={setView}
+      query={query}
+      onQueryChange={setQuery}
+      rowLink={RowLink}
+    />
+  );
 }
 
 function LivePage() {

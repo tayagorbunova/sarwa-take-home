@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import { BackLinkExamples } from "./back-link-examples.tsx";
 import { ButtonExamples } from "./button-examples.tsx";
 import { ChoiceListExamples } from "./choice-list-examples.tsx";
 import { ChangeTextExamples } from "./change-text-examples.tsx";
@@ -8,6 +9,7 @@ import { GalleryEntry, GalleryGroup, GalleryNote } from "./gallery.tsx";
 import { IconButtonExamples } from "./icon-button-examples.tsx";
 import { NavigationExamples } from "./navigation-examples.tsx";
 import { PopoverExamples } from "./popover-examples.tsx";
+import { PriceChartExamples } from "./price-chart-examples.tsx";
 import { SearchFieldExamples } from "./search-field-examples.tsx";
 import { SegmentedControlExamples } from "./segmented-control-examples.tsx";
 import { SkeletonExamples } from "./skeleton-examples.tsx";
@@ -39,11 +41,13 @@ const GROUPS: readonly Group[] = [
       </>
     ),
     entries: [
+      { name: "Back link", Examples: BackLinkExamples },
       { name: "Button", Examples: ButtonExamples },
       { name: "Choice list", Examples: ChoiceListExamples },
       { name: "Icon button", Examples: IconButtonExamples },
       { name: "Navigation", Examples: NavigationExamples },
       { name: "Popover", Examples: PopoverExamples },
+      { name: "Price chart", Examples: PriceChartExamples },
       { name: "Search field", Examples: SearchFieldExamples },
       { name: "Segmented control", Examples: SegmentedControlExamples },
       { name: "Skeleton", Examples: SkeletonExamples },

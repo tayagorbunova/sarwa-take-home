@@ -35,6 +35,10 @@
     color: var(--color-text-muted);
   }
 
+  &[data-caret-side="end"] .caret {
+    order: 1;
+  }
+
   &[data-move="up"] {
     --flash: var(--flash-gain);
   }

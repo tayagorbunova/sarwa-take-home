@@ -2,6 +2,11 @@ import { afterEach, vi } from "vitest";
 import { cleanup } from "vitest-browser-react";
 import type * as Zustand from "zustand";
 
+const colorScheme = document.createElement("meta");
+colorScheme.name = "color-scheme";
+colorScheme.content = "light dark";
+document.head.append(colorScheme);
+
 const storeResets = vi.hoisted(() => new Set<() => void>());
 
 vi.mock("zustand", async (importOriginal) => {

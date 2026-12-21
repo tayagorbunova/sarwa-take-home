@@ -22,6 +22,7 @@ import {
   useDemoSettings,
 } from "@/market/demo/demo-settings.ts";
 import { useStockList } from "@/market/stock-list.ts";
+import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { DemoHint } from "./demo-hint.tsx";
 import { DemoPanel } from "./demo-panel.tsx";
 import { useHintDismissal } from "./hint-dismissal.ts";
@@ -35,7 +36,7 @@ const FRAME_MS = 16;
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: "error" });
+  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
 beforeEach(async () => {

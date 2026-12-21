@@ -11,6 +11,7 @@ import { setupWorker } from "msw/browser";
 import { HttpResponse, http } from "msw/http";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
+import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { chooseHours } from "./demo/demo-settings.ts";
 import { useStockList } from "./stock-list.ts";
 
@@ -21,7 +22,7 @@ const SERVER_CLOCK_AT_LOAD = Date.UTC(2026, 11, 18, 19, 14, 30);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: "error" });
+  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
 afterEach(async () => {

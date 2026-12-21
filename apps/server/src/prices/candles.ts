@@ -1,6 +1,17 @@
-import type { Candle, Period } from "@sarwa-take-home/contracts";
+import {
+  type Candle,
+  type CandleLength,
+  coversRegularHoursOnly,
+  type Period,
+  type RegularHoursCandleLength,
+} from "@sarwa-take-home/contracts";
 import { LRUCache } from "lru-cache";
-import { latestTradingDay, type TradingDay } from "../market/calendar.ts";
+import {
+  latestTradingDay,
+  TRADING_DAY_COUNT,
+  type TradingDay,
+  tradingDayAtIndex,
+} from "../market/calendar.ts";
 import { CANDLE_LENGTHS, closesInWindow, type MultiDayPeriod, periodWindow } from "./periods.ts";
 import { forEachTrade, type StockModel } from "./price-path.ts";
 import { priceText } from "./price-text.ts";
@@ -10,6 +21,7 @@ const FINISHED_DAYS_CACHED = 256;
 
 type CandleCents = {
   time: number;
+  end: number;
   open: number;
   high: number;
   low: number;
@@ -22,8 +34,14 @@ type CandleDay = {
   step: number;
 };
 
-function candleStep(period: "1D" | "1W") {
-  return Temporal.Duration.from(CANDLE_LENGTHS[period]).total("milliseconds");
+const SESSION_GROUPS: Readonly<Record<RegularHoursCandleLength, (day: TradingDay) => string>> = {
+  P1D: (day) => day.date,
+  P1W: (day) => day.week,
+  P1M: (day) => day.month,
+};
+
+function candleStep(length: CandleLength) {
+  return Temporal.Duration.from(length).total("milliseconds");
 }
 
 function toCandle(candle: CandleCents): Candle {
@@ -57,6 +75,7 @@ function intradayCandles(model: StockModel, day: TradingDay, step: number, until
     const time = day.start + (Math.ceil((trade.time - day.start) / step) - 1) * step;
     addToCandle(candles, time, {
       time,
+      end: Math.min(time + step, day.end),
       open: trade.cents,
       high: trade.cents,
       low: trade.cents,
@@ -65,6 +84,22 @@ function intradayCandles(model: StockModel, day: TradingDay, step: number, until
   });
 
   return [...candles.values()];
+}
+
+function lastCloseOfGroup(day: TradingDay, group: (day: TradingDay) => string) {
+  let last = day;
+
+  for (let index = day.index + 1; index < TRADING_DAY_COUNT; index += 1) {
+    const next = tradingDayAtIndex(index);
+
+    if (group(next) !== group(day)) {
+      break;
+    }
+
+    last = next;
+  }
+
+  return last.regularClose;
 }
 
 function groupedCandles(
@@ -80,7 +115,9 @@ function groupedCandles(
     const summary = sessions.summaryAt(model, day, now);
 
     if (summary) {
-      addToCandle(candles, group(day), { ...summary, time: day.regularOpen });
+      const key = group(day);
+      const end = candles.get(key)?.end ?? lastCloseOfGroup(day, group);
+      addToCandle(candles, key, { ...summary, time: day.regularOpen, end });
     }
   }
 
@@ -106,33 +143,26 @@ export function createCandles(sessions: RegularSessions) {
 
   function multiDayCandles(model: StockModel, period: MultiDayPeriod, now: number) {
     const window = periodWindow(period, now);
-    const days = closesInWindow(window);
+    const length = CANDLE_LENGTHS[period];
 
-    switch (period) {
-      case "1W": {
-        const step = candleStep("1W");
-
-        return window.days.flatMap((day) =>
-          dayCandles(model, day, step, now).filter((candle) => candle.time + step > window.from),
-        );
-      }
-      case "1M":
-      case "3M":
-        return groupedCandles(model, sessions, days, now, (day) => day.date);
-      case "1Y":
-        return groupedCandles(model, sessions, days, now, (day) => day.week);
-      case "5Y":
-        return groupedCandles(model, sessions, days, now, (day) => day.month);
+    if (coversRegularHoursOnly(length)) {
+      return groupedCandles(model, sessions, closesInWindow(window), now, SESSION_GROUPS[length]);
     }
+
+    const step = candleStep(length);
+
+    return window.days.flatMap((day) =>
+      dayCandles(model, day, step, now).filter((candle) => candle.end > window.from),
+    );
   }
 
   function periodCandles(model: StockModel, period: Period, now: number) {
     const candles =
       period === "1D"
-        ? dayCandles(model, latestTradingDay(now), candleStep("1D"), now)
+        ? dayCandles(model, latestTradingDay(now), candleStep(CANDLE_LENGTHS[period]), now)
         : multiDayCandles(model, period, now);
 
-    return candles.map(toCandle);
+    return { candles: candles.map(toCandle), lastCandleEndsAt: candles.at(-1)?.end ?? null };
   }
 
   return { periodCandles };

@@ -27,6 +27,7 @@
   display: none;
 }
 
+.sections,
 .end {
   display: flex;
 }
@@ -95,6 +96,11 @@
         scale: 0.96;
       }
     }
+  }
+
+  .sections {
+    flex-direction: column;
+    gap: var(--space-1);
   }
 
   .end {

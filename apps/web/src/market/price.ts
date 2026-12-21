@@ -48,15 +48,17 @@ export function formatPrice(price: number) {
   return PRICE.format(toCents(price) / CENTS_PER_DOLLAR);
 }
 
+export function formatUnsignedPercent(change: PriceChange) {
+  return PERCENT.format(Math.abs((change.to - change.from) / change.from));
+}
+
 export function formatChange(change: PriceChange) {
-  const amount = change.to - change.from;
-  const cents = toCents(amount);
-  const percent = Math.abs(amount / change.from);
+  const cents = toCents(change.to - change.from);
   const direction = directionOf(cents);
 
   return {
     direction,
     amount: AMOUNT.format(cents / CENTS_PER_DOLLAR),
-    percent: `${SIGNS[direction]}${PERCENT.format(percent)}`,
+    percent: `${SIGNS[direction]}${formatUnsignedPercent(change)}`,
   };
 }

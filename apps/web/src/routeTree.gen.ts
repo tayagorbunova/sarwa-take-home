@@ -10,40 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as FrameRouteImport } from './routes/_frame'
-import { Route as FrameIndexRouteImport } from './routes/_frame.index'
+import { Route as FrameLiveRouteImport } from './routes/_frame._live'
 import { Route as FrameComponentsRouteImport } from './routes/_frame.components'
-import { Route as LabCandlesRouteImport } from './routes/lab/candles'
-import { Route as LabConnectionRouteImport } from './routes/lab/connection'
-import { Route as LabDemoPanelRouteImport } from './routes/lab/demo-panel'
-import { Route as LabKeyNumbersRouteImport } from './routes/lab/key-numbers'
-import { Route as LabLayoutRouteImport } from './routes/lab/layout'
-import { Route as LabMarketStatusRouteImport } from './routes/lab/market-status'
-import { Route as LabStockListRouteImport } from './routes/lab/stock-list'
-import { Route as LabStockPageRouteImport } from './routes/lab/stock-page'
-import { Route as LabCandlesIndexRouteImport } from './routes/lab/candles/index'
-import { Route as LabCandlesComponentsRouteImport } from './routes/lab/candles/components'
-import { Route as LabCandlesDocsRouteImport } from './routes/lab/candles/docs'
-import { Route as LabConnectionIndexRouteImport } from './routes/lab/connection/index'
-import { Route as LabConnectionComponentsRouteImport } from './routes/lab/connection/components'
-import { Route as LabConnectionDocsRouteImport } from './routes/lab/connection/docs'
-import { Route as LabDemoPanelIndexRouteImport } from './routes/lab/demo-panel/index'
-import { Route as LabDemoPanelComponentsRouteImport } from './routes/lab/demo-panel/components'
-import { Route as LabDemoPanelDocsRouteImport } from './routes/lab/demo-panel/docs'
-import { Route as LabLayoutIndexRouteImport } from './routes/lab/layout/index'
-import { Route as LabLayoutComponentsRouteImport } from './routes/lab/layout/components'
-import { Route as LabLayoutDocsRouteImport } from './routes/lab/layout/docs'
-import { Route as LabCandlesStocksSymbolRouteImport } from './routes/lab/candles/stocks.$symbol'
-import { Route as LabConnectionStocksSymbolRouteImport } from './routes/lab/connection/stocks.$symbol'
-import { Route as LabDemoPanelStocksSymbolRouteImport } from './routes/lab/demo-panel/stocks.$symbol'
-import { Route as LabLayoutStocksSymbolRouteImport } from './routes/lab/layout/stocks.$symbol'
+import { Route as FrameLiveIndexRouteImport } from './routes/_frame._live.index'
+import { Route as FrameLiveStocksSymbolRouteImport } from './routes/_frame._live.stocks.$symbol'
 
 const FrameRoute = FrameRouteImport.update({
   id: '/_frame',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FrameIndexRoute = FrameIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const FrameLiveRoute = FrameLiveRouteImport.update({
+  id: '/_live',
   getParentRoute: () => FrameRoute,
 } as any)
 const FrameComponentsRoute = FrameComponentsRouteImport.update({
@@ -51,305 +28,51 @@ const FrameComponentsRoute = FrameComponentsRouteImport.update({
   path: '/components',
   getParentRoute: () => FrameRoute,
 } as any)
-const LabCandlesRoute = LabCandlesRouteImport.update({
-  id: '/lab/candles',
-  path: '/lab/candles',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabConnectionRoute = LabConnectionRouteImport.update({
-  id: '/lab/connection',
-  path: '/lab/connection',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabDemoPanelRoute = LabDemoPanelRouteImport.update({
-  id: '/lab/demo-panel',
-  path: '/lab/demo-panel',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabKeyNumbersRoute = LabKeyNumbersRouteImport.update({
-  id: '/lab/key-numbers',
-  path: '/lab/key-numbers',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabLayoutRoute = LabLayoutRouteImport.update({
-  id: '/lab/layout',
-  path: '/lab/layout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabMarketStatusRoute = LabMarketStatusRouteImport.update({
-  id: '/lab/market-status',
-  path: '/lab/market-status',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabStockListRoute = LabStockListRouteImport.update({
-  id: '/lab/stock-list',
-  path: '/lab/stock-list',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabStockPageRoute = LabStockPageRouteImport.update({
-  id: '/lab/stock-page',
-  path: '/lab/stock-page',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabCandlesIndexRoute = LabCandlesIndexRouteImport.update({
+const FrameLiveIndexRoute = FrameLiveIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => LabCandlesRoute,
+  getParentRoute: () => FrameLiveRoute,
 } as any)
-const LabCandlesComponentsRoute = LabCandlesComponentsRouteImport.update({
-  id: '/components',
-  path: '/components',
-  getParentRoute: () => LabCandlesRoute,
-} as any)
-const LabCandlesDocsRoute = LabCandlesDocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => LabCandlesRoute,
-} as any)
-const LabConnectionIndexRoute = LabConnectionIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LabConnectionRoute,
-} as any)
-const LabConnectionComponentsRoute = LabConnectionComponentsRouteImport.update({
-  id: '/components',
-  path: '/components',
-  getParentRoute: () => LabConnectionRoute,
-} as any)
-const LabConnectionDocsRoute = LabConnectionDocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => LabConnectionRoute,
-} as any)
-const LabDemoPanelIndexRoute = LabDemoPanelIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LabDemoPanelRoute,
-} as any)
-const LabDemoPanelComponentsRoute = LabDemoPanelComponentsRouteImport.update({
-  id: '/components',
-  path: '/components',
-  getParentRoute: () => LabDemoPanelRoute,
-} as any)
-const LabDemoPanelDocsRoute = LabDemoPanelDocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => LabDemoPanelRoute,
-} as any)
-const LabLayoutIndexRoute = LabLayoutIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LabLayoutRoute,
-} as any)
-const LabLayoutComponentsRoute = LabLayoutComponentsRouteImport.update({
-  id: '/components',
-  path: '/components',
-  getParentRoute: () => LabLayoutRoute,
-} as any)
-const LabLayoutDocsRoute = LabLayoutDocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => LabLayoutRoute,
-} as any)
-const LabCandlesStocksSymbolRoute = LabCandlesStocksSymbolRouteImport.update({
+const FrameLiveStocksSymbolRoute = FrameLiveStocksSymbolRouteImport.update({
   id: '/stocks/$symbol',
   path: '/stocks/$symbol',
-  getParentRoute: () => LabCandlesRoute,
-} as any)
-const LabConnectionStocksSymbolRoute =
-  LabConnectionStocksSymbolRouteImport.update({
-    id: '/stocks/$symbol',
-    path: '/stocks/$symbol',
-    getParentRoute: () => LabConnectionRoute,
-  } as any)
-const LabDemoPanelStocksSymbolRoute =
-  LabDemoPanelStocksSymbolRouteImport.update({
-    id: '/stocks/$symbol',
-    path: '/stocks/$symbol',
-    getParentRoute: () => LabDemoPanelRoute,
-  } as any)
-const LabLayoutStocksSymbolRoute = LabLayoutStocksSymbolRouteImport.update({
-  id: '/stocks/$symbol',
-  path: '/stocks/$symbol',
-  getParentRoute: () => LabLayoutRoute,
+  getParentRoute: () => FrameLiveRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof FrameIndexRoute
+  '/': typeof FrameLiveIndexRoute
   '/components': typeof FrameComponentsRoute
-  '/lab/candles': typeof LabCandlesRouteWithChildren
-  '/lab/connection': typeof LabConnectionRouteWithChildren
-  '/lab/demo-panel': typeof LabDemoPanelRouteWithChildren
-  '/lab/key-numbers': typeof LabKeyNumbersRoute
-  '/lab/layout': typeof LabLayoutRouteWithChildren
-  '/lab/market-status': typeof LabMarketStatusRoute
-  '/lab/stock-list': typeof LabStockListRoute
-  '/lab/stock-page': typeof LabStockPageRoute
-  '/lab/candles/components': typeof LabCandlesComponentsRoute
-  '/lab/candles/docs': typeof LabCandlesDocsRoute
-  '/lab/connection/components': typeof LabConnectionComponentsRoute
-  '/lab/connection/docs': typeof LabConnectionDocsRoute
-  '/lab/demo-panel/components': typeof LabDemoPanelComponentsRoute
-  '/lab/demo-panel/docs': typeof LabDemoPanelDocsRoute
-  '/lab/layout/components': typeof LabLayoutComponentsRoute
-  '/lab/layout/docs': typeof LabLayoutDocsRoute
-  '/lab/candles/': typeof LabCandlesIndexRoute
-  '/lab/connection/': typeof LabConnectionIndexRoute
-  '/lab/demo-panel/': typeof LabDemoPanelIndexRoute
-  '/lab/layout/': typeof LabLayoutIndexRoute
-  '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
-  '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
-  '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
-  '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
+  '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof FrameLiveIndexRoute
   '/components': typeof FrameComponentsRoute
-  '/lab/key-numbers': typeof LabKeyNumbersRoute
-  '/lab/market-status': typeof LabMarketStatusRoute
-  '/lab/stock-list': typeof LabStockListRoute
-  '/lab/stock-page': typeof LabStockPageRoute
-  '/': typeof FrameIndexRoute
-  '/lab/candles/components': typeof LabCandlesComponentsRoute
-  '/lab/candles/docs': typeof LabCandlesDocsRoute
-  '/lab/connection/components': typeof LabConnectionComponentsRoute
-  '/lab/connection/docs': typeof LabConnectionDocsRoute
-  '/lab/demo-panel/components': typeof LabDemoPanelComponentsRoute
-  '/lab/demo-panel/docs': typeof LabDemoPanelDocsRoute
-  '/lab/layout/components': typeof LabLayoutComponentsRoute
-  '/lab/layout/docs': typeof LabLayoutDocsRoute
-  '/lab/candles': typeof LabCandlesIndexRoute
-  '/lab/connection': typeof LabConnectionIndexRoute
-  '/lab/demo-panel': typeof LabDemoPanelIndexRoute
-  '/lab/layout': typeof LabLayoutIndexRoute
-  '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
-  '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
-  '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
-  '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
+  '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_frame': typeof FrameRouteWithChildren
+  '/_frame/_live': typeof FrameLiveRouteWithChildren
   '/_frame/components': typeof FrameComponentsRoute
-  '/lab/candles': typeof LabCandlesRouteWithChildren
-  '/lab/connection': typeof LabConnectionRouteWithChildren
-  '/lab/demo-panel': typeof LabDemoPanelRouteWithChildren
-  '/lab/key-numbers': typeof LabKeyNumbersRoute
-  '/lab/layout': typeof LabLayoutRouteWithChildren
-  '/lab/market-status': typeof LabMarketStatusRoute
-  '/lab/stock-list': typeof LabStockListRoute
-  '/lab/stock-page': typeof LabStockPageRoute
-  '/_frame/': typeof FrameIndexRoute
-  '/lab/candles/components': typeof LabCandlesComponentsRoute
-  '/lab/candles/docs': typeof LabCandlesDocsRoute
-  '/lab/connection/components': typeof LabConnectionComponentsRoute
-  '/lab/connection/docs': typeof LabConnectionDocsRoute
-  '/lab/demo-panel/components': typeof LabDemoPanelComponentsRoute
-  '/lab/demo-panel/docs': typeof LabDemoPanelDocsRoute
-  '/lab/layout/components': typeof LabLayoutComponentsRoute
-  '/lab/layout/docs': typeof LabLayoutDocsRoute
-  '/lab/candles/': typeof LabCandlesIndexRoute
-  '/lab/connection/': typeof LabConnectionIndexRoute
-  '/lab/demo-panel/': typeof LabDemoPanelIndexRoute
-  '/lab/layout/': typeof LabLayoutIndexRoute
-  '/lab/candles/stocks/$symbol': typeof LabCandlesStocksSymbolRoute
-  '/lab/connection/stocks/$symbol': typeof LabConnectionStocksSymbolRoute
-  '/lab/demo-panel/stocks/$symbol': typeof LabDemoPanelStocksSymbolRoute
-  '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
+  '/_frame/_live/': typeof FrameLiveIndexRoute
+  '/_frame/_live/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/components'
-    | '/lab/candles'
-    | '/lab/connection'
-    | '/lab/demo-panel'
-    | '/lab/key-numbers'
-    | '/lab/layout'
-    | '/lab/market-status'
-    | '/lab/stock-list'
-    | '/lab/stock-page'
-    | '/lab/candles/components'
-    | '/lab/candles/docs'
-    | '/lab/connection/components'
-    | '/lab/connection/docs'
-    | '/lab/demo-panel/components'
-    | '/lab/demo-panel/docs'
-    | '/lab/layout/components'
-    | '/lab/layout/docs'
-    | '/lab/candles/'
-    | '/lab/connection/'
-    | '/lab/demo-panel/'
-    | '/lab/layout/'
-    | '/lab/candles/stocks/$symbol'
-    | '/lab/connection/stocks/$symbol'
-    | '/lab/demo-panel/stocks/$symbol'
-    | '/lab/layout/stocks/$symbol'
+  fullPaths: '/' | '/components' | '/stocks/$symbol'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/components'
-    | '/lab/key-numbers'
-    | '/lab/market-status'
-    | '/lab/stock-list'
-    | '/lab/stock-page'
-    | '/'
-    | '/lab/candles/components'
-    | '/lab/candles/docs'
-    | '/lab/connection/components'
-    | '/lab/connection/docs'
-    | '/lab/demo-panel/components'
-    | '/lab/demo-panel/docs'
-    | '/lab/layout/components'
-    | '/lab/layout/docs'
-    | '/lab/candles'
-    | '/lab/connection'
-    | '/lab/demo-panel'
-    | '/lab/layout'
-    | '/lab/candles/stocks/$symbol'
-    | '/lab/connection/stocks/$symbol'
-    | '/lab/demo-panel/stocks/$symbol'
-    | '/lab/layout/stocks/$symbol'
+  to: '/' | '/components' | '/stocks/$symbol'
   id:
     | '__root__'
     | '/_frame'
+    | '/_frame/_live'
     | '/_frame/components'
-    | '/lab/candles'
-    | '/lab/connection'
-    | '/lab/demo-panel'
-    | '/lab/key-numbers'
-    | '/lab/layout'
-    | '/lab/market-status'
-    | '/lab/stock-list'
-    | '/lab/stock-page'
-    | '/_frame/'
-    | '/lab/candles/components'
-    | '/lab/candles/docs'
-    | '/lab/connection/components'
-    | '/lab/connection/docs'
-    | '/lab/demo-panel/components'
-    | '/lab/demo-panel/docs'
-    | '/lab/layout/components'
-    | '/lab/layout/docs'
-    | '/lab/candles/'
-    | '/lab/connection/'
-    | '/lab/demo-panel/'
-    | '/lab/layout/'
-    | '/lab/candles/stocks/$symbol'
-    | '/lab/connection/stocks/$symbol'
-    | '/lab/demo-panel/stocks/$symbol'
-    | '/lab/layout/stocks/$symbol'
+    | '/_frame/_live/'
+    | '/_frame/_live/stocks/$symbol'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   FrameRoute: typeof FrameRouteWithChildren
-  LabCandlesRoute: typeof LabCandlesRouteWithChildren
-  LabConnectionRoute: typeof LabConnectionRouteWithChildren
-  LabDemoPanelRoute: typeof LabDemoPanelRouteWithChildren
-  LabKeyNumbersRoute: typeof LabKeyNumbersRoute
-  LabLayoutRoute: typeof LabLayoutRouteWithChildren
-  LabMarketStatusRoute: typeof LabMarketStatusRoute
-  LabStockListRoute: typeof LabStockListRoute
-  LabStockPageRoute: typeof LabStockPageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -361,11 +84,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrameRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_frame/': {
-      id: '/_frame/'
-      path: '/'
+    '/_frame/_live': {
+      id: '/_frame/_live'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof FrameIndexRouteImport
+      preLoaderRoute: typeof FrameLiveRouteImport
       parentRoute: typeof FrameRoute
     }
     '/_frame/components': {
@@ -375,271 +98,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrameComponentsRouteImport
       parentRoute: typeof FrameRoute
     }
-    '/lab/candles': {
-      id: '/lab/candles'
-      path: '/lab/candles'
-      fullPath: '/lab/candles'
-      preLoaderRoute: typeof LabCandlesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/connection': {
-      id: '/lab/connection'
-      path: '/lab/connection'
-      fullPath: '/lab/connection'
-      preLoaderRoute: typeof LabConnectionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/demo-panel': {
-      id: '/lab/demo-panel'
-      path: '/lab/demo-panel'
-      fullPath: '/lab/demo-panel'
-      preLoaderRoute: typeof LabDemoPanelRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/key-numbers': {
-      id: '/lab/key-numbers'
-      path: '/lab/key-numbers'
-      fullPath: '/lab/key-numbers'
-      preLoaderRoute: typeof LabKeyNumbersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/layout': {
-      id: '/lab/layout'
-      path: '/lab/layout'
-      fullPath: '/lab/layout'
-      preLoaderRoute: typeof LabLayoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/market-status': {
-      id: '/lab/market-status'
-      path: '/lab/market-status'
-      fullPath: '/lab/market-status'
-      preLoaderRoute: typeof LabMarketStatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/stock-list': {
-      id: '/lab/stock-list'
-      path: '/lab/stock-list'
-      fullPath: '/lab/stock-list'
-      preLoaderRoute: typeof LabStockListRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/stock-page': {
-      id: '/lab/stock-page'
-      path: '/lab/stock-page'
-      fullPath: '/lab/stock-page'
-      preLoaderRoute: typeof LabStockPageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab/candles/': {
-      id: '/lab/candles/'
+    '/_frame/_live/': {
+      id: '/_frame/_live/'
       path: '/'
-      fullPath: '/lab/candles/'
-      preLoaderRoute: typeof LabCandlesIndexRouteImport
-      parentRoute: typeof LabCandlesRoute
+      fullPath: '/'
+      preLoaderRoute: typeof FrameLiveIndexRouteImport
+      parentRoute: typeof FrameLiveRoute
     }
-    '/lab/candles/components': {
-      id: '/lab/candles/components'
-      path: '/components'
-      fullPath: '/lab/candles/components'
-      preLoaderRoute: typeof LabCandlesComponentsRouteImport
-      parentRoute: typeof LabCandlesRoute
-    }
-    '/lab/candles/docs': {
-      id: '/lab/candles/docs'
-      path: '/docs'
-      fullPath: '/lab/candles/docs'
-      preLoaderRoute: typeof LabCandlesDocsRouteImport
-      parentRoute: typeof LabCandlesRoute
-    }
-    '/lab/connection/': {
-      id: '/lab/connection/'
-      path: '/'
-      fullPath: '/lab/connection/'
-      preLoaderRoute: typeof LabConnectionIndexRouteImport
-      parentRoute: typeof LabConnectionRoute
-    }
-    '/lab/connection/components': {
-      id: '/lab/connection/components'
-      path: '/components'
-      fullPath: '/lab/connection/components'
-      preLoaderRoute: typeof LabConnectionComponentsRouteImport
-      parentRoute: typeof LabConnectionRoute
-    }
-    '/lab/connection/docs': {
-      id: '/lab/connection/docs'
-      path: '/docs'
-      fullPath: '/lab/connection/docs'
-      preLoaderRoute: typeof LabConnectionDocsRouteImport
-      parentRoute: typeof LabConnectionRoute
-    }
-    '/lab/demo-panel/': {
-      id: '/lab/demo-panel/'
-      path: '/'
-      fullPath: '/lab/demo-panel/'
-      preLoaderRoute: typeof LabDemoPanelIndexRouteImport
-      parentRoute: typeof LabDemoPanelRoute
-    }
-    '/lab/demo-panel/components': {
-      id: '/lab/demo-panel/components'
-      path: '/components'
-      fullPath: '/lab/demo-panel/components'
-      preLoaderRoute: typeof LabDemoPanelComponentsRouteImport
-      parentRoute: typeof LabDemoPanelRoute
-    }
-    '/lab/demo-panel/docs': {
-      id: '/lab/demo-panel/docs'
-      path: '/docs'
-      fullPath: '/lab/demo-panel/docs'
-      preLoaderRoute: typeof LabDemoPanelDocsRouteImport
-      parentRoute: typeof LabDemoPanelRoute
-    }
-    '/lab/layout/': {
-      id: '/lab/layout/'
-      path: '/'
-      fullPath: '/lab/layout/'
-      preLoaderRoute: typeof LabLayoutIndexRouteImport
-      parentRoute: typeof LabLayoutRoute
-    }
-    '/lab/layout/components': {
-      id: '/lab/layout/components'
-      path: '/components'
-      fullPath: '/lab/layout/components'
-      preLoaderRoute: typeof LabLayoutComponentsRouteImport
-      parentRoute: typeof LabLayoutRoute
-    }
-    '/lab/layout/docs': {
-      id: '/lab/layout/docs'
-      path: '/docs'
-      fullPath: '/lab/layout/docs'
-      preLoaderRoute: typeof LabLayoutDocsRouteImport
-      parentRoute: typeof LabLayoutRoute
-    }
-    '/lab/candles/stocks/$symbol': {
-      id: '/lab/candles/stocks/$symbol'
+    '/_frame/_live/stocks/$symbol': {
+      id: '/_frame/_live/stocks/$symbol'
       path: '/stocks/$symbol'
-      fullPath: '/lab/candles/stocks/$symbol'
-      preLoaderRoute: typeof LabCandlesStocksSymbolRouteImport
-      parentRoute: typeof LabCandlesRoute
-    }
-    '/lab/connection/stocks/$symbol': {
-      id: '/lab/connection/stocks/$symbol'
-      path: '/stocks/$symbol'
-      fullPath: '/lab/connection/stocks/$symbol'
-      preLoaderRoute: typeof LabConnectionStocksSymbolRouteImport
-      parentRoute: typeof LabConnectionRoute
-    }
-    '/lab/demo-panel/stocks/$symbol': {
-      id: '/lab/demo-panel/stocks/$symbol'
-      path: '/stocks/$symbol'
-      fullPath: '/lab/demo-panel/stocks/$symbol'
-      preLoaderRoute: typeof LabDemoPanelStocksSymbolRouteImport
-      parentRoute: typeof LabDemoPanelRoute
-    }
-    '/lab/layout/stocks/$symbol': {
-      id: '/lab/layout/stocks/$symbol'
-      path: '/stocks/$symbol'
-      fullPath: '/lab/layout/stocks/$symbol'
-      preLoaderRoute: typeof LabLayoutStocksSymbolRouteImport
-      parentRoute: typeof LabLayoutRoute
+      fullPath: '/stocks/$symbol'
+      preLoaderRoute: typeof FrameLiveStocksSymbolRouteImport
+      parentRoute: typeof FrameLiveRoute
     }
   }
 }
 
+interface FrameLiveRouteChildren {
+  FrameLiveIndexRoute: typeof FrameLiveIndexRoute
+  FrameLiveStocksSymbolRoute: typeof FrameLiveStocksSymbolRoute
+}
+
+const FrameLiveRouteChildren: FrameLiveRouteChildren = {
+  FrameLiveIndexRoute: FrameLiveIndexRoute,
+  FrameLiveStocksSymbolRoute: FrameLiveStocksSymbolRoute,
+}
+
+const FrameLiveRouteWithChildren = FrameLiveRoute._addFileChildren(
+  FrameLiveRouteChildren,
+)
+
 interface FrameRouteChildren {
+  FrameLiveRoute: typeof FrameLiveRouteWithChildren
   FrameComponentsRoute: typeof FrameComponentsRoute
-  FrameIndexRoute: typeof FrameIndexRoute
 }
 
 const FrameRouteChildren: FrameRouteChildren = {
+  FrameLiveRoute: FrameLiveRouteWithChildren,
   FrameComponentsRoute: FrameComponentsRoute,
-  FrameIndexRoute: FrameIndexRoute,
 }
 
 const FrameRouteWithChildren = FrameRoute._addFileChildren(FrameRouteChildren)
 
-interface LabCandlesRouteChildren {
-  LabCandlesComponentsRoute: typeof LabCandlesComponentsRoute
-  LabCandlesDocsRoute: typeof LabCandlesDocsRoute
-  LabCandlesIndexRoute: typeof LabCandlesIndexRoute
-  LabCandlesStocksSymbolRoute: typeof LabCandlesStocksSymbolRoute
-}
-
-const LabCandlesRouteChildren: LabCandlesRouteChildren = {
-  LabCandlesComponentsRoute: LabCandlesComponentsRoute,
-  LabCandlesDocsRoute: LabCandlesDocsRoute,
-  LabCandlesIndexRoute: LabCandlesIndexRoute,
-  LabCandlesStocksSymbolRoute: LabCandlesStocksSymbolRoute,
-}
-
-const LabCandlesRouteWithChildren = LabCandlesRoute._addFileChildren(
-  LabCandlesRouteChildren,
-)
-
-interface LabConnectionRouteChildren {
-  LabConnectionComponentsRoute: typeof LabConnectionComponentsRoute
-  LabConnectionDocsRoute: typeof LabConnectionDocsRoute
-  LabConnectionIndexRoute: typeof LabConnectionIndexRoute
-  LabConnectionStocksSymbolRoute: typeof LabConnectionStocksSymbolRoute
-}
-
-const LabConnectionRouteChildren: LabConnectionRouteChildren = {
-  LabConnectionComponentsRoute: LabConnectionComponentsRoute,
-  LabConnectionDocsRoute: LabConnectionDocsRoute,
-  LabConnectionIndexRoute: LabConnectionIndexRoute,
-  LabConnectionStocksSymbolRoute: LabConnectionStocksSymbolRoute,
-}
-
-const LabConnectionRouteWithChildren = LabConnectionRoute._addFileChildren(
-  LabConnectionRouteChildren,
-)
-
-interface LabDemoPanelRouteChildren {
-  LabDemoPanelComponentsRoute: typeof LabDemoPanelComponentsRoute
-  LabDemoPanelDocsRoute: typeof LabDemoPanelDocsRoute
-  LabDemoPanelIndexRoute: typeof LabDemoPanelIndexRoute
-  LabDemoPanelStocksSymbolRoute: typeof LabDemoPanelStocksSymbolRoute
-}
-
-const LabDemoPanelRouteChildren: LabDemoPanelRouteChildren = {
-  LabDemoPanelComponentsRoute: LabDemoPanelComponentsRoute,
-  LabDemoPanelDocsRoute: LabDemoPanelDocsRoute,
-  LabDemoPanelIndexRoute: LabDemoPanelIndexRoute,
-  LabDemoPanelStocksSymbolRoute: LabDemoPanelStocksSymbolRoute,
-}
-
-const LabDemoPanelRouteWithChildren = LabDemoPanelRoute._addFileChildren(
-  LabDemoPanelRouteChildren,
-)
-
-interface LabLayoutRouteChildren {
-  LabLayoutComponentsRoute: typeof LabLayoutComponentsRoute
-  LabLayoutDocsRoute: typeof LabLayoutDocsRoute
-  LabLayoutIndexRoute: typeof LabLayoutIndexRoute
-  LabLayoutStocksSymbolRoute: typeof LabLayoutStocksSymbolRoute
-}
-
-const LabLayoutRouteChildren: LabLayoutRouteChildren = {
-  LabLayoutComponentsRoute: LabLayoutComponentsRoute,
-  LabLayoutDocsRoute: LabLayoutDocsRoute,
-  LabLayoutIndexRoute: LabLayoutIndexRoute,
-  LabLayoutStocksSymbolRoute: LabLayoutStocksSymbolRoute,
-}
-
-const LabLayoutRouteWithChildren = LabLayoutRoute._addFileChildren(
-  LabLayoutRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   FrameRoute: FrameRouteWithChildren,
-  LabCandlesRoute: LabCandlesRouteWithChildren,
-  LabConnectionRoute: LabConnectionRouteWithChildren,
-  LabDemoPanelRoute: LabDemoPanelRouteWithChildren,
-  LabKeyNumbersRoute: LabKeyNumbersRoute,
-  LabLayoutRoute: LabLayoutRouteWithChildren,
-  LabMarketStatusRoute: LabMarketStatusRoute,
-  LabStockListRoute: LabStockListRoute,
-  LabStockPageRoute: LabStockPageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

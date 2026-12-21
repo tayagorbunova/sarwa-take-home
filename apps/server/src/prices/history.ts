@@ -1,6 +1,11 @@
 import type { HistoryPoint, Period } from "@sarwa-take-home/contracts";
-import { latestTradingDay, type TradingDay } from "../market/calendar.ts";
-import { closesInWindow, type PeriodWindow, periodWindow } from "./periods.ts";
+import {
+  latestTradingDay,
+  TRADING_DAY_COUNT,
+  type TradingDay,
+  tradingDayAtIndex,
+} from "../market/calendar.ts";
+import { periodWindow } from "./periods.ts";
 import { lastTrade, type StockModel, type Trade } from "./price-path.ts";
 import { priceText } from "./price-text.ts";
 
@@ -26,51 +31,51 @@ function marksBetween(from: number, to: number, step: number) {
   return marks;
 }
 
-function weeklyCloseMarks(window: PeriodWindow, now: number) {
-  const currentWeek = latestTradingDay(now).week;
-  const lastDayOfWeek = new Map<string, TradingDay>();
+function isLastOfItsWeek(day: TradingDay) {
+  const next = day.index + 1 < TRADING_DAY_COUNT ? tradingDayAtIndex(day.index + 1) : undefined;
 
-  for (const day of closesInWindow(window)) {
-    if (day.week !== currentWeek) {
-      lastDayOfWeek.set(day.week, day);
-    }
-  }
-
-  return [...lastDayOfWeek.values()].map((day) => day.regularClose);
+  return next?.week !== day.week;
 }
 
-function windowMarks(window: PeriodWindow, marks: number[]) {
-  return marks.filter((mark) => mark >= window.from);
+function dayMarks(period: Period, day: TradingDay) {
+  switch (period) {
+    case "1D":
+      return marksBetween(day.start, day.end, ONE_DAY_STEP);
+    case "1W":
+      return marksBetween(day.start, day.end, ONE_WEEK_STEP);
+    case "1M":
+      return marksBetween(day.regularOpen + FIRST_HOURLY_MARK, day.regularClose, HOUR_MS);
+    case "3M":
+    case "1Y":
+      return [day.regularClose];
+    case "5Y":
+      return isLastOfItsWeek(day) ? [day.regularClose] : [];
+  }
 }
 
 function periodMarks(period: Period, now: number) {
   if (period === "1D") {
-    const day = latestTradingDay(now);
-
-    return marksBetween(day.start, day.end, ONE_DAY_STEP);
+    return dayMarks(period, latestTradingDay(now));
   }
 
   const window = periodWindow(period, now);
 
-  switch (period) {
-    case "1W":
-      return windowMarks(
-        window,
-        window.days.flatMap((day) => marksBetween(day.start, day.end, ONE_WEEK_STEP)),
-      );
-    case "1M":
-      return windowMarks(
-        window,
-        window.days.flatMap((day) =>
-          marksBetween(day.regularOpen + FIRST_HOURLY_MARK, day.regularClose, HOUR_MS),
-        ),
-      );
-    case "3M":
-    case "1Y":
-      return closesInWindow(window).map((day) => day.regularClose);
-    case "5Y":
-      return weeklyCloseMarks(window, now);
+  return window.days.flatMap((day) => dayMarks(period, day)).filter((mark) => mark >= window.from);
+}
+
+function nextPointAt(period: Period, now: number) {
+  const today = latestTradingDay(now);
+  const lastIndex = period === "1D" ? today.index : TRADING_DAY_COUNT - 1;
+
+  for (let index = today.index; index <= lastIndex; index += 1) {
+    const mark = dayMarks(period, tradingDayAtIndex(index)).find((time) => time >= now);
+
+    if (mark !== undefined) {
+      return mark;
+    }
   }
+
+  return null;
 }
 
 function untilNow(marks: number[], now: number) {
@@ -105,7 +110,10 @@ function samplePoints(model: StockModel, marks: number[]) {
 }
 
 export function historyPoints(model: StockModel, period: Period, now: number) {
-  return samplePoints(model, untilNow(periodMarks(period, now), now));
+  return {
+    points: samplePoints(model, untilNow(periodMarks(period, now), now)),
+    nextPointAt: nextPointAt(period, now),
+  };
 }
 
 export function trendPoints(model: StockModel, now: number) {

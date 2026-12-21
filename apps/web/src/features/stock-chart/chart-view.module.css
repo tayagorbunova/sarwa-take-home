@@ -1,0 +1,20 @@
+.boxTime {
+  margin-block-end: var(--space-1);
+  font-weight: var(--font-weight-medium);
+}
+
+.boxParts {
+  display: grid;
+  row-gap: var(--space-1);
+}
+
+.boxPart {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+
+  & dt {
+    color: var(--color-text-muted);
+  }
+}

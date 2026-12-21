@@ -1,0 +1,125 @@
+.chart {
+  position: relative;
+  block-size: 15.5rem;
+  color: var(--color-chart-flat);
+  font-size: var(--font-size-body-small);
+  letter-spacing: var(--letter-spacing-body-small);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+
+  &[data-tone="gain"] {
+    color: var(--color-chart-gain);
+  }
+
+  &[data-tone="loss"] {
+    color: var(--color-chart-loss);
+  }
+
+  &:has(.range:focus-visible) {
+    border-radius: var(--radius-sm);
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+.range {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.box {
+  position: absolute;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-soft-opaque);
+  color: var(--color-text);
+  line-height: var(--line-height-body-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.baseline {
+  fill: none;
+  stroke: var(--color-chart-baseline);
+  stroke-width: 1.5px;
+  stroke-dasharray: 0 5;
+  stroke-linecap: round;
+}
+
+.grid {
+  stroke: var(--color-chart-grid);
+  stroke-width: 1px;
+  shape-rendering: crispEdges;
+}
+
+.label {
+  fill: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cursor {
+  stroke: var(--color-chart-cursor);
+  stroke-width: 1px;
+}
+
+.dot {
+  fill: currentColor;
+}
+
+.tag {
+  fill: var(--color-surface-soft);
+}
+
+.tagText {
+  fill: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .box {
+    border: 1px solid CanvasText;
+  }
+
+  .baseline {
+    stroke: CanvasText;
+  }
+
+  .grid {
+    visibility: hidden;
+  }
+
+  .label,
+  .tagText {
+    fill: CanvasText;
+  }
+
+  .cursor {
+    stroke: CanvasText;
+  }
+
+  .tag {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+}

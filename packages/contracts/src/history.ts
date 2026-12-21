@@ -14,17 +14,44 @@ export const historyPointSchema = z.object({
 
 export type HistoryPoint = z.infer<typeof historyPointSchema>;
 
-export const priceHistorySchema = z.object({
-  symbol: symbolSchema,
-  period: periodSchema,
-  points: z.array(historyPointSchema),
+export const tradingDaySchema = z.object({
+  date: z.iso.date(),
+  start: timeSchema,
+  regularClose: timeSchema,
+  end: timeSchema,
 });
+
+export type TradingDay = z.infer<typeof tradingDaySchema>;
+
+export const chartPeriodSchema = z.discriminatedUnion("period", [
+  z.object({ period: z.literal("1D"), day: tradingDaySchema }),
+  z.object({ period: z.literal("1W"), days: z.array(tradingDaySchema) }),
+  z.object({ period: periodSchema.exclude(["1D", "1W"]) }),
+]);
+
+export type ChartPeriod = z.infer<typeof chartPeriodSchema>;
+
+export const priceHistorySchema = z
+  .object({
+    symbol: symbolSchema,
+    points: z.array(historyPointSchema),
+    nextPointAt: timeSchema.nullable(),
+  })
+  .and(chartPeriodSchema);
 
 export type PriceHistory = z.infer<typeof priceHistorySchema>;
 
-export const candleLengthSchema = z.enum(["PT30M", "PT2H", "P1D", "P1W", "P1M"]);
+export const REGULAR_HOURS_CANDLE_LENGTHS = ["P1D", "P1W", "P1M"] as const;
+
+export type RegularHoursCandleLength = (typeof REGULAR_HOURS_CANDLE_LENGTHS)[number];
+
+export const candleLengthSchema = z.enum(["PT30M", "PT2H", ...REGULAR_HOURS_CANDLE_LENGTHS]);
 
 export type CandleLength = z.infer<typeof candleLengthSchema>;
+
+export function coversRegularHoursOnly(length: CandleLength): length is RegularHoursCandleLength {
+  return REGULAR_HOURS_CANDLE_LENGTHS.some((regular) => regular === length);
+}
 
 export const candleSchema = z.object({
   time: timeSchema,
@@ -36,12 +63,15 @@ export const candleSchema = z.object({
 
 export type Candle = z.infer<typeof candleSchema>;
 
-export const candleHistorySchema = z.object({
-  symbol: symbolSchema,
-  period: periodSchema,
-  length: candleLengthSchema,
-  candles: z.array(candleSchema),
-});
+export const candleHistorySchema = z
+  .object({
+    symbol: symbolSchema,
+    length: candleLengthSchema,
+    candles: z.array(candleSchema),
+    lastCandleEndsAt: timeSchema.nullable(),
+    time: timeSchema,
+  })
+  .and(chartPeriodSchema);
 
 export type CandleHistory = z.infer<typeof candleHistorySchema>;
 

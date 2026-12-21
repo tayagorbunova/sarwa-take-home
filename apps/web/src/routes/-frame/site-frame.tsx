@@ -14,15 +14,17 @@ export function SiteFrame() {
         <Link to="/" activeOptions={{ exact: true }} className={styles.name}>
           {m.app_title()}
         </Link>
-        <Navigation label={m.sections_label()}>
-          <SectionLink to="/" activeOptions={{ exact: true }}>
-            {m.section_app()}
-          </SectionLink>
-          <SectionLink to="/components">{m.section_components()}</SectionLink>
-        </Navigation>
+        <div className={styles.sections}>
+          <Navigation label={m.sections_label()}>
+            <SectionLink to="/" activeOptions={{ exact: true }}>
+              {m.section_app()}
+            </SectionLink>
+            <SectionLink to="/components">{m.section_components()}</SectionLink>
+          </Navigation>
+          <FrameDemo />
+        </div>
         <div className={styles.end}>
           <ThemeSwitch />
-          <FrameDemo />
         </div>
       </header>
       <main className={styles.content}>

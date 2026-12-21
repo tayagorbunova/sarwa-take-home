@@ -91,7 +91,13 @@ export function useLivePrices() {
       address: streamAddress(),
       onQuotes: queue.add,
       onMarket: (market) => {
+        const previous = useLivePricesStore.getState().market;
+
         useLivePricesStore.setState({ market });
+
+        if (previous !== undefined && previous.state !== market.state) {
+          void queryClient.invalidateQueries({ queryKey: STOCK_LIST_KEY });
+        }
       },
       onReconnect: () => {
         void queryClient.invalidateQueries({ queryKey: STOCK_LIST_KEY });
@@ -128,13 +134,29 @@ export function useLivePrices() {
   }, [symbols]);
 }
 
-export function useLatestQuote(listed: Quote) {
-  const choice = useDemoChoice();
-  const live = useLivePricesStore((state) =>
-    state.choice === choice ? state.quotes[listed.symbol] : undefined,
-  );
-
+function newerQuote(listed: Quote, live: Quote | undefined) {
   return live !== undefined && live.time >= listed.time ? live : listed;
+}
+
+export function useLiveQuote(symbol: string) {
+  const choice = useDemoChoice();
+
+  return useLivePricesStore((state) =>
+    state.choice === choice ? state.quotes[symbol] : undefined,
+  );
+}
+
+export function useLatestQuote(listed: Quote) {
+  return newerQuote(listed, useLiveQuote(listed.symbol));
+}
+
+export function useQuote(symbol: string) {
+  const listed = useStockList(
+    (list) => list.stocks.find((stock) => stock.symbol === symbol)?.quote,
+  ).data;
+  const live = useLiveQuote(symbol);
+
+  return listed === undefined ? live : newerQuote(listed, live);
 }
 
 export function useMarketStatus() {
