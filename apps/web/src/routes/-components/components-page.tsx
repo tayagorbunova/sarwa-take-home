@@ -15,6 +15,7 @@ import { SkeletonSection } from "./skeleton-section.tsx";
 import { SparklineSection } from "./sparkline-section.tsx";
 import { StockListSection } from "./stock-list-section.tsx";
 import { StockLogoSection } from "./stock-logo-section.tsx";
+import { SwitchSection } from "./switch-section.tsx";
 import { ToastSection } from "./toast-section.tsx";
 import { TypeSection } from "./type-section.tsx";
 import { VisuallyHiddenSection } from "./visually-hidden-section.tsx";
@@ -39,6 +40,7 @@ export function ComponentsPage() {
       <NavigationSection />
       <SparklineSection />
       <SearchFieldSection />
+      <SwitchSection />
       <VisuallyHiddenSection />
       <SkeletonSection />
       <ToastSection />
