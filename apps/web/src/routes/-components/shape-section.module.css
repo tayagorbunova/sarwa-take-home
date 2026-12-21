@@ -17,7 +17,6 @@
 }
 
 .icon {
-  inline-size: var(--icon-size);
   aspect-ratio: 1;
   background-color: var(--color-surface-inverse);
 }

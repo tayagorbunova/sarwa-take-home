@@ -47,6 +47,16 @@
   "stocks_failed": "Couldn’t load stocks",
   "stocks_try_again": "Try again",
   "stocks_no_match": "No stocks match “{query}”",
+  "stocks_view_label": "Show",
+  "stocks_view_all": "All",
+  "stocks_view_watchlist": "Watchlist {count}",
+  "watchlist_empty": "No stocks yet",
+  "watchlist_empty_hint": "Star a stock to keep it here.",
+  "watchlist_watch": "Watch {name}",
+  "watchlist_removed": "Removed from watchlist",
+  "watchlist_undo": "Undo",
+  "watchlist_save_failed": "Couldn’t save your watchlist",
+  "watchlist_try_again": "Try again",
   "stocks_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

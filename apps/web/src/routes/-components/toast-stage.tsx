@@ -12,12 +12,13 @@ export function ToastStage({ label, size = "regular", children }: ToastStageProp
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
 
   return (
-    <div ref={setStage} className={styles.stage} data-size={size}>
+    <>
+      <div ref={setStage} className={styles.stage} data-size={size} />
       {stage && (
         <ToastRegion label={label} container={stage}>
           {children}
         </ToastRegion>
       )}
-    </div>
+    </>
   );
 }

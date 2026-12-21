@@ -8,6 +8,14 @@
   container-type: inline-size;
 }
 
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
 .title {
   font-size: var(--font-size-headline-small);
   font-weight: var(--font-weight-semibold);
@@ -44,11 +52,28 @@
   min-inline-size: 0;
 }
 
+.nameLine {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
 .name,
 .symbol {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.star {
+  --star-gap: var(--space-1);
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  block-size: 1lh;
+  margin-inline: calc(var(--star-gap) - (var(--control-size) - var(--icon-size-small)) / 2)
+    calc(-1 * (var(--control-size) - var(--icon-size-small)) / 2);
 }
 
 .symbol,
@@ -79,6 +104,11 @@
 .message {
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
+}
+
+.empty {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .failed {
