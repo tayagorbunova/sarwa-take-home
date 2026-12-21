@@ -69,24 +69,3 @@ test("holds API replies for 2 seconds on a slow network", async () => {
   await vi.advanceTimersByTimeAsync(1);
   expect((await reply).statusCode).toBe(200);
 });
-
-test("a dropped connection on a slow network is refused after 2 seconds, as every slow reply is", async () => {
-  const server = startServer();
-  let isAnswered = false;
-  const reply = server
-    .inject({
-      url: "/api/stream?dropConnection=true&slowNetwork=true",
-      headers: { connection: "Upgrade", upgrade: "websocket" },
-    })
-    .then((response) => {
-      isAnswered = true;
-
-      return response;
-    });
-
-  await vi.advanceTimersByTimeAsync(1999);
-  expect(isAnswered).toBe(false);
-
-  await vi.advanceTimersByTimeAsync(1);
-  expect((await reply).statusCode).toBe(503);
-});

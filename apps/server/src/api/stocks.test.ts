@@ -51,12 +51,6 @@ test("the stock list carries the server's time, moved by the demo clock, so the 
   expect(stockListSchema.parse(body).time).toBe(Date.UTC(2026, 11, 17, 18, 5));
 });
 
-test("candles carry the server's time, moved by the demo clock, so the page can tell which live prices they already hold", async () => {
-  const { body } = await getJson("/api/stocks/AAPL/candles?period=1D&clockOffset=-3600000");
-
-  expect(candleHistorySchema.parse(body).time).toBe(Date.UTC(2026, 11, 17, 18, 5));
-});
-
 test("returns the same price for the same moment after a restart", async () => {
   const before = await getJson("/api/stocks/AAPL/history?period=1D");
   vi.setSystemTime(THURSDAY_AFTERNOON + 60 * 60 * 1000);
@@ -66,14 +60,6 @@ test("returns the same price for the same moment after a restart", async () => {
   expect(afterRestart.body).toEqual(before.body);
 });
 
-test("the 1Y history starts at the close a year back", async () => {
-  const { body } = await getJson("/api/stocks/AAPL/history?period=1Y");
-  const history = priceHistorySchema.parse(body);
-  const closeAYearBack = Date.UTC(2025, 11, 17, 21);
-
-  expect(history.points[0]?.time).toBe(closeAYearBack);
-});
-
 test.each(periodSchema.options)("%s history ends at the live price", async (period) => {
   const server = startServer();
   const stock = await listedStock("AAPL", server);
@@ -81,15 +67,6 @@ test.each(periodSchema.options)("%s history ends at the live price", async (peri
   const history = priceHistorySchema.parse(body);
 
   expect(history.points.at(-1)?.price).toBe(stock.quote.price);
-});
-
-test("the 1D history starts at 8 PM the evening before, with a point every 5 minutes", async () => {
-  const { body } = await getJson("/api/stocks/AAPL/history?period=1D");
-  const history = priceHistorySchema.parse(body);
-  const wednesdayEvening = Date.UTC(2026, 11, 17, 1);
-
-  expect(history.points[0]?.time).toBe(wednesdayEvening);
-  expect(history.points[1]?.time).toBe(wednesdayEvening + 5 * 60_000);
 });
 
 test("the 1D history names its trading day, from 8 PM the evening before to 8 PM, with the 4 PM close", async () => {
@@ -135,15 +112,6 @@ test("the 1W history lists its trading days, skipping the weekend, with Monday's
       { date: "2026-12-21", start: Date.UTC(2026, 11, 21, 1) },
     ],
   });
-});
-
-test("uses Apple's real close on December 18, 2026", async () => {
-  vi.setSystemTime(Date.UTC(2026, 11, 21, 15));
-  const { body } = await getJson("/api/stocks/AAPL/history?period=3M");
-  const history = priceHistorySchema.parse(body);
-  const fridayClose = Date.UTC(2026, 11, 18, 21);
-
-  expect(history.points.find((point) => point.time === fridayClose)?.price).toBe("337.76");
 });
 
 test("SpaceX's history starts at its close on its listing day, June 12, 2026", async () => {

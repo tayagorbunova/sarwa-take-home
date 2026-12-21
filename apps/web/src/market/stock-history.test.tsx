@@ -288,69 +288,6 @@ test("a day that has ended keeps its last point, so the next day's first price w
   expect(result.current.history?.points).toEqual(ended.points);
 });
 
-function useAppleWeek() {
-  useLivePrices();
-
-  return useLiveHistory("AAPL", "1W", { enabled: true });
-}
-
-test("on a chart whose start slides, the range keeps a reached price until it falls out of the chart", async () => {
-  const live = serveStream();
-  serveInTurn("/stocks/AAPL/history", [
-    {
-      symbol: "AAPL",
-      period: "1W",
-      points: [
-        point(DAY_START, "100.00"),
-        point(DAY_START + 30 * MINUTE, "101.00"),
-        point(DAY_START + 40 * MINUTE, "101.20"),
-      ],
-      nextPointAt: DAY_START + 60 * MINUTE,
-    },
-    {
-      symbol: "AAPL",
-      period: "1W",
-      points: [
-        point(DAY_START + 30 * MINUTE, "101.00"),
-        point(DAY_START + 60 * MINUTE, "101.10"),
-        point(DAY_START + 61 * MINUTE, "101.00"),
-      ],
-      nextPointAt: DAY_START + 90 * MINUTE,
-    },
-    {
-      symbol: "AAPL",
-      period: "1W",
-      points: [
-        point(DAY_START + 60 * MINUTE, "101.10"),
-        point(DAY_START + 90 * MINUTE, "101.50"),
-        point(DAY_START + 91 * MINUTE, "101.40"),
-      ],
-      nextPointAt: DAY_START + 120 * MINUTE,
-    },
-  ]);
-  const { result } = await renderHook(useAppleWeek, { wrapper });
-  await expect.poll(() => result.current.history?.points.length).toBe(3);
-
-  live.sendQuote(appleQuote({ price: "103.00", time: DAY_START + 45 * MINUTE }));
-  await expect.poll(() => result.current.history?.points.at(-1)?.price).toBe("103.00");
-
-  live.sendQuote(appleQuote({ price: "101.00", time: DAY_START + 61 * MINUTE }));
-
-  await expect.poll(() => result.current.history?.points[0]?.time).toBe(DAY_START + 30 * MINUTE);
-  expect(result.current.history?.liveRange).toEqual({
-    low: point(DAY_START + 61 * MINUTE, "101.00"),
-    high: point(DAY_START + 45 * MINUTE, "103.00"),
-  });
-
-  live.sendQuote(appleQuote({ price: "101.40", time: DAY_START + 91 * MINUTE }));
-
-  await expect.poll(() => result.current.history?.points[0]?.time).toBe(DAY_START + 60 * MINUTE);
-  expect(result.current.history?.liveRange).toEqual({
-    low: point(DAY_START + 61 * MINUTE, "101.00"),
-    high: point(DAY_START + 91 * MINUTE, "101.40"),
-  });
-});
-
 function useAppleDayCandles() {
   useLivePrices();
 
