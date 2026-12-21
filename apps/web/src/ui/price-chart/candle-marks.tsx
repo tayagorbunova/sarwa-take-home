@@ -41,14 +41,12 @@ function tone(candle: ChartCandle, colouring: CandleColouring) {
 function CandleMark({ candle, colouring, center, bodyWidth, y }: CandleMarkProps) {
   const top = y.at(Math.max(candle.open, candle.close));
   const bottom = Math.max(top + MIN_BODY_HEIGHT, y.at(Math.min(candle.open, candle.close)));
+  const lowEnd = Math.max(bottom, y.at(candle.low));
 
   return (
     <g className={styles[tone(candle, colouring)]}>
-      <line
-        x1={center}
-        x2={center}
-        y1={y.at(candle.high)}
-        y2={y.at(candle.low)}
+      <path
+        d={`M${center} ${y.at(candle.high)}V${top}M${center} ${bottom}V${lowEnd}`}
         className={styles.wick}
       />
       <rect

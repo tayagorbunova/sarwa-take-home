@@ -4,6 +4,6 @@
 
 @media (width >= 48rem) {
   .frame {
-    inline-size: 12rem;
+    inline-size: min(100%, 12rem);
   }
 }
