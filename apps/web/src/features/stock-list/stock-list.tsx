@@ -12,7 +12,13 @@ import { useAnnouncement } from "./use-announcement.ts";
 export type ListStatus =
   { kind: "loading" } | { kind: "failed" } | { kind: "ready"; stocks: Stock[]; isFrozen: boolean };
 
-type StockListProps = {
+type Stars = {
+  watchlist: ReadonlySet<string>;
+  onStar: (stock: Stock) => void;
+  onUnstar: (stock: Stock) => void;
+};
+
+type StockListProps = Stars & {
   status: ListStatus;
   query: string;
   onQueryChange: (query: string) => void;
@@ -25,7 +31,7 @@ type Shown =
   | { kind: "rows"; stocks: Stock[]; isFrozen: boolean }
   | { kind: "no match"; query: string };
 
-type BodyProps = {
+type BodyProps = Stars & {
   shown: Shown;
   onRetry: () => void;
   onFailureFocus: () => void;
@@ -73,7 +79,7 @@ function announcementFor(shown: Shown) {
   }
 }
 
-function Body({ shown, onRetry, onFailureFocus }: BodyProps) {
+function Body({ shown, watchlist, onStar, onUnstar, onRetry, onFailureFocus }: BodyProps) {
   if (shown.kind === "failed") {
     return (
       <div className={styles.failed} onFocus={onFailureFocus}>
@@ -99,13 +105,28 @@ function Body({ shown, onRetry, onFailureFocus }: BodyProps) {
       {isLoading && <PlaceholderRows />}
       {shown.kind === "rows" &&
         shown.stocks.map((stock) => (
-          <StockRow key={stock.symbol} stock={stock} isFrozen={shown.isFrozen} />
+          <StockRow
+            key={stock.symbol}
+            stock={stock}
+            isFrozen={shown.isFrozen}
+            isStarred={watchlist.has(stock.symbol)}
+            onStar={onStar}
+            onUnstar={onUnstar}
+          />
         ))}
     </ul>
   );
 }
 
-export function StockList({ status, query, onQueryChange, onRetry }: StockListProps) {
+export function StockList({
+  status,
+  watchlist,
+  onStar,
+  onUnstar,
+  query,
+  onQueryChange,
+  onRetry,
+}: StockListProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusWasInFailure = useRef(false);
   const shown = shownFor(status, query);
@@ -149,7 +170,14 @@ export function StockList({ status, query, onQueryChange, onRetry }: StockListPr
           onValueChange={onQueryChange}
         />
       )}
-      <Body shown={shown} onRetry={retry} onFailureFocus={rememberFailureFocus} />
+      <Body
+        shown={shown}
+        watchlist={watchlist}
+        onStar={onStar}
+        onUnstar={onUnstar}
+        onRetry={retry}
+        onFailureFocus={rememberFailureFocus}
+      />
     </div>
   );
 }

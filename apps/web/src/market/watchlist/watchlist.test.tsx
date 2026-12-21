@@ -9,10 +9,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function ignoreFailedSave() {}
+
 function useWatchlistAndActions() {
   useWatchlistSync();
 
-  return { symbols: useWatchlist().data, star: useStar(), unstar: useUnstar() };
+  return {
+    symbols: useWatchlist().data,
+    star: useStar({ onFailedSave: ignoreFailedSave }),
+    unstar: useUnstar({ onFailedSave: ignoreFailedSave }),
+  };
 }
 
 async function openApp() {

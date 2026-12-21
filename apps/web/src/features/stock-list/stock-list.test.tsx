@@ -10,10 +10,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupWorker } from "msw/browser";
 import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
+import { ToastRegion } from "@/ui/toast/toast.tsx";
 import { LiveStockList } from "./live-stock-list.tsx";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
@@ -28,6 +29,8 @@ beforeAll(async () => {
 
 afterEach(() => {
   worker.resetHandlers();
+  localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 afterAll(async () => {
@@ -70,7 +73,11 @@ const failingStocks = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
 function LivePage() {
   useLivePrices();
 
-  return <LiveStockList />;
+  return (
+    <ToastRegion label="Notifications">
+      <LiveStockList />
+    </ToastRegion>
+  );
 }
 
 test("search matches any part of a name, but only the start of a symbol", async () => {
@@ -78,7 +85,9 @@ test("search matches any part of a name, but only the start of a symbol", async 
 
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
-      <LiveStockList />
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
     </QueryClientProvider>,
   );
   const search = screen.getByRole("searchbox", { name: "Search stocks" });
@@ -126,7 +135,9 @@ test("under 26rem wide, a row shows its change as a percent only", async () => {
 
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
-      <LiveStockList />
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
     </QueryClientProvider>,
   );
   const apple = screen.getByRole("listitem").filter({ hasText: "Apple" });
@@ -140,7 +151,9 @@ test("the status element is on the page and empty before its first message, so s
 
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
-      <LiveStockList />
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
     </QueryClientProvider>,
   );
   const status = screen.getByRole("status");
@@ -156,7 +169,9 @@ test("screen readers hear how many stocks show once the list loads", async () =>
 
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
-      <LiveStockList />
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
     </QueryClientProvider>,
   );
 
@@ -170,7 +185,9 @@ test("a second failure in a row changes the status text, so VoiceOver reads it a
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <LiveStockList />
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
     </QueryClientProvider>,
   );
   const status = screen.getByRole("status");
@@ -188,7 +205,9 @@ test("Try again moves focus to the heading, so focus isn't lost when the button 
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <LiveStockList />
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
     </QueryClientProvider>,
   );
 
@@ -203,7 +222,9 @@ test("focus moves to the heading when a reload the user didn't start replaces Tr
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const screen = await render(
     <QueryClientProvider client={queryClient}>
-      <LiveStockList />
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
     </QueryClientProvider>,
   );
   const tryAgain = screen.getByRole("button", { name: "Try again" });
@@ -213,4 +234,67 @@ test("focus moves to the heading when a reload the user didn't start replaces Tr
   await queryClient.refetchQueries();
 
   await expect.element(screen.getByRole("heading", { name: "Stocks" })).toHaveFocus();
+});
+
+async function renderListWithWatchlist(symbols: string[]) {
+  worker.use(stocks);
+  localStorage.setItem("watchlist", JSON.stringify(symbols));
+
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ToastRegion label="Notifications">
+        <LiveStockList />
+      </ToastRegion>
+    </QueryClientProvider>,
+  );
+}
+
+test("each row's star shows whether its stock is in the watchlist", async () => {
+  const screen = await renderListWithWatchlist(["AAPL"]);
+
+  await expect
+    .element(screen.getByRole("button", { name: "Watch Apple" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await expect
+    .element(screen.getByRole("button", { name: "Watch Microsoft" }))
+    .toHaveAttribute("aria-pressed", "false");
+});
+
+test("undo brings back a removed star", async () => {
+  const screen = await renderListWithWatchlist(["AAPL"]);
+  const appleStar = screen.getByRole("button", { name: "Watch Apple" });
+
+  await appleStar.click();
+
+  await expect.element(appleStar).toHaveAttribute("aria-pressed", "false");
+  await expect
+    .element(screen.getByRole("dialog", { name: "Removed from watchlist" }))
+    .toHaveAccessibleDescription("Apple");
+
+  await screen.getByRole("button", { name: "Undo" }).click();
+
+  await expect.element(appleStar).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => localStorage.getItem("watchlist")).toBe(JSON.stringify(["AAPL"]));
+});
+
+test("a failed save puts the star back and says so, and Try again saves it", async () => {
+  const screen = await renderListWithWatchlist([]);
+  const appleStar = screen.getByRole("button", { name: "Watch Apple" });
+  await expect.element(appleStar).toBeVisible();
+  const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("The storage is full", "QuotaExceededError");
+  });
+
+  await appleStar.click();
+
+  await expect
+    .element(screen.getByRole("dialog", { name: "Couldn’t save your watchlist" }))
+    .toHaveAccessibleDescription("Apple");
+  await expect.element(appleStar).toHaveAttribute("aria-pressed", "false");
+
+  setItem.mockRestore();
+  await screen.getByRole("button", { name: "Try again" }).click();
+
+  await expect.element(appleStar).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => localStorage.getItem("watchlist")).toBe(JSON.stringify(["AAPL"]));
 });

@@ -131,13 +131,27 @@ const EXAMPLES: readonly Example[] = [
   },
 ];
 
+const STARRED_AT_FIRST = ["AAPL", "NVDA", "DIA"];
+
 function ExampleList({ example }: { example: Example }) {
   const [query, setQuery] = useState(example.query);
+  const [watchlist, setWatchlist] = useState<ReadonlySet<string>>(new Set(STARRED_AT_FIRST));
+
+  function star(stock: Stock) {
+    setWatchlist((symbols) => new Set(symbols).add(stock.symbol));
+  }
+
+  function unstar(stock: Stock) {
+    setWatchlist((symbols) => new Set([...symbols].filter((symbol) => symbol !== stock.symbol)));
+  }
 
   return (
     <div className={styles.frame} data-width={example.width}>
       <StockList
         status={example.status}
+        watchlist={watchlist}
+        onStar={star}
+        onUnstar={unstar}
         query={query}
         onQueryChange={setQuery}
         onRetry={() => {}}
@@ -150,7 +164,7 @@ export function StockListSection() {
   return (
     <GallerySection
       title="Stock list"
-      description="Each stock’s logo, name and symbol, its trend line for the day, its live price and the change since the last close. Search matches any part of a name or the start of a symbol. While the list loads, placeholder bars stand in for the rows. While the connection is down, prices stop and turn grey, with their changes and trend lines, until it’s back. Screen readers hear when the list is loading, how many stocks show once it loads or a search changes, and when it fails. Try again moves focus to the heading."
+      description="Each stock’s logo, name and symbol, a star that adds it to the watchlist or takes it out, its trend line for the day, its live price and the change since the last close. Search matches any part of a name or the start of a symbol. While the list loads, placeholder bars stand in for the rows. While the connection is down, prices stop and turn grey, with their changes and trend lines, until it’s back. Screen readers hear when the list is loading, how many stocks show once it loads or a search changes, and when it fails. Try again moves focus to the heading."
     >
       <GalleryExamples layout="column">
         {EXAMPLES.map((example) => (

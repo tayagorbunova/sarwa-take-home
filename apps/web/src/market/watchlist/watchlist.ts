@@ -11,7 +11,11 @@ type Symbols = ReadonlySet<string>;
 
 type Change = (symbols: Symbols, symbol: string) => Symbols;
 
-type WatchlistChange = {
+type SaveFailure = {
+  onFailedSave: (symbol: string) => void;
+};
+
+type WatchlistChange = SaveFailure & {
   save: (symbol: string) => Promise<void>;
   change: Change;
   undo: Change;
@@ -38,7 +42,7 @@ function withoutSymbol(symbols: Symbols, symbol: string) {
   return next;
 }
 
-function useWatchlistChange({ save, change, undo }: WatchlistChange) {
+function useWatchlistChange({ save, change, undo, onFailedSave }: WatchlistChange) {
   const queryClient = useQueryClient();
 
   function updateShown(update: Change, symbol: string) {
@@ -64,7 +68,10 @@ function useWatchlistChange({ save, change, undo }: WatchlistChange) {
     scope: { id: "watchlist" },
     networkMode: "always",
     onMutate: showAtOnce,
-    onError: (_error, symbol) => updateShown(undo, symbol),
+    onError: (_error, symbol) => {
+      updateShown(undo, symbol);
+      onFailedSave(symbol);
+    },
     onSettled: matchStorageOnceAllSaved,
   });
 
@@ -89,10 +96,20 @@ export function useWatchlist() {
   return useQuery(watchlistQuery);
 }
 
-export function useStar() {
-  return useWatchlistChange({ save: addToWatchlist, change: withSymbol, undo: withoutSymbol });
+export function useStar({ onFailedSave }: SaveFailure) {
+  return useWatchlistChange({
+    save: addToWatchlist,
+    change: withSymbol,
+    undo: withoutSymbol,
+    onFailedSave,
+  });
 }
 
-export function useUnstar() {
-  return useWatchlistChange({ save: removeFromWatchlist, change: withoutSymbol, undo: withSymbol });
+export function useUnstar({ onFailedSave }: SaveFailure) {
+  return useWatchlistChange({
+    save: removeFromWatchlist,
+    change: withoutSymbol,
+    undo: withSymbol,
+    onFailedSave,
+  });
 }
