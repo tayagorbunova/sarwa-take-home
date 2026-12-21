@@ -1,22 +1,11 @@
-import {
-  type ChangeEvent,
-  type PointerEvent,
-  type ReactNode,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type ChangeEvent, type ReactNode, useId, useRef, useState } from "react";
 import { type CandleColouring, CandleMarks } from "./candle-marks.tsx";
-import {
-  linearScale,
-  nearestIndex,
-  niceTicks,
-  pathThrough,
-  priceRange,
-  type Range,
-  type Scale,
-} from "./chart-scale.ts";
+import { type ChartSelection, NO_SELECTION } from "./chart-selection.ts";
+import { labelWidth, linearScale, niceTicks, priceRange, type Range } from "./chart-scale.ts";
+import { LineMarks } from "./line-marks.tsx";
+import { PointBox } from "./point-box.tsx";
 import styles from "./price-chart.module.css";
+import { useChartPointer } from "./use-chart-pointer.ts";
 import { useElementSize } from "./use-element-size.ts";
 import { usePinClearing } from "./use-pin-clearing.ts";
 
@@ -56,13 +45,6 @@ export type ChartMark = {
   label: string;
 };
 
-export type ChartSelection = {
-  hovered: number | null;
-  pinned: number | null;
-};
-
-export const NO_SELECTION: ChartSelection = { hovered: null, pinned: null };
-
 export type PriceChartProps = {
   label: string;
   summary: string;
@@ -84,35 +66,17 @@ type PriceMark = {
 
 type PriceFormat = Pick<PriceChartProps, "formatPrice" | "smallestPriceStep">;
 
-type Drag = {
-  pointerId: number;
-  startX: number;
-  moved: boolean;
-};
-
 const LABEL_FONT_SIZE = 12;
 
 const EDGE = 8;
 
 const LABEL_ROW = 24;
 
-const CHARACTER_WIDTH = 7;
-
 const TIME_LABEL_SPACING = 40;
 
 const PRICE_LABEL_SPACING = 64;
 
 const PRICE_LABEL_GAP = 12;
-
-const TAG_HEIGHT = 20;
-
-const TAG_PADDING = 6;
-
-const CURSOR_DOT_RADIUS = 3.5;
-
-const TAP_SLOP = 6;
-
-const BOX_GAP = 12;
 
 function priceAxis(prices: Range, plotHeight: number, format: PriceFormat, scale: number) {
   const count = Math.max(2, Math.round(plotHeight / (PRICE_LABEL_SPACING * scale)));
@@ -121,9 +85,9 @@ function priceAxis(prices: Range, plotHeight: number, format: PriceFormat, scale
     price,
     label: format.formatPrice(price, ticks.step),
   }));
-  const longest = Math.max(0, ...marks.map((mark) => mark.label.length));
+  const widest = Math.max(0, ...marks.map((mark) => labelWidth(mark.label, scale)));
 
-  return { marks, width: (longest * CHARACTER_WIDTH + PRICE_LABEL_GAP) * scale };
+  return { marks, width: widest + PRICE_LABEL_GAP * scale };
 }
 
 function spacedMarks(
@@ -136,7 +100,7 @@ function spacedMarks(
 
   for (const mark of marks) {
     const center = at(mark.at);
-    const halfWidth = (mark.label.length * CHARACTER_WIDTH * scale) / 2;
+    const halfWidth = labelWidth(mark.label, scale) / 2;
     const previous = kept.at(-1);
     const fits = center - halfWidth >= 0 && center + halfWidth <= width;
     const spaced = previous === undefined || center - at(previous.at) >= TIME_LABEL_SPACING * scale;
@@ -172,141 +136,6 @@ function seriesPlaces(series: ChartSeries) {
   return series.candles.map((candle) => candle.start + series.slot / 2);
 }
 
-function isMouse(event: PointerEvent) {
-  return event.pointerType === "mouse";
-}
-
-type TimeTagProps = {
-  text: string;
-  cursorX: number;
-  chartWidth: number;
-  labelRow: number;
-  scale: number;
-};
-
-function TimeTag({ text, cursorX, chartWidth, labelRow, scale }: TimeTagProps) {
-  const width = (text.length * CHARACTER_WIDTH + 2 * TAG_PADDING) * scale;
-  const height = TAG_HEIGHT * scale;
-  const center = Math.min(chartWidth - width / 2, Math.max(width / 2, cursorX));
-
-  return (
-    <g>
-      <rect
-        x={center - width / 2}
-        y={(labelRow - height) / 2}
-        width={width}
-        height={height}
-        rx={height / 2}
-        className={styles.tag}
-      />
-      <text
-        x={center}
-        y={labelRow / 2}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        className={styles.tagText}
-      >
-        {text}
-      </text>
-    </g>
-  );
-}
-
-type LineMarksProps = {
-  points: readonly ChartPoint[];
-  positions: readonly number[];
-  y: Scale;
-  shownIndex: number | null;
-  timeTag: (index: number) => string;
-  chartWidth: number;
-  labelRow: number;
-  scale: number;
-};
-
-function LineMarks({
-  points,
-  positions,
-  y,
-  shownIndex,
-  timeTag,
-  chartWidth,
-  labelRow,
-  scale,
-}: LineMarksProps) {
-  const line = pathThrough(
-    points.map((point, index) => [positions[index] ?? 0, y.at(point.price)] as const),
-  );
-  const shownPoint = shownIndex === null ? undefined : points[shownIndex];
-  const shownX = shownIndex === null ? undefined : positions[shownIndex];
-
-  return (
-    <>
-      <path d={line} className={styles.line} />
-
-      {shownPoint && shownX !== undefined && shownIndex !== null && (
-        <>
-          <circle
-            cx={shownX}
-            cy={y.at(shownPoint.price)}
-            r={CURSOR_DOT_RADIUS}
-            className={styles.dot}
-          />
-          <TimeTag
-            text={timeTag(shownIndex)}
-            cursorX={shownX}
-            chartWidth={chartWidth}
-            labelRow={labelRow}
-            scale={scale}
-          />
-        </>
-      )}
-    </>
-  );
-}
-
-type PointBoxProps = {
-  cursorX: number;
-  plotStart: number;
-  plotEnd: number;
-  plotTop: number;
-  chartWidth: number;
-  scale: number;
-  children: ReactNode;
-};
-
-function PointBox({
-  cursorX,
-  plotStart,
-  plotEnd,
-  plotTop,
-  chartWidth,
-  scale,
-  children,
-}: PointBoxProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const size = useElementSize(ref);
-  const gap = BOX_GAP * scale;
-  const before = cursorX - gap - size.width;
-  const after = cursorX + gap;
-  const fitsBefore = before >= 0;
-  const fitsAfter = after + size.width <= chartWidth;
-  const towardMiddle = cursorX > (plotStart + plotEnd) / 2 ? before : after;
-  const fitting = fitsBefore ? before : after;
-  const wanted = fitsBefore === fitsAfter ? towardMiddle : fitting;
-  const start = Math.max(0, Math.min(wanted, chartWidth - size.width));
-
-  return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      className={styles.box}
-      style={{ insetBlockStart: plotTop, insetInlineStart: start }}
-    >
-      {children}
-    </div>
-  );
-}
-
 export function PriceChart({
   label,
   summary,
@@ -321,7 +150,6 @@ export function PriceChart({
   onSelectionChange,
 }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<Drag | null>(null);
   const summaryId = useId();
   const [spoken, setSpoken] = useState<string | null>(null);
   const size = useElementSize(containerRef);
@@ -332,10 +160,6 @@ export function PriceChart({
   const keyboardIndex = selection.pinned ?? lastIndex;
 
   usePinClearing(containerRef, selection.pinned !== null, () => onSelectionChange(NO_SELECTION));
-
-  if (lastIndex < 0) {
-    return <div ref={containerRef} dir="ltr" className={styles.chart} data-tone={tone} />;
-  }
 
   const scale = size.fontSize / LABEL_FONT_SIZE;
   const labelRow = LABEL_ROW * scale;
@@ -359,76 +183,10 @@ export function PriceChart({
   };
   const positions = places.map(plot.x.at);
   const shownX = shownIndex === null ? undefined : positions[shownIndex];
+  const pointer = useChartPointer({ positions, selection, onSelectionChange });
 
   function slotWidth(slot: number) {
     return Math.abs(plot.x.at(domain[0] + slot) - plot.x.at(domain[0]));
-  }
-
-  function indexAt(event: PointerEvent<HTMLDivElement>) {
-    const bounds = event.currentTarget.getBoundingClientRect();
-
-    return nearestIndex(positions, event.clientX - bounds.left);
-  }
-
-  function hover(index: number | null) {
-    onSelectionChange({ ...selection, hovered: index });
-  }
-
-  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (isMouse(event)) {
-      return;
-    }
-
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { pointerId: event.pointerId, startX: event.clientX, moved: false };
-  }
-
-  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (isMouse(event)) {
-      hover(indexAt(event));
-
-      return;
-    }
-
-    const current = drag.current;
-
-    if (current?.pointerId !== event.pointerId) {
-      return;
-    }
-
-    if (Math.abs(event.clientX - current.startX) > TAP_SLOP) {
-      current.moved = true;
-    }
-
-    if (current.moved) {
-      hover(indexAt(event));
-    }
-  }
-
-  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
-    if (isMouse(event)) {
-      return;
-    }
-
-    const current = drag.current;
-    drag.current = null;
-
-    if (current?.moved === false) {
-      onSelectionChange({ hovered: null, pinned: indexAt(event) });
-    } else {
-      onSelectionChange(NO_SELECTION);
-    }
-  }
-
-  function handlePointerCancel() {
-    drag.current = null;
-    hover(null);
-  }
-
-  function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
-    if (isMouse(event)) {
-      hover(null);
-    }
   }
 
   function choose(index: number) {
@@ -446,17 +204,7 @@ export function PriceChart({
   }
 
   return (
-    <div
-      ref={containerRef}
-      dir="ltr"
-      className={styles.chart}
-      data-tone={tone}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onPointerLeave={handlePointerLeave}
-    >
+    <div ref={containerRef} dir="ltr" className={styles.chart} data-tone={tone} {...pointer}>
       <input
         type="range"
         className={styles.range}

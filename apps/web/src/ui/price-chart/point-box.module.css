@@ -1,0 +1,18 @@
+.box {
+  position: absolute;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-soft-opaque);
+  color: var(--color-text);
+  line-height: var(--line-height-body-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .box {
+    border: 1px solid CanvasText;
+  }
+}
