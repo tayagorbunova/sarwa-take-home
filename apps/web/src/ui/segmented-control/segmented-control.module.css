@@ -1,6 +1,4 @@
 .root {
-  --disabled-opacity: 0.4;
-
   position: relative;
   display: inline-flex;
   max-inline-size: 100%;
@@ -9,7 +7,7 @@
   background-color: var(--color-surface-soft);
 
   &[data-disabled] {
-    opacity: var(--disabled-opacity);
+    opacity: var(--opacity-disabled);
   }
 }
 

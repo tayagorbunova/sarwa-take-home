@@ -1,15 +1,16 @@
 import { Button as BaseButton } from "@base-ui/react/button";
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { CircleNotchIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { ComponentProps } from "react";
 import styles from "./button.module.css";
 
 type BaseProps = Omit<
   ComponentProps<typeof BaseButton>,
-  "className" | "style" | "render" | "children" | "disabled" | "focusableWhenDisabled"
+  "className" | "style" | "render" | "children" | "focusableWhenDisabled"
 >;
 
 type ButtonProps = BaseProps & {
   children: string;
+  pending?: boolean;
 };
 
 type IconButtonProps = BaseProps & {
@@ -23,9 +24,16 @@ const ICON_WEIGHTS = {
   small: "bold",
 } as const;
 
-export function Button({ children, ...props }: ButtonProps) {
+export function Button({ children, disabled = false, pending = false, ...props }: ButtonProps) {
   return (
-    <BaseButton {...props} className={`${styles.button} ${styles.text}`}>
+    <BaseButton
+      {...props}
+      disabled={disabled || pending}
+      focusableWhenDisabled={pending}
+      data-pending={pending || undefined}
+      className={`${styles.button} ${styles.text}`}
+    >
+      {pending && <CircleNotchIcon aria-hidden="true" className={styles.spinner} />}
       {children}
     </BaseButton>
   );

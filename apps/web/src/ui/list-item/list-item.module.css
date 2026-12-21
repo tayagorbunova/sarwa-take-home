@@ -15,12 +15,17 @@
   touch-action: manipulation;
   transition: scale var(--duration-fast) var(--easing-out);
 
-  &:active {
+  &:is([data-disabled], :has([data-disabled])) {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+
+  &:active:not([data-disabled], :has([data-disabled])) {
     background-color: var(--color-surface-soft);
   }
 
   @media (hover: hover) {
-    &:hover {
+    &:hover:not([data-disabled], :has([data-disabled])) {
       background-color: var(--color-surface-soft);
     }
   }

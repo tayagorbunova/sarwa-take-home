@@ -15,6 +15,7 @@
   --color-text-inverse: var(--paper);
   --color-background: var(--paper);
   --color-surface-soft: var(--ink-5);
+  --color-surface-soft-hover: var(--ink-10);
   --color-surface-soft-opaque: color-mix(in oklab, var(--ink-100) 5%, var(--paper));
   --color-surface-inverse: var(--ink-100);
   --color-border: var(--ink-10);
@@ -75,6 +76,8 @@
 
   --icon-size: 1.25rem;
   --icon-size-small: 1rem;
+
+  --opacity-disabled: 0.4;
 
   --z-navigation: 1;
   --z-popover: 2;

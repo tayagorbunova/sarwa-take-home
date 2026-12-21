@@ -16,6 +16,7 @@ type TipProps = {
   side: NonNullable<Positioner["side"]>;
   align: NonNullable<Positioner["align"]>;
   positionMethod?: Positioner["positionMethod"];
+  collisionAvoidance?: Positioner["collisionAvoidance"];
 };
 
 const ANCHOR_GAP = 10;
@@ -29,6 +30,7 @@ export function Tip({
   side,
   align,
   positionMethod,
+  collisionAvoidance,
 }: TipProps) {
   const popup = useRef<HTMLDivElement>(null);
   const returnsFocus = useRef(false);
@@ -59,6 +61,7 @@ export function Tip({
           positionMethod={positionMethod}
           sideOffset={ANCHOR_GAP}
           collisionPadding={SCREEN_EDGE_GAP}
+          collisionAvoidance={collisionAvoidance}
           className={styles.positioner}
         >
           <BasePopover.Popup
