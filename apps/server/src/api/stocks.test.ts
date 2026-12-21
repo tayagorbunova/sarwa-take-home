@@ -157,7 +157,7 @@ test.each([
   vi.setSystemTime(now);
   const stock = await listedStock("AAPL");
 
-  expect(stock.trend.startPrice).toBe("337.76");
+  expect(stock.trend.startPrice).toBe("301.67");
 });
 
 test("on a weekend the list's day change still starts at the close before Friday's session, so it covers Friday and its after hours", async () => {
@@ -173,8 +173,8 @@ test("the 1D line and candles measure from Friday's close on a Monday", async ()
   const line = await getJson("/api/stocks/AAPL/history?period=1D", server);
   const candles = await getJson("/api/stocks/AAPL/candles?period=1D", server);
 
-  expect(priceHistorySchema.parse(line.body).startPrice).toBe("337.76");
-  expect(candleHistorySchema.parse(candles.body).startPrice).toBe("337.76");
+  expect(priceHistorySchema.parse(line.body).startPrice).toBe("301.67");
+  expect(candleHistorySchema.parse(candles.body).startPrice).toBe("301.67");
 });
 
 test.each([
@@ -274,17 +274,17 @@ test("the first 5Y candle covers its whole month", async () => {
   const { body } = await getJson("/api/stocks/AAPL/candles?period=5Y");
   const first = candleHistorySchema.parse(body).candles[0];
 
-  expect(first).toMatchObject({ time: Date.UTC(2021, 11, 1, 14, 30), open: "167.48" });
+  expect(first).toMatchObject({ time: Date.UTC(2021, 11, 1, 14, 30), open: "159.42" });
 });
 
 test("SpaceX's history starts at its opening price on its listing day, June 12, 2026", async () => {
   const { body } = await getJson("/api/stocks/SPCX/history?period=5Y");
   const history = priceHistorySchema.parse(body);
 
-  expect(history.points[0]).toMatchObject({ price: "150.00", session: "regular" });
+  expect(history.points[0]).toMatchObject({ price: "118.37", session: "regular" });
   expect(history.points[1]).toEqual({
     time: Date.UTC(2026, 5, 12, 20),
-    price: "160.95",
+    price: "119.77",
     session: "regular",
   });
 });
@@ -357,7 +357,7 @@ test("the 5Y history keeps a week's close as a point once that close has passed"
 
   expect(history.points.at(-2)).toEqual({
     time: Date.UTC(2026, 11, 18, 21),
-    price: "337.76",
+    price: "301.67",
     session: "regular",
   });
 });

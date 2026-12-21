@@ -12,7 +12,7 @@ export type SimulatedStock = {
   symbol: string;
   name: string;
   firstSession: { date: string; open: number; close: number };
-  realClose: number;
+  pinnedClose: number;
   dailyVolatility: number;
   averageVolume: number;
   volumeSpread: number;
@@ -21,7 +21,7 @@ export type SimulatedStock = {
   benchmark: Benchmark | undefined;
 };
 
-export const REAL_CLOSE_DATE = "2026-12-18";
+export const PINNED_CLOSE_DATE = "2026-12-18";
 
 const STOCKS_FILE = new URL("stocks.csv", import.meta.url);
 
@@ -36,7 +36,7 @@ const rowSchema = z
     firstDate: z.iso.date(),
     firstOpen: priceSchema,
     firstClose: priceSchema,
-    realClose: priceSchema,
+    pinnedClose: priceSchema,
     dailyVolatility: z.coerce.number().positive(),
     averageVolume: z.coerce.number().int().positive(),
     volumeSpread: z.coerce.number().positive(),

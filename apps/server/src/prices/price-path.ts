@@ -10,14 +10,14 @@ import {
 } from "../market/calendar.ts";
 import { itemAt } from "./item-at.ts";
 import { gaussian, textSeed, uniform } from "./random.ts";
-import { REAL_CLOSE_DATE, type SimulatedStock } from "./stocks.ts";
+import { PINNED_CLOSE_DATE, type SimulatedStock } from "./stocks.ts";
 import {
   EARLY_CLOSE_VOLUME_SHARE,
   SESSION_VARIANCE_SHARES,
   sessionPaces,
 } from "./trading-activity.ts";
 
-const PRICE_SEED = 20_261_218;
+const PRICE_SEED = 540;
 
 const SALT = {
   dailyStep: 1,
@@ -161,16 +161,16 @@ function stockNoise(
 }
 
 function buildLogCloses(stock: SimulatedStock, noise: Noise, firstDay: number) {
-  const realCloseDay = dayIndexOf(REAL_CLOSE_DATE);
+  const pinnedDay = dayIndexOf(PINNED_CLOSE_DATE);
   const closes = new Float64Array(TRADING_DAY_COUNT);
   const variances = new Float64Array(TRADING_DAY_COUNT).fill(stock.dailyVolatility ** 2);
   const stepAfter = (day: number) => noise(SALT.dailyStep, day + 1, 0);
 
   closes[firstDay] = Math.log(stock.firstSession.close);
-  closes[realCloseDay] = Math.log(stock.realClose);
-  bridge(closes, variances, { first: firstDay, last: realCloseDay }, stepAfter);
+  closes[pinnedDay] = Math.log(stock.pinnedClose);
+  bridge(closes, variances, { first: firstDay, last: pinnedDay }, stepAfter);
 
-  for (let day = realCloseDay + 1; day < TRADING_DAY_COUNT; day += 1) {
+  for (let day = pinnedDay + 1; day < TRADING_DAY_COUNT; day += 1) {
     closes[day] = itemAt(closes, day - 1) + stock.dailyVolatility * stepAfter(day - 1);
   }
 
