@@ -44,3 +44,7 @@
 .description {
   color: var(--color-text-muted);
 }
+
+.action {
+  justify-self: end;
+}
