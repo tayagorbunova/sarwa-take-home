@@ -116,7 +116,7 @@ function firstDayEndingAfter(time: number) {
   return low;
 }
 
-export function tradingDayAt(time: number): TradingDay | undefined {
+function tradingDayAt(time: number): TradingDay | undefined {
   const day = TRADING_DAYS[firstDayEndingAfter(time)];
 
   return day && day.start <= time ? day : undefined;
@@ -132,7 +132,7 @@ export function tradingDayUpTo(date: Temporal.PlainDate) {
   return tradingDayAtIndex((next === -1 ? TRADING_DAYS.length : next) - 1);
 }
 
-export function nextTradingDay(time: number) {
+function nextTradingDay(time: number) {
   return tradingDayAtIndex(firstDayEndingAfter(time));
 }
 

@@ -26,7 +26,6 @@ const SALT = {
   second: 4,
   trade: 5,
   volume: 6,
-  tradeOffset: 7,
 } as const;
 
 const SECOND_MS = 1000;
@@ -36,6 +35,8 @@ const MINUTE_MS = 60 * SECOND_MS;
 const CENTS_PER_DOLLAR = 100;
 
 const DAY_PATHS_CACHED = 8;
+
+const TRADE_OFFSET_MS = 1;
 
 type Noise = (salt: number, first: number, second: number) => number;
 
@@ -47,7 +48,6 @@ export type StockModel = {
   logCloses: Float64Array;
   eveningSpread: number;
   paces: Record<Session, number>;
-  tradeOffset: number;
   dayPaths: LRUCache<number, Float64Array, TradingDay>;
 };
 
@@ -211,7 +211,6 @@ export function buildStockModel(stock: SimulatedStock, benchmark?: StockModel): 
     logCloses: buildLogCloses(stock, noise, firstDay),
     eveningSpread: stock.dailyVolatility * Math.sqrt(SESSION_VARIANCE_SHARES["after-hours"]),
     paces: sessionPaces(stock),
-    tradeOffset: 1 + Math.floor(uniform(seed, SALT.tradeOffset, 0, 0) * (SECOND_MS - 1)),
     dayPaths: new LRUCache({
       max: DAY_PATHS_CACHED,
       memoMethod: (_index, _stale, { context }) => buildDayPath(model, context),
@@ -237,8 +236,8 @@ function firstSecond(model: StockModel, day: TradingDay) {
   return day.index === model.firstDay ? openingAuction(day) : day.start / SECOND_MS + 1;
 }
 
-function tradeTime(model: StockModel, second: number) {
-  return second * SECOND_MS - model.tradeOffset;
+function tradeTime(second: number) {
+  return second * SECOND_MS - TRADE_OFFSET_MS;
 }
 
 function isRegularMinute(day: TradingDay, second: number) {
@@ -252,7 +251,7 @@ function isTrade(model: StockModel, day: TradingDay, second: number) {
     return true;
   }
 
-  const session = sessionIn(day, tradeTime(model, second));
+  const session = sessionIn(day, tradeTime(second));
 
   return uniform(model.seed, SALT.trade, second, 0) < model.paces[session];
 }
@@ -278,7 +277,7 @@ function logPriceAt(model: StockModel, day: TradingDay, second: number) {
 }
 
 function tradeAt(model: StockModel, day: TradingDay, second: number): Trade {
-  const time = tradeTime(model, second);
+  const time = tradeTime(second);
 
   return {
     time,
@@ -289,11 +288,8 @@ function tradeAt(model: StockModel, day: TradingDay, second: number): Trade {
 
 function secondsBetween(model: StockModel, day: TradingDay, from: number, to: number) {
   return {
-    first: Math.max(
-      firstSecond(model, day),
-      Math.floor((from + model.tradeOffset) / SECOND_MS) + 1,
-    ),
-    last: Math.min(day.end / SECOND_MS, Math.floor((to + model.tradeOffset) / SECOND_MS)),
+    first: Math.max(firstSecond(model, day), Math.floor((from + TRADE_OFFSET_MS) / SECOND_MS) + 1),
+    last: Math.min(day.end / SECOND_MS, Math.floor((to + TRADE_OFFSET_MS) / SECOND_MS)),
   };
 }
 
@@ -350,7 +346,7 @@ export function regularPrices(model: StockModel, day: TradingDay, time: number):
   const path = dayPath(model, day);
   const open = minuteOf(day, day.regularOpen);
   const until = Math.min(time, day.regularClose);
-  const lastMinute = Math.floor(minuteOf(day, until + model.tradeOffset));
+  const lastMinute = Math.floor(minuteOf(day, until + TRADE_OFFSET_MS));
   const minutes = path.subarray(open, lastMinute + 1);
   const prices = {
     open: toCents(itemAt(minutes, 0)),
@@ -358,7 +354,7 @@ export function regularPrices(model: StockModel, day: TradingDay, time: number):
     low: toCents(Math.min(...minutes)),
     close: toCents(itemAt(minutes, minutes.length - 1)),
   };
-  const lastMinuteTrade = tradeTime(model, (day.start + lastMinute * MINUTE_MS) / SECOND_MS);
+  const lastMinuteTrade = tradeTime((day.start + lastMinute * MINUTE_MS) / SECOND_MS);
 
   forEachTrade(model, day, { from: lastMinuteTrade, to: until }, (trade) => {
     prices.high = Math.max(prices.high, trade.cents);
@@ -369,8 +365,8 @@ export function regularPrices(model: StockModel, day: TradingDay, time: number):
   return prices;
 }
 
-export function openingAuctionTime(model: StockModel, day: TradingDay) {
-  return tradeTime(model, openingAuction(day));
+export function openingAuctionTime(day: TradingDay) {
+  return tradeTime(openingAuction(day));
 }
 
 export function previousCloseCents(model: StockModel, dayIndex: number) {

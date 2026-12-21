@@ -13,7 +13,7 @@ import type { FastifyPluginCallback, FastifyRequest } from "fastify";
 import type { RawData } from "ws";
 import { z } from "zod";
 import { marketStatus } from "../market/calendar.ts";
-import type { PriceSource } from "../prices/price-source.ts";
+import type { Simulator } from "../prices/simulator.ts";
 
 const SECOND_MS = 1000;
 
@@ -78,7 +78,7 @@ function messageText(data: RawData) {
   return textDecoder.decode(Array.isArray(data) ? Buffer.concat(data) : data);
 }
 
-export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
+export const streamRoutes: FastifyPluginCallback<{ prices: Simulator }> = (
   scope,
   options,
   done,

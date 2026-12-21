@@ -1,6 +1,6 @@
 import type { PriceRange, Quote, Statistics } from "@sarwa-take-home/contracts";
 import { newYorkDate, weekdayName } from "@/market/clock-time.ts";
-import { formatPrice, parsePrice } from "@/market/price.ts";
+import { formatPrice, higherPrice, lowerPrice, parsePrice } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
 import { INTL_LOCALE } from "@/shared/intl-locale.ts";
 
@@ -31,14 +31,6 @@ export const KEY_NUMBER_LABELS: Readonly<Record<KeyNumberName, () => string>> = 
   volume: m.key_statistics_volume,
 };
 
-function lower(first: string, second: string) {
-  return parsePrice(second) < parsePrice(first) ? second : first;
-}
-
-function higher(first: string, second: string) {
-  return parsePrice(second) > parsePrice(first) ? second : first;
-}
-
 function formatVolume(volume: number) {
   return (volume < SMALLEST_COMPACT_VOLUME ? WHOLE_VOLUME : COMPACT_VOLUME).format(volume);
 }
@@ -56,7 +48,10 @@ export function keyNumbers(quote: Quote, statistics: Statistics): KeyNumbers {
 
   return {
     session,
-    yearRange: { low: lower(year.low, session.low), high: higher(year.high, session.high) },
+    yearRange: {
+      low: lowerPrice(year.low, session.low),
+      high: higherPrice(year.high, session.high),
+    },
   };
 }
 

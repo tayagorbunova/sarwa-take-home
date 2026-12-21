@@ -15,8 +15,7 @@ import { demo } from "./api/demo.ts";
 import { marketStatusRoutes } from "./api/market-status.ts";
 import { stockRoutes, UnlistedStockError } from "./api/stocks.ts";
 import { streamRoutes } from "./api/stream.ts";
-import type { PriceSource } from "./prices/price-source.ts";
-import { createSimulator } from "./prices/simulator.ts";
+import { createSimulator, type Simulator } from "./prices/simulator.ts";
 
 const BROTLI_QUALITY = 5;
 
@@ -67,7 +66,7 @@ function sendApiError(error: FastifyError, _request: FastifyRequest, reply: Fast
   return reply.send(error);
 }
 
-const api: FastifyPluginCallback<{ prices: PriceSource }> = (scope, options, done) => {
+const api: FastifyPluginCallback<{ prices: Simulator }> = (scope, options, done) => {
   scope.setNotFoundHandler((_request, reply) => sendNotFound(reply));
   scope.setErrorHandler(sendApiError);
   void scope.register(demo);

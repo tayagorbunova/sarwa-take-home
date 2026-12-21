@@ -3,6 +3,7 @@ import {
   type CandleHistory,
   HISTORY_PATH,
   historyQuerySchema,
+  matchesSearch,
   type PriceHistory,
   STATISTICS_PATH,
   type Statistics,
@@ -16,9 +17,11 @@ import {
 } from "@sarwa-take-home/contracts";
 import type { FastifyPluginCallback, FastifyRequest } from "fastify";
 import { CANDLE_LENGTHS, chartPeriod } from "../prices/periods.ts";
-import type { Listing, PriceSource } from "../prices/price-source.ts";
+import type { Simulator } from "../prices/simulator.ts";
 
 const PAGE_SIZE = 50;
+
+type Listing = Pick<Stock, "symbol" | "name">;
 
 export class UnlistedStockError extends Error {}
 
@@ -26,15 +29,11 @@ function isSymbol(listing: Listing, text: string) {
   return listing.symbol.toLowerCase() === text;
 }
 
-function matchesSearch(listing: Listing, text: string) {
-  return listing.name.toLowerCase().includes(text) || listing.symbol.toLowerCase().startsWith(text);
-}
-
 function searched(listings: readonly Listing[], query: string) {
   const text = query.toLowerCase();
 
   return listings
-    .filter((listing) => matchesSearch(listing, text))
+    .filter((listing) => matchesSearch(listing, query))
     .toSorted((first, second) => Number(isSymbol(second, text)) - Number(isSymbol(first, text)));
 }
 
@@ -42,11 +41,7 @@ function clockTime(request: FastifyRequest) {
   return Date.now() + request.clockOffset;
 }
 
-export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
-  scope,
-  options,
-  done,
-) => {
+export const stockRoutes: FastifyPluginCallback<{ prices: Simulator }> = (scope, options, done) => {
   const listings = new Map(options.prices.listings.map((listing) => [listing.symbol, listing]));
 
   function listingOf(request: FastifyRequest) {

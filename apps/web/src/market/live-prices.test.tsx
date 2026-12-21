@@ -10,20 +10,19 @@ import {
   type StreamMessage,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { setupWorker } from "msw/browser";
 import type { WebSocketHandlerConnection } from "msw";
 import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { render, renderHook } from "vitest-browser-react";
 import { chooseHours } from "./demo/demo-settings.ts";
-import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
-import { serverClock } from "./server-clock.ts";
+import { useServerClock } from "./server-clock.ts";
 import { useFollow } from "./followed-stocks.ts";
-import { useStock, useStockList } from "./stock-list.ts";
+import { useStock, useStockPages } from "./stock-list.ts";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 
@@ -36,11 +35,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
-});
-
-beforeEach(() => {
-  serverClock.setState({ fastest: undefined });
+  await worker.start({ quiet: true, onUnhandledFrame: "error" });
 });
 
 afterEach(() => {
@@ -92,11 +87,12 @@ function heartbeat(time: number) {
   return JSON.stringify(message);
 }
 
-function useLiveConnection(symbol?: string) {
+function useLiveConnection(openSymbol?: string, query = "") {
+  useStockPages(query);
   useLivePrices();
   useFollow("AAPL", { channel: "trades" });
 
-  return useConnection(symbol);
+  return useConnection({ openSymbol, query });
 }
 
 function useOpenStockConnection() {
@@ -104,7 +100,7 @@ function useOpenStockConnection() {
 
   return {
     connection: useLiveConnection("AAPL"),
-    listTime: useStockList((list) => list.time).data,
+    listTime: useStockPages("").data?.time,
   };
 }
 
@@ -114,7 +110,9 @@ async function passTime(ms: number) {
 }
 
 function Queries({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
+  const [queryClient] = useState(() => new QueryClient());
+
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
 async function renderConnection() {
@@ -129,10 +127,10 @@ function LatestPrice({ quote }: { quote: Quote }) {
 }
 
 function ListedPrices() {
-  const stocks = useStockList((list) => list.stocks);
+  const list = useStockPages("").data;
   useLivePrices();
 
-  return stocks.data?.map((stock) => <LatestPrice key={stock.symbol} quote={stock.quote} />);
+  return list?.stocks.map((stock) => <LatestPrice key={stock.symbol} quote={stock.quote} />);
 }
 
 test("after reconnecting, prices catch up and the list loads again", async () => {
@@ -265,6 +263,30 @@ test("on a stock's page, prices are as of that stock's own price, even when the 
   await passTime(1000);
 
   expect(result.current.connection).toMatchObject({ kind: "reconnecting", asOf: PRICES_AS_OF });
+});
+
+test("while a search loads with the connection lost, prices are as of the list still on screen", async () => {
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) =>
+      new URL(request.url).searchParams.get("query") === "apple"
+        ? new Promise<never>(() => {})
+        : HttpResponse.json(appleList(LISTED_AT)),
+    ),
+    stream.addEventListener("connection", ({ client }) => {
+      client.close();
+    }),
+  );
+  const { result, rerender } = await renderHook(
+    ({ query }: { query: string } = { query: "" }) => useLiveConnection(undefined, query),
+    { wrapper: Queries, initialProps: { query: "" } },
+  );
+  await expect
+    .poll(() => result.current, { timeout: 5000 })
+    .toMatchObject({ kind: "reconnecting", asOf: LISTED_AT });
+
+  await rerender({ query: "apple" });
+
+  expect(result.current).toMatchObject({ kind: "reconnecting", asOf: LISTED_AT });
 });
 
 test("a socket that goes 5 seconds without a message is replaced, so a silent drop can't pass for a quiet market", async () => {
@@ -534,7 +556,9 @@ test("a message 3 or more seconds behind the server's clock shows prices running
   );
 
   const { result } = await renderConnection();
-  await passTimeUntil(() => socket !== undefined && serverClock.getState().fastest !== undefined);
+  await passTimeUntil(
+    () => socket !== undefined && useServerClock.getState().fastest !== undefined,
+  );
 
   socket?.send(heartbeat(SERVER_NOW - 8000));
   await passTime(0);

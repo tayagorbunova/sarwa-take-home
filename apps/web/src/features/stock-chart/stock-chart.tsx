@@ -176,11 +176,6 @@ export function StockChart(props: StockChartProps) {
     setShown((current) => ({ ...current, fadesIn: false }));
   }
 
-  function retry() {
-    plotRef.current?.focus();
-    onRetry();
-  }
-
   return (
     <div className={styles.stockChart}>
       <PriceReadout
@@ -201,7 +196,7 @@ export function StockChart(props: StockChartProps) {
           onFadeEnd={settle}
           selection={shown.selection}
           onSelectionChange={select}
-          onRetry={retry}
+          onRetry={onRetry}
           onFailureFocus={rememberFailureFocus}
         />
       </div>

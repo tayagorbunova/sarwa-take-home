@@ -5,7 +5,6 @@ import {
   type RegularSession,
   STREAM_CHANNELS,
   STREAM_PATH,
-  type StreamChannel,
   type Trade,
 } from "@sarwa-take-home/contracts";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,7 +18,7 @@ import {
 } from "./demo/demo-options.ts";
 import { followedSymbols, isFollowed, onFollowedChange } from "./followed-stocks.ts";
 import { type Connection, PriceStream } from "./price-stream.ts";
-import { STOCKS_KEY, useStock, useStockList, useStockTime } from "./stock-list.ts";
+import { STOCKS_KEY, useStock, useStockListTime, useStockTime } from "./stock-list.ts";
 
 type LivePrices = {
   choice: number;
@@ -36,10 +35,6 @@ const useLivePricesStore = create<LivePrices>()(() => ({
   market: undefined,
   connection: { kind: "live" },
 }));
-
-const UNSUBSCRIBE_DELAY_MS = 1000;
-
-type Unfollowed = { channel: StreamChannel; symbol: string };
 
 function streamAddress() {
   return demoRequest(STREAM_PATH).address;
@@ -105,32 +100,6 @@ function createFrameQueue() {
   return { add, clear };
 }
 
-function createUnsubscribeQueue(unsubscribe: (unfollowed: Unfollowed[]) => void) {
-  let queued: Unfollowed[] = [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  function flush() {
-    const unfollowed = queued;
-
-    queued = [];
-    timer = undefined;
-    unsubscribe(unfollowed);
-  }
-
-  function add(unfollowed: Unfollowed) {
-    queued.push(unfollowed);
-    timer ??= setTimeout(flush, UNSUBSCRIBE_DELAY_MS);
-  }
-
-  function clear() {
-    clearTimeout(timer);
-    queued = [];
-    timer = undefined;
-  }
-
-  return { add, clear };
-}
-
 export function useLivePrices() {
   const queryClient = useQueryClient();
 
@@ -163,31 +132,16 @@ export function useLivePrices() {
       },
     });
 
-    function unsubscribe(unfollowed: Unfollowed[]) {
-      for (const channel of STREAM_CHANNELS) {
-        const symbols = unfollowed
-          .filter((item) => item.channel === channel && !isFollowed(channel, item.symbol))
-          .map((item) => item.symbol);
-
-        opened.unsubscribe(channel, [...new Set(symbols)]);
-
-        if (channel === "day-statistics") {
-          forgetDayStatistics(symbols);
-        }
-      }
-    }
-
-    const unsubscribeQueue = createUnsubscribeQueue(unsubscribe);
-
     for (const channel of STREAM_CHANNELS) {
       opened.subscribe(channel, followedSymbols(channel));
     }
 
     const stopWatchingFollowed = onFollowedChange(({ channel, added, removed }) => {
       opened.subscribe(channel, added);
+      opened.unsubscribe(channel, removed);
 
-      for (const symbol of removed) {
-        unsubscribeQueue.add({ channel, symbol });
+      if (channel === "day-statistics") {
+        forgetDayStatistics(removed);
       }
     });
 
@@ -204,7 +158,6 @@ export function useLivePrices() {
     return () => {
       stopWatchingDemo();
       stopWatchingFollowed();
-      unsubscribeQueue.clear();
       queue.clear();
       opened.close();
       useLivePricesStore.setState({ connection: { kind: "live" } });
@@ -270,16 +223,21 @@ function laterOf(first: number | undefined, second: number | undefined) {
   return Math.max(first, second);
 }
 
-function useShownTime(openSymbol: string | undefined) {
-  const listTime = useStockList((list) => list.time).data;
+export type PageShown = {
+  openSymbol: string | undefined;
+  query: string;
+};
+
+function useShownTime({ openSymbol, query }: PageShown) {
+  const listTime = useStockListTime(query.trim());
   const stockTime = useStockTime(openSymbol);
 
   return openSymbol === undefined ? listTime : stockTime;
 }
 
-export function useConnection(openSymbol: string | undefined): Connection {
+export function useConnection(page: PageShown): Connection {
   const connection = useLivePricesStore((state) => state.connection);
-  const shownTime = useShownTime(openSymbol);
+  const shownTime = useShownTime(page);
 
   if (connection.kind === "live" || connection.kind === "back" || connection.kind === "late") {
     return connection;

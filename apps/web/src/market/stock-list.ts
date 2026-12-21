@@ -2,7 +2,9 @@ import {
   STOCK_PATH,
   STOCKS_PATH,
   type StockList,
+  stockListSchema,
   type StockReply,
+  stockReplySchema,
   symbolSchema,
   symbolsParam,
 } from "@sarwa-take-home/contracts";
@@ -16,7 +18,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { checkResponse, NotFoundError, stockPath } from "./api.ts";
+import type { z } from "zod";
+import { NotFoundError, readReply, stockPath } from "./api.ts";
 import { demoRequest, useDemoChoice } from "./demo/demo-options.ts";
 import { recordServerTime, serverNow } from "./server-clock.ts";
 
@@ -26,17 +29,16 @@ export const STOCKS_KEY = ["stocks"];
 
 async function fetchTimed<Reply extends { time: number }>(
   path: string,
+  schema: z.ZodType<Reply>,
   params: Readonly<Record<string, string>> = {},
-): Promise<Reply> {
+) {
   const request = demoRequest(path, params);
   const sentAt = performance.now();
   const response = await fetch(request.address);
   const roundTrip = performance.now() - sentAt;
   const receivedAt = Date.now();
 
-  checkResponse(path, response);
-
-  const reply = (await response.json()) as Reply;
+  const reply = await readReply(path, response, schema);
 
   recordServerTime({ serverTime: reply.time - request.clockOffset, roundTrip, receivedAt });
 
@@ -49,7 +51,7 @@ function untilNextQuarterHour() {
 
 type StockPages = InfiniteData<StockList, string | null>;
 
-export type LoadedList = Pick<StockList, "stocks" | "total" | "time">;
+type LoadedList = Pick<StockList, "stocks" | "total" | "time">;
 
 const FIRST_PAGE: string | null = null;
 
@@ -72,17 +74,20 @@ function pageParams(query: string, cursor: string | null): Record<string, string
 function stockPagesQuery(choice: number, query: string) {
   return infiniteQueryOptions({
     queryKey: [...pagesKey(choice), query],
-    queryFn: ({ pageParam }) => fetchTimed<StockList>(STOCKS_PATH, pageParams(query, pageParam)),
+    queryFn: ({ pageParam }) =>
+      fetchTimed(STOCKS_PATH, stockListSchema, pageParams(query, pageParam)),
     initialPageParam: FIRST_PAGE,
     getNextPageParam: (page) => page.nextCursor,
     refetchInterval: untilNextQuarterHour,
+    placeholderData: (previous, previousQuery) =>
+      isForChoice(previousQuery, choice) ? previous : undefined,
   });
 }
 
 function starredQuery(choice: number, symbols: string[]) {
   return queryOptions({
     queryKey: [...starredKey(choice), symbols],
-    queryFn: () => fetchTimed<StockList>(STOCKS_PATH, { symbols: symbolsParam(symbols) }),
+    queryFn: () => fetchTimed(STOCKS_PATH, stockListSchema, { symbols: symbolsParam(symbols) }),
     refetchInterval: untilNextQuarterHour,
     enabled: symbols.length > 0,
     placeholderData: (previous, previousQuery) =>
@@ -114,31 +119,18 @@ function loadedStock(queryClient: QueryClient, choice: number, symbol: string) {
 }
 
 export function useStockPages(query: string) {
-  const choice = useDemoChoice();
-
   return useInfiniteQuery({
-    ...stockPagesQuery(choice, query),
-    placeholderData: (previous, previousQuery) =>
-      isForChoice(previousQuery, choice) ? previous : undefined,
+    ...stockPagesQuery(useDemoChoice(), query),
     select: loadedList,
   });
 }
 
-export function useStockList<Selected>(select: (list: LoadedList) => Selected) {
+export function useStockListTime(query: string) {
   return useInfiniteQuery({
-    ...stockPagesQuery(useDemoChoice(), ""),
-    select: (data) => select(loadedList(data)),
-  });
-}
-
-export function useHasStockList() {
-  const loaded = useInfiniteQuery({
-    ...stockPagesQuery(useDemoChoice(), ""),
+    ...stockPagesQuery(useDemoChoice(), query),
     enabled: false,
-    select: () => true,
-  });
-
-  return loaded.data === true;
+    select: (data) => loadedList(data).time,
+  }).data;
 }
 
 export function useStarredStocks(watchlist: ReadonlySet<string>) {
@@ -155,7 +147,7 @@ async function fetchStock(symbol: string) {
     throw new NotFoundError(`${symbol} isn't a stock symbol`);
   }
 
-  return fetchTimed<StockReply>(stockPath(STOCK_PATH, symbol));
+  return fetchTimed(stockPath(STOCK_PATH, symbol), stockReplySchema);
 }
 
 function stockQuery(queryClient: QueryClient, choice: number, symbol: string | undefined) {

@@ -1,16 +1,16 @@
 import {
   CANDLES_PATH,
-  type CandleHistory,
+  candleHistorySchema,
   HISTORY_PATH,
   type Period,
-  type PriceHistory,
+  priceHistorySchema,
   type Trade,
   STATISTICS_PATH,
-  type Statistics,
+  statisticsSchema,
 } from "@sarwa-take-home/contracts";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { getJson, stockPath } from "./api.ts";
+import { getReply, stockPath } from "./api.ts";
 import { useLiveTrade } from "./live-prices.ts";
 import {
   type Boundary,
@@ -26,28 +26,30 @@ import { STOCKS_KEY } from "./stock-list.ts";
 
 const AHEAD: Boundary = { kind: "ahead" };
 
-export function historyQuery(choice: number, symbol: string, period: Period) {
+function historyQuery(choice: number, symbol: string, period: Period) {
   return queryOptions({
     queryKey: [...STOCKS_KEY, choice, symbol, "history", period],
     queryFn: async ({ client, queryKey }) => {
-      const fresh = await getJson<PriceHistory>(stockPath(HISTORY_PATH, symbol), { period });
+      const fresh = await getReply(stockPath(HISTORY_PATH, symbol), priceHistorySchema, {
+        period,
+      });
 
       return loadedHistory(fresh, client.getQueryData<LoadedHistory>(queryKey));
     },
   });
 }
 
-export function candlesQuery(choice: number, symbol: string, period: Period) {
+function candlesQuery(choice: number, symbol: string, period: Period) {
   return queryOptions({
     queryKey: [...STOCKS_KEY, choice, symbol, "candles", period],
-    queryFn: () => getJson<CandleHistory>(stockPath(CANDLES_PATH, symbol), { period }),
+    queryFn: () => getReply(stockPath(CANDLES_PATH, symbol), candleHistorySchema, { period }),
   });
 }
 
 export function statisticsQuery(choice: number, symbol: string) {
   return queryOptions({
     queryKey: [...STOCKS_KEY, choice, symbol, "statistics"],
-    queryFn: () => getJson<Statistics>(stockPath(STATISTICS_PATH, symbol)),
+    queryFn: () => getReply(stockPath(STATISTICS_PATH, symbol), statisticsSchema),
   });
 }
 

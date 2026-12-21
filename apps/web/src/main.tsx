@@ -14,7 +14,7 @@ document.title = m.app_title();
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: shouldRetry } } });
 
-const router = createAppRouter({ queryClient });
+const router = createAppRouter();
 
 const container = document.getElementById("root");
 

@@ -22,7 +22,6 @@ import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { useLivePrices, useLiveTrade } from "./live-prices.ts";
 import { useLiveCandles, useLiveHistory } from "./stock-history.ts";
 
@@ -46,7 +45,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
+  await worker.start({ quiet: true, onUnhandledFrame: "error" });
 });
 
 afterEach(() => {
@@ -284,6 +283,7 @@ test("a day's candle moves only with regular-hours prices, and the next day's fi
   const loads = serveInTurn("/stocks/AAPL/candles", [
     {
       symbol: "AAPL",
+      startPrice: "99.00",
       period: "1M",
       length: "P1D",
       candles: [today],
@@ -322,6 +322,7 @@ test("a change of market session fetches the history again, so a new trading day
   const loads = serveInTurn("/stocks/AAPL/history", [
     {
       symbol: "AAPL",
+      startPrice: "99.00",
       period: "1D",
       day: FRIDAY,
       points: [point(DAY_START, "100.00")],

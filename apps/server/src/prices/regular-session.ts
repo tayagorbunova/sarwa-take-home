@@ -8,7 +8,7 @@ import {
 } from "./price-path.ts";
 import { regularVolumeShare } from "./trading-activity.ts";
 
-export type RegularSummary = RegularPrices & {
+type RegularSummary = RegularPrices & {
   volume: number;
 };
 
@@ -23,7 +23,7 @@ function summarize(model: StockModel, day: TradingDay, time: number): RegularSum
 }
 
 export function hasOpened(model: StockModel, day: TradingDay, time: number) {
-  return day.index >= model.firstDay && openingAuctionTime(model, day) <= time;
+  return day.index >= model.firstDay && openingAuctionTime(day) <= time;
 }
 
 export function createRegularSessions() {

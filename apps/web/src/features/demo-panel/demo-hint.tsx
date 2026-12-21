@@ -1,5 +1,5 @@
 import { type ComponentProps, useEffect, useState } from "react";
-import { useHasStockList } from "@/market/stock-list.ts";
+import { useHasServerTime } from "@/market/server-clock.ts";
 import { m } from "@/paraglide/messages.js";
 import { type CloseReason, Tip } from "@/ui/tip/tip.tsx";
 import { closeHintForVisit, dismissHint, useHintDismissal } from "./hint-dismissal.ts";
@@ -11,25 +11,25 @@ type DemoHintProps = Pick<
 
 const HINT_DELAY_MS = 2000;
 
-function useListSettled() {
-  const hasList = useHasStockList();
+function usePageSettled() {
+  const hasLoaded = useHasServerTime();
   const [isSettled, setIsSettled] = useState(false);
 
   useEffect(() => {
-    if (!hasList) {
+    if (!hasLoaded) {
       return undefined;
     }
 
     const timer = setTimeout(() => setIsSettled(true), HINT_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [hasList]);
+  }, [hasLoaded]);
 
   return isSettled;
 }
 
 export function useIsHintOpen() {
-  const isSettled = useListSettled();
+  const isSettled = usePageSettled();
   const isDismissed = useHintDismissal((dismissal) => dismissal.isDismissed);
   const isClosedForVisit = useHintDismissal((dismissal) => dismissal.isClosedForVisit);
 

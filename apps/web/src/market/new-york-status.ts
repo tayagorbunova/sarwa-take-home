@@ -1,14 +1,16 @@
-import { API_PREFIX, MARKET_STATUS_PATH, type MarketStatus } from "@sarwa-take-home/contracts";
+import {
+  API_PREFIX,
+  MARKET_STATUS_PATH,
+  type MarketStatus,
+  marketStatusSchema,
+} from "@sarwa-take-home/contracts";
 import { type Query, queryOptions } from "@tanstack/react-query";
+import { readReply } from "./api.ts";
 
-async function fetchNewYorkStatus(): Promise<MarketStatus> {
+async function fetchNewYorkStatus() {
   const response = await fetch(`${API_PREFIX}${MARKET_STATUS_PATH}`);
 
-  if (!response.ok) {
-    throw new Error(`New York's market status failed to load with status ${response.status}`);
-  }
-
-  return response.json() as Promise<MarketStatus>;
+  return readReply(MARKET_STATUS_PATH, response, marketStatusSchema);
 }
 
 function untilStatusChanges(query: Query<MarketStatus>) {

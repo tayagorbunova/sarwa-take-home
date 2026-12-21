@@ -16,7 +16,7 @@ function fmix32(value: number) {
   return mixed >>> 0;
 }
 
-export function hash(seed: number, salt: number, first: number, second: number) {
+function hash(seed: number, salt: number, first: number, second: number) {
   return fmix32(fmix32(fmix32(fmix32(seed) ^ salt) ^ first) ^ second);
 }
 

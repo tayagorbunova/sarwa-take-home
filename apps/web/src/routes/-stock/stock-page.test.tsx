@@ -19,7 +19,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createAppRouter } from "@/router.ts";
-import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import "@/ui/theme/global.css";
 
 const FRIDAY_11_AM = Date.UTC(2026, 11, 18, 16, 0);
@@ -36,7 +35,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
+  await worker.start({ quiet: true, onUnhandledFrame: "error" });
 });
 
 beforeEach(() => {
@@ -136,16 +135,12 @@ function serveApple() {
 function serveLongList() {
   serveApple();
 
-  const others = Array.from({ length: 12 }, (_, index) => {
-    const symbol = `S${index}`;
-
-    return {
-      symbol,
-      name: `Stock ${index}`,
-      quote: { ...APPLE_QUOTE, symbol },
-      trend: { startPrice: "328.73", start: 0, step: 900_000, end: 0, prices: [] },
-    };
-  });
+  const others = Array.from("BCDEFGHIJKLM", (symbol) => ({
+    symbol,
+    name: `Stock ${symbol}`,
+    quote: { ...APPLE_QUOTE, symbol },
+    trend: { startPrice: "328.73", start: 0, step: 900_000, end: 0, prices: [] },
+  }));
 
   worker.use(
     http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
@@ -157,7 +152,6 @@ function serveLongList() {
 async function openApp(address: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter({
-    queryClient,
     history: createMemoryHistory({ initialEntries: [address] }),
   });
 
@@ -181,6 +175,22 @@ test("opening a stock shows its name, symbol, price and 1D chart", async () => {
     .element(page.getByRole("slider", { name: "Apple price chart, 1 day" }))
     .toBeInTheDocument();
   await expect.element(page.getByText("$241.30 – $338.80")).toBeVisible();
+});
+
+test("opening a stock directly doesn't load the stock list", async () => {
+  let listLoads = 0;
+  serveApple();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => {
+      listLoads += 1;
+
+      return HttpResponse.json(APPLE_LIST);
+    }),
+  );
+  await openApp("/stocks/AAPL");
+
+  await expect.element(page.getByText("$241.30 – $338.80")).toBeVisible();
+  expect(listLoads).toBe(0);
 });
 
 test("a stock that isn't in the loaded list opens by its symbol", async () => {

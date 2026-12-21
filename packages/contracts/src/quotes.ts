@@ -3,7 +3,7 @@ import { sessionSchema, timeSchema } from "./market.ts";
 
 export const symbolSchema = z.string().regex(/^[A-Z]{1,5}(\.[A-Z])?$/);
 
-export const priceSchema = z.string().regex(/^(0|[1-9]\d*)\.\d{2,6}$/);
+export const priceSchema = z.string().regex(/^(0|[1-9]\d*)\.\d{2}$/);
 
 export const priceRangeSchema = z.object({
   low: priceSchema,

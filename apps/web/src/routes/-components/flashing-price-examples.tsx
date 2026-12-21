@@ -4,7 +4,7 @@ import { parsePrice } from "@/market/price.ts";
 import { GalleryExample, GalleryExamples } from "./gallery.tsx";
 
 const START = parsePrice("326.65");
-const CENT = 10_000;
+const CENT = parsePrice("0.01");
 const TICK_MS = 2000;
 
 type TickingPriceProps = Pick<ComponentProps<typeof FlashingPrice>, "caretSide">;

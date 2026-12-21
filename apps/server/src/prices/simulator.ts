@@ -1,10 +1,9 @@
-import type { PriceRange, RegularSession, Trade } from "@sarwa-take-home/contracts";
+import type { Period, PriceRange, Quote, RegularSession, Trade } from "@sarwa-take-home/contracts";
 import { latestTradingDay, tradingDayAtIndex } from "../market/calendar.ts";
 import { createCandles } from "./candles.ts";
 import { historyPoints, trendLine } from "./history.ts";
 import { periodSessions } from "./periods.ts";
 import { buildStockModel, lastTrade, previousCloseCents, type StockModel } from "./price-path.ts";
-import type { PriceSource } from "./price-source.ts";
 import { priceText } from "./price-text.ts";
 import { createRegularSessions, hasOpened } from "./regular-session.ts";
 import { STOCKS } from "./stocks.ts";
@@ -38,7 +37,7 @@ function buildModels() {
   return models;
 }
 
-export function createSimulator(): PriceSource {
+export function createSimulator() {
   const models = buildModels();
   const sessions = createRegularSessions();
   const candles = createCandles(sessions);
@@ -102,15 +101,20 @@ export function createSimulator(): PriceSource {
   return {
     listings: STOCKS.map((stock) => ({ symbol: stock.symbol, name: stock.name })),
     trade,
-    regularSession: (symbol, time) => regularSessionAt(modelOf(symbol), time),
-    quote: (symbol, time) => ({
+    regularSession: (symbol: string, time: number) => regularSessionAt(modelOf(symbol), time),
+    quote: (symbol: string, time: number): Quote => ({
       ...trade(symbol, time),
       regularSession: regularSessionAt(modelOf(symbol), time),
     }),
-    hasTraded: (symbol, after, time) => lastTrade(modelOf(symbol), time, after) !== undefined,
-    trend: (symbol, time) => trendLine(modelOf(symbol), time),
-    history: (symbol, period, time) => historyPoints(modelOf(symbol), period, time),
-    candles: (symbol, period, time) => candles.periodCandles(modelOf(symbol), period, time),
+    hasTraded: (symbol: string, after: number, time: number) =>
+      lastTrade(modelOf(symbol), time, after) !== undefined,
+    trend: (symbol: string, time: number) => trendLine(modelOf(symbol), time),
+    history: (symbol: string, period: Period, time: number) =>
+      historyPoints(modelOf(symbol), period, time),
+    candles: (symbol: string, period: Period, time: number) =>
+      candles.periodCandles(modelOf(symbol), period, time),
     fiftyTwoWeekRange,
   };
 }
+
+export type Simulator = ReturnType<typeof createSimulator>;

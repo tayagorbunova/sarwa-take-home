@@ -15,7 +15,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "@/ui/theme/global.css";
-import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { type ChartKind, LiveStockChart } from "./index.ts";
 
 const HOUR = 60 * 60_000;
@@ -27,7 +26,7 @@ const FRIDAY_5_55_PM = Date.UTC(2026, 11, 18, 22, 55);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
+  await worker.start({ quiet: true, onUnhandledFrame: "error" });
 });
 
 beforeEach(() => {
@@ -369,7 +368,7 @@ test("pointing at a candle reads its time, open, high, low and close; after 4 PM
   await expect.element(page.getByText("+$9.03 (+2.75%)", { exact: true })).toBeVisible();
 });
 
-test("a history that fails to load says so, and Try again loads it", async () => {
+test("a history that fails to load says so, and Try again loads it and keeps focus on the chart", async () => {
   serveApple();
   worker.use(
     http.get(`${API_PREFIX}/stocks/AAPL/history`, () => HttpResponse.json(null, { status: 500 }), {
@@ -385,6 +384,7 @@ test("a history that fails to load says so, and Try again loads it", async () =>
 
   const chart = page.getByRole("slider", { name: "Apple price chart, 1 day" });
   await expect.element(chart).toBeVisible();
+  expect(document.activeElement).not.toBe(document.body);
   expect(document.activeElement?.contains(chart.element())).toBe(true);
 });
 

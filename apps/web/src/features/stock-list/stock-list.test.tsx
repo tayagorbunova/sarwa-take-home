@@ -7,16 +7,16 @@ import {
   type StreamRequest,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { WebSocketHandlerConnection } from "msw";
 import { setupWorker } from "msw/browser";
 import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { useState } from "react";
-import { afterAll, afterEach, beforeAll, expect, onTestFinished, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
 import { ToastRegion } from "@/ui/toast/toast.tsx";
-import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { LiveStockList } from "./live-stock-list.tsx";
 import type { ListView } from "./stock-list.tsx";
 import type { RowLinkProps } from "./stock-row.tsx";
@@ -28,7 +28,7 @@ const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 const worker = setupWorker();
 
 beforeAll(async () => {
-  await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
+  await worker.start({ quiet: true, onUnhandledFrame: "error" });
 });
 
 afterEach(() => {
@@ -108,7 +108,13 @@ function renderList() {
   );
 }
 
-const FIRST_PAGE = Array.from({ length: 50 }, (_, index) => listed(`S${index}`, `Stock ${index}`));
+function lettersFor(index: number) {
+  return String.fromCharCode(65 + Math.floor(index / 26), 65 + (index % 26));
+}
+
+const FIRST_PAGE = Array.from({ length: 50 }, (_, index) =>
+  listed(lettersFor(index), `Stock ${index}`),
+);
 
 test("loads the next stocks as the end of the list comes near, and counts every stock from the start", async () => {
   const cursors: (string | null)[] = [];
@@ -141,52 +147,6 @@ function ListWithPrices() {
   return <ListWithView />;
 }
 
-test("the price socket follows the rows on screen: rows scrolled in are subscribed at once, rows scrolled away are unsubscribed together about a second later", async () => {
-  const requests: { request: StreamRequest; at: number }[] = [];
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
-      HttpResponse.json({ time: LISTED_AT, stocks: FIRST_PAGE, total: 50, nextCursor: null }),
-    ),
-    stream.addEventListener("connection", ({ client }) => {
-      client.addEventListener("message", (event) => {
-        requests.push({
-          request: JSON.parse(event.data as string) as StreamRequest,
-          at: performance.now(),
-        });
-      });
-    }),
-  );
-  await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <ToastRegion label="Notifications">
-        <ListWithPrices />
-      </ToastRegion>
-    </QueryClientProvider>,
-  );
-
-  await expect
-    .poll(() => requests[0]?.request)
-    .toMatchObject({ type: "subscribe", channel: "trades" });
-  expect(requests[0]?.request.symbols).toContain("S0");
-  expect(requests[0]?.request.symbols).not.toContain("S49");
-
-  const scrolledAt = performance.now();
-  document.querySelector("li:last-child")?.scrollIntoView();
-
-  await expect
-    .poll(() => requests.find((sent) => sent.request.symbols.includes("S49"))?.request.type)
-    .toBe("subscribe");
-  expect(requests.some((sent) => sent.request.type === "unsubscribe")).toBe(false);
-
-  await expect
-    .poll(() => requests.filter((sent) => sent.request.type === "unsubscribe"), { timeout: 3000 })
-    .toHaveLength(1);
-  const unsubscribed = requests.find((sent) => sent.request.type === "unsubscribe");
-  expect(unsubscribed?.request.symbols).toEqual(expect.arrayContaining(["S0", "S1"]));
-  expect((unsubscribed?.at ?? 0) - scrolledAt).toBeGreaterThan(900);
-  expect(requests.every((sent) => sent.request.channel === "trades")).toBe(true);
-});
-
 function tick(time: number) {
   const trades = FIRST_PAGE.map((stock) => ({
     symbol: stock.symbol,
@@ -199,16 +159,15 @@ function tick(time: number) {
   return JSON.stringify(message);
 }
 
-test("a scroll that goes on for longer than a second unsubscribes the rows it leaves behind before it ends, while prices keep changing", async () => {
+test("the price socket follows the rows on screen: rows scrolled in are subscribed, rows scrolled away are unsubscribed, and a price change sends nothing", async () => {
   const requests: StreamRequest[] = [];
+  let socket: WebSocketHandlerConnection["client"] | undefined;
   worker.use(
     http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
       HttpResponse.json({ time: LISTED_AT, stocks: FIRST_PAGE, total: 50, nextCursor: null }),
     ),
     stream.addEventListener("connection", ({ client }) => {
-      const ticks = setInterval(() => client.send(tick(Date.now())), 300);
-      onTestFinished(() => clearInterval(ticks));
-
+      socket = client;
       client.addEventListener("message", (event) => {
         requests.push(JSON.parse(event.data as string) as StreamRequest);
       });
@@ -221,15 +180,26 @@ test("a scroll that goes on for longer than a second unsubscribes the rows it le
       </ToastRegion>
     </QueryClientProvider>,
   );
+
+  await expect.poll(() => requests[0]).toMatchObject({ type: "subscribe", channel: "trades" });
+  expect(requests[0]?.symbols).toContain("AA");
+  expect(requests[0]?.symbols).not.toContain("BX");
+
+  requests.length = 0;
+  socket?.send(tick(LISTED_AT + 1000));
+
   await expect.element(screen.getByText("$101.00").first()).toBeVisible();
+  expect(requests).toEqual([]);
 
-  for (const row of [...document.querySelectorAll("li")].slice(1, 17)) {
-    row.scrollIntoView({ block: "start" });
-    await new Promise((resolve) => setTimeout(resolve, 150));
-  }
+  document.querySelector("li:last-child")?.scrollIntoView();
 
-  const unsubscribed = requests.find((request) => request.type === "unsubscribe");
-  expect(unsubscribed?.symbols ?? []).toContain("S0");
+  await expect
+    .poll(() => requests.find((request) => request.type === "subscribe")?.symbols)
+    .toContain("BX");
+  await expect
+    .poll(() => requests.find((request) => request.type === "unsubscribe")?.symbols)
+    .toEqual(expect.arrayContaining(["AA", "AB"]));
+  expect(requests.every((request) => request.channel === "trades")).toBe(true);
 });
 
 test("if the next stocks fail to load, the loaded rows stay, and Try again at the end loads them and moves focus to the first new row", async () => {

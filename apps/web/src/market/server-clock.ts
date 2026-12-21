@@ -1,4 +1,4 @@
-import { createStore } from "zustand/vanilla";
+import { create } from "zustand";
 import { demoClockOffset, onDemoChange } from "./demo/demo-options.ts";
 
 type Sample = { roundTrip: number; deviceError: number };
@@ -9,18 +9,18 @@ type ServerTimeReading = {
   receivedAt: number;
 };
 
-export const serverClock = createStore<{ fastest: Sample | undefined }>()(() => ({
+export const useServerClock = create<{ fastest: Sample | undefined }>()(() => ({
   fastest: undefined,
 }));
 
 export function recordServerTime(reading: ServerTimeReading) {
-  const fastest = serverClock.getState().fastest;
+  const fastest = useServerClock.getState().fastest;
 
   if (fastest !== undefined && fastest.roundTrip <= reading.roundTrip) {
     return;
   }
 
-  serverClock.setState({
+  useServerClock.setState({
     fastest: {
       roundTrip: reading.roundTrip,
       deviceError: reading.serverTime + reading.roundTrip / 2 - reading.receivedAt,
@@ -28,14 +28,18 @@ export function recordServerTime(reading: ServerTimeReading) {
   });
 }
 
+export function useHasServerTime() {
+  return useServerClock((clock) => clock.fastest !== undefined);
+}
+
 export function serverNow() {
-  const deviceError = serverClock.getState().fastest?.deviceError ?? 0;
+  const deviceError = useServerClock.getState().fastest?.deviceError ?? 0;
 
   return Date.now() + deviceError + demoClockOffset();
 }
 
 export function timeBehindServer(time: number) {
-  if (serverClock.getState().fastest === undefined) {
+  if (useServerClock.getState().fastest === undefined) {
     return undefined;
   }
 
@@ -43,7 +47,7 @@ export function timeBehindServer(time: number) {
 }
 
 export function watchServerClock(onChange: () => void) {
-  const stopReadings = serverClock.subscribe(onChange);
+  const stopReadings = useServerClock.subscribe(onChange);
   const stopDemo = onDemoChange(onChange);
 
   return () => {

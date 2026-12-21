@@ -96,6 +96,12 @@ export const stockSchema = z.object({
 
 export type Stock = z.infer<typeof stockSchema>;
 
+export function matchesSearch(stock: Pick<Stock, "symbol" | "name">, query: string) {
+  const text = query.toLowerCase();
+
+  return stock.name.toLowerCase().includes(text) || stock.symbol.toLowerCase().startsWith(text);
+}
+
 export const stockListSchema = z.object({
   time: timeSchema,
   stocks: z.array(stockSchema),
@@ -122,8 +128,6 @@ export const stockListQuerySchema = z
       ? { kind: "page" as const, query, cursor }
       : { kind: "symbols" as const, symbols },
   );
-
-export type StockListQuery = z.infer<typeof stockListQuerySchema>;
 
 export function symbolsParam(symbols: readonly string[]) {
   return symbols.join(SYMBOL_SEPARATOR);
