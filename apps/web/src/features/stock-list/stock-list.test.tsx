@@ -48,7 +48,7 @@ function listed(symbol: string, name: string): Stock {
         volume: 1_000_000,
       },
     },
-    trend: [],
+    trend: { start: 0, step: 900_000, end: 0, prices: [] },
   };
 }
 

@@ -1,4 +1,4 @@
-import type { HistoryPoint, Period } from "@sarwa-take-home/contracts";
+import type { HistoryPoint, Period, Trend } from "@sarwa-take-home/contracts";
 import {
   latestTradingDay,
   TRADING_DAY_COUNT,
@@ -116,8 +116,14 @@ export function historyPoints(model: StockModel, period: Period, now: number) {
   };
 }
 
-export function trendPoints(model: StockModel, now: number) {
+export function trendLine(model: StockModel, now: number): Trend {
   const day = latestTradingDay(now);
+  const points = samplePoints(model, untilNow(marksBetween(day.start, day.end, TREND_STEP), now));
 
-  return samplePoints(model, untilNow(marksBetween(day.start, day.end, TREND_STEP), now));
+  return {
+    start: points[0]?.time ?? day.start,
+    step: TREND_STEP,
+    end: points.at(-1)?.time ?? day.start,
+    prices: points.map((point) => point.price),
+  };
 }

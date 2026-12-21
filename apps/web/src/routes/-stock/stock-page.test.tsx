@@ -74,7 +74,14 @@ const APPLE_QUOTE: Quote = {
 
 const APPLE_LIST: StockList = {
   time: FRIDAY_11_AM,
-  stocks: [{ symbol: "AAPL", name: "Apple", quote: APPLE_QUOTE, trend: [] }],
+  stocks: [
+    {
+      symbol: "AAPL",
+      name: "Apple",
+      quote: APPLE_QUOTE,
+      trend: { start: 0, step: 900_000, end: 0, prices: [] },
+    },
+  ],
 };
 
 const APPLE_DAY: PriceHistory = {
@@ -156,7 +163,12 @@ function serveLongList() {
   const others = Array.from({ length: 12 }, (_, index) => {
     const symbol = `S${index}`;
 
-    return { symbol, name: `Stock ${index}`, quote: { ...APPLE_QUOTE, symbol }, trend: [] };
+    return {
+      symbol,
+      name: `Stock ${index}`,
+      quote: { ...APPLE_QUOTE, symbol },
+      trend: { start: 0, step: 900_000, end: 0, prices: [] },
+    };
   });
 
   worker.use(

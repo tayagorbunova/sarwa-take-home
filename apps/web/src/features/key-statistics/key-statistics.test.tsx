@@ -65,7 +65,14 @@ function appleQuote(time: number, session: SessionParts = {}): Quote {
 function serveApple(quote: Quote) {
   const list: StockList = {
     time: quote.time,
-    stocks: [{ symbol: "AAPL", name: "Apple", quote, trend: [] }],
+    stocks: [
+      {
+        symbol: "AAPL",
+        name: "Apple",
+        quote,
+        trend: { start: 0, step: 900_000, end: 0, prices: [] },
+      },
+    ],
   };
 
   worker.use(http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(list)));
