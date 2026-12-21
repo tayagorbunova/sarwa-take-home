@@ -13,3 +13,5 @@ export const STATISTICS_PATH = "/stocks/:symbol/statistics";
 export const STREAM_PATH = "/stream";
 
 export const DEMO_CLOCK_PATH = "/demo-clock";
+
+export const MARKET_STATUS_PATH = "/market-status";

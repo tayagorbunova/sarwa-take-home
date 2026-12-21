@@ -10,6 +10,7 @@ import Fastify, {
 import { ZodError, z } from "zod";
 import { delayOnSlowNetwork } from "./api/demo.ts";
 import { demoClockRoutes } from "./api/demo-clock.ts";
+import { marketStatusRoutes } from "./api/market-status.ts";
 import { stockRoutes, UnlistedStockError } from "./api/stocks.ts";
 import { streamRoutes } from "./api/stream.ts";
 import type { PriceSource } from "./prices/price-source.ts";
@@ -52,6 +53,7 @@ const api: FastifyPluginCallback<{ prices: PriceSource }> = (scope, options, don
   scope.addHook("onSend", delayOnSlowNetwork);
   void scope.register(stockRoutes, { prices: options.prices });
   void scope.register(demoClockRoutes);
+  void scope.register(marketStatusRoutes);
   void scope.register(streamRoutes, { prices: options.prices });
   done();
 };
