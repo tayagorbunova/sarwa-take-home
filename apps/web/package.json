@@ -27,7 +27,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.8",
+    "@babel/core": "^7.29.20",
     "@inlang/paraglide-js": "^3.5.1",
     "@playwright/test": "^1.66.0",
     "@rolldown/plugin-babel": "^0.3.2",

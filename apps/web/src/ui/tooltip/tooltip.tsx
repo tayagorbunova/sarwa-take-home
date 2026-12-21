@@ -1,6 +1,6 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 import styles from "./tooltip.module.css";
 
 export type TooltipShow = "on-hover" | "always" | "never";
@@ -19,11 +19,16 @@ export const TooltipProvider = BaseTooltip.Provider;
 
 export function Tooltip({ label, show = "on-hover", children }: TooltipProps) {
   const direction = useDirection();
+  const [isTriggered, setIsTriggered] = useState(false);
   const isPinned = show === "always";
   const collisionAvoidance = isPinned ? NO_FLIP : undefined;
 
+  if (show === "never" && isTriggered) {
+    setIsTriggered(false);
+  }
+
   return (
-    <BaseTooltip.Root open={isPinned || undefined} disabled={show === "never"}>
+    <BaseTooltip.Root open={isPinned || isTriggered} onOpenChange={setIsTriggered}>
       <BaseTooltip.Trigger render={children} />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner

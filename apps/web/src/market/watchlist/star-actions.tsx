@@ -6,41 +6,47 @@ import { star, unstar } from "./watchlist.ts";
 
 export type WatchedStock = Pick<Stock, "symbol" | "name">;
 
+type ShowActionToast = ReturnType<typeof useActionToast>;
+
+function save(
+  change: (symbol: string) => void,
+  stock: WatchedStock,
+  showActionToast: ShowActionToast,
+) {
+  try {
+    change(stock.symbol);
+
+    return true;
+  } catch (error) {
+    if (!(error instanceof DOMException)) {
+      throw error;
+    }
+
+    showActionToast({
+      icon: WarningCircleIcon,
+      title: m.watchlist_save_failed(),
+      description: (
+        <span lang="en" translate="no">
+          {stock.name}
+        </span>
+      ),
+      actionLabel: m.try_again(),
+      onAction: () => save(change, stock, showActionToast),
+    });
+
+    return false;
+  }
+}
+
 export function useStarActions() {
   const showActionToast = useActionToast();
 
-  function saved(change: (symbol: string) => void, stock: WatchedStock) {
-    try {
-      change(stock.symbol);
-
-      return true;
-    } catch (error) {
-      if (!(error instanceof DOMException)) {
-        throw error;
-      }
-
-      showActionToast({
-        icon: WarningCircleIcon,
-        title: m.watchlist_save_failed(),
-        description: (
-          <span lang="en" translate="no">
-            {stock.name}
-          </span>
-        ),
-        actionLabel: m.try_again(),
-        onAction: () => saved(change, stock),
-      });
-
-      return false;
-    }
-  }
-
   function starStock(stock: WatchedStock) {
-    saved(star, stock);
+    save(star, stock, showActionToast);
   }
 
   function unstarWithUndo(stock: WatchedStock) {
-    if (!saved(unstar, stock)) {
+    if (!save(unstar, stock, showActionToast)) {
       return false;
     }
 
