@@ -6,18 +6,20 @@ import { FrameDemo } from "./frame-demo.tsx";
 import { FrameLanguage } from "./frame-language.tsx";
 import styles from "./site-frame.module.css";
 
+const LIST_PAGE = { exact: true, includeSearch: false };
+
 const SectionLink = createLink(NavigationLink);
 
 export function SiteFrame() {
   return (
     <div className={styles.frame}>
       <header className={styles.bar}>
-        <Link to="/" activeOptions={{ exact: true }} className={styles.name}>
+        <Link to="/" activeOptions={LIST_PAGE} className={styles.name}>
           {m.app_title()}
         </Link>
         <div className={styles.sections}>
           <Navigation label={m.sections_label()}>
-            <SectionLink to="/" activeOptions={{ exact: true }}>
+            <SectionLink to="/" activeOptions={LIST_PAGE}>
               {m.section_app()}
             </SectionLink>
             <SectionLink to="/components">{m.section_components()}</SectionLink>

@@ -4,6 +4,7 @@ import {
   type CandleHistory,
   type HistoryPoint,
   type MarketState,
+  type Period,
   type PriceHistory,
   type TradingDay,
   type Quote,
@@ -140,11 +141,19 @@ function serveStream(): LiveStream {
   };
 }
 
-function serveInTurn<Body extends JsonBodyType>(path: string, bodies: readonly Body[]) {
+function serveInTurn<Body extends JsonBodyType>(
+  path: string,
+  period: Period,
+  bodies: readonly Body[],
+) {
   const asked = { count: 0 };
 
   worker.use(
-    http.get(`${API_PREFIX}${path}`, () => {
+    http.get(`${API_PREFIX}${path}`, ({ request }) => {
+      if (new URL(request.url).searchParams.get("period") !== period) {
+        return HttpResponse.json(null, { status: 404 });
+      }
+
       const body = bodies[Math.min(asked.count, bodies.length - 1)] ?? null;
       asked.count += 1;
 
@@ -192,7 +201,7 @@ test("the live price moves the chart's last point, and a point that has ended is
     ],
     nextPointAt: DAY_START + 15 * MINUTE,
   };
-  const loads = serveInTurn("/stocks/AAPL/history", [first, second]);
+  const loads = serveInTurn("/stocks/AAPL/history", "1D", [first, second]);
   const { result } = await renderHook(useAppleDay, { wrapper });
   await expect.poll(() => result.current.history?.points.length).toBe(3);
 
@@ -251,7 +260,7 @@ test("a live price inside the last half hour moves its candle, and one after it 
     lastCandleEndsAt: DAY_START + 90 * MINUTE,
     time: DAY_START + 61 * MINUTE + 10_000,
   };
-  const loads = serveInTurn("/stocks/AAPL/candles", [first, second]);
+  const loads = serveInTurn("/stocks/AAPL/candles", "1D", [first, second]);
   const { result } = await renderHook(useAppleDayCandles, { wrapper });
   await expect.poll(() => result.current.candles?.candles.length).toBe(2);
 
@@ -280,7 +289,7 @@ function useAppleMonthCandles() {
 test("a day's candle moves only with regular-hours prices, and the next day's first one fetches the candles again", async () => {
   const live = serveStream();
   const today = candle(REGULAR_OPEN, "99.00", "103.00", "98.00", "102.00");
-  const loads = serveInTurn("/stocks/AAPL/candles", [
+  const loads = serveInTurn("/stocks/AAPL/candles", "1M", [
     {
       symbol: "AAPL",
       startPrice: "99.00",
@@ -319,7 +328,7 @@ test("a day's candle moves only with regular-hours prices, and the next day's fi
 
 test("a change of market session fetches the history again, so a new trading day starts fresh", async () => {
   const live = serveStream();
-  const loads = serveInTurn("/stocks/AAPL/history", [
+  const loads = serveInTurn("/stocks/AAPL/history", "1D", [
     {
       symbol: "AAPL",
       startPrice: "99.00",

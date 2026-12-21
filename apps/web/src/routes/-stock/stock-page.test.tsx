@@ -15,7 +15,16 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { HttpResponse, http } from "msw/http";
 import { setupWorker } from "msw/browser";
 import { ws } from "msw/ws";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createAppRouter } from "@/router.ts";
@@ -225,6 +234,34 @@ test("a stock page follows its stock's prices and day statistics on the price so
     ]);
 });
 
+test("a period picked once the chart has loaded shows at once, without waiting for the server", async () => {
+  const requested: Period[] = [];
+  const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
+  onTestFinished(() => answer());
+  serveApple();
+  worker.use(
+    http.get(`${API_PREFIX}/stocks/AAPL/history`, async ({ request }) => {
+      const period = new URL(request.url).searchParams.get("period") as Period;
+      const isRepeated = requested.includes(period);
+      requested.push(period);
+
+      if (isRepeated) {
+        await answered;
+      }
+
+      return HttpResponse.json(HISTORIES[period] ?? null);
+    }),
+  );
+  await openApp("/stocks/AAPL");
+  await expect.poll(() => requested).toContain("1Y");
+
+  await page.getByRole("radio", { name: "1Y" }).click();
+
+  await expect
+    .element(page.getByRole("slider", { name: "Apple price chart, 1 year" }))
+    .toBeInTheDocument();
+});
+
 test("a symbol typed in any case opens the stock, at its address in capitals", async () => {
   serveApple();
   const router = await openApp("/stocks/aApl?period=1Y");
@@ -298,6 +335,19 @@ test("the search text lives in the address, so the list comes back with it", asy
   await page.getByRole("link", { name: "Stocks" }).click();
 
   await expect.element(page.getByRole("searchbox", { name: "Search stocks" })).toHaveValue("app");
+});
+
+test("App stays marked as the current section while the list is searched or shows the Watchlist", async () => {
+  serveApple();
+  await openApp("/");
+  const app = page.getByRole("link", { name: "App", exact: true });
+  await expect.element(app).toHaveAttribute("aria-current", "page");
+
+  await page.getByRole("searchbox", { name: "Search stocks" }).fill("app");
+  await page.getByRole("radio", { name: "Watchlist 0" }).click();
+
+  await expect.element(page.getByText("No stocks yet")).toBeVisible();
+  await expect.element(app).toHaveAttribute("aria-current", "page");
 });
 
 test("going back to the list puts focus on the row of the stock just left", async () => {

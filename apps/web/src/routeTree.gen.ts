@@ -8,13 +8,16 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
+import { createFileRoute } from '@tanstack/react-router'
+
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as FrameRouteImport } from './routes/_frame'
 import { Route as FrameSplatRouteImport } from './routes/_frame.$'
 import { Route as FrameLiveRouteImport } from './routes/_frame._live'
-import { Route as FrameComponentsRouteImport } from './routes/_frame.components'
 import { Route as FrameLiveIndexRouteImport } from './routes/_frame._live.index'
 import { Route as FrameLiveStocksSymbolRouteImport } from './routes/_frame._live.stocks.$symbol'
+
+const FrameComponentsLazyRouteImport = createFileRoute('/_frame/components')()
 
 const FrameRoute = FrameRouteImport.update({
   id: '/_frame',
@@ -29,11 +32,13 @@ const FrameLiveRoute = FrameLiveRouteImport.update({
   id: '/_live',
   getParentRoute: () => FrameRoute,
 } as any)
-const FrameComponentsRoute = FrameComponentsRouteImport.update({
+const FrameComponentsLazyRoute = FrameComponentsLazyRouteImport.update({
   id: '/components',
   path: '/components',
   getParentRoute: () => FrameRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_frame.components.lazy').then((d) => d.Route),
+)
 const FrameLiveIndexRoute = FrameLiveIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -48,13 +53,13 @@ const FrameLiveStocksSymbolRoute = FrameLiveStocksSymbolRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof FrameLiveIndexRoute
   '/$': typeof FrameSplatRoute
-  '/components': typeof FrameComponentsRoute
+  '/components': typeof FrameComponentsLazyRoute
   '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesByTo {
   '/': typeof FrameLiveIndexRoute
   '/$': typeof FrameSplatRoute
-  '/components': typeof FrameComponentsRoute
+  '/components': typeof FrameComponentsLazyRoute
   '/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
 export interface FileRoutesById {
@@ -62,7 +67,7 @@ export interface FileRoutesById {
   '/_frame': typeof FrameRouteWithChildren
   '/_frame/$': typeof FrameSplatRoute
   '/_frame/_live': typeof FrameLiveRouteWithChildren
-  '/_frame/components': typeof FrameComponentsRoute
+  '/_frame/components': typeof FrameComponentsLazyRoute
   '/_frame/_live/': typeof FrameLiveIndexRoute
   '/_frame/_live/stocks/$symbol': typeof FrameLiveStocksSymbolRoute
 }
@@ -112,7 +117,7 @@ declare module '@tanstack/react-router' {
       id: '/_frame/components'
       path: '/components'
       fullPath: '/components'
-      preLoaderRoute: typeof FrameComponentsRouteImport
+      preLoaderRoute: typeof FrameComponentsLazyRouteImport
       parentRoute: typeof FrameRoute
     }
     '/_frame/_live/': {
@@ -149,13 +154,13 @@ const FrameLiveRouteWithChildren = FrameLiveRoute._addFileChildren(
 interface FrameRouteChildren {
   FrameSplatRoute: typeof FrameSplatRoute
   FrameLiveRoute: typeof FrameLiveRouteWithChildren
-  FrameComponentsRoute: typeof FrameComponentsRoute
+  FrameComponentsLazyRoute: typeof FrameComponentsLazyRoute
 }
 
 const FrameRouteChildren: FrameRouteChildren = {
   FrameSplatRoute: FrameSplatRoute,
   FrameLiveRoute: FrameLiveRouteWithChildren,
-  FrameComponentsRoute: FrameComponentsRoute,
+  FrameComponentsLazyRoute: FrameComponentsLazyRoute,
 }
 
 const FrameRouteWithChildren = FrameRoute._addFileChildren(FrameRouteChildren)
