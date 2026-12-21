@@ -22,9 +22,7 @@
   text-decoration: none;
   overflow-wrap: anywhere;
   touch-action: manipulation;
-  transition-property: background-color, color, scale;
-  transition-duration: var(--duration-normal), var(--duration-normal), var(--duration-fast);
-  transition-timing-function: ease, ease, var(--easing-out);
+  transition: scale var(--duration-fast) var(--easing-out);
 
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
