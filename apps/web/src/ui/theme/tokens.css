@@ -98,7 +98,8 @@
 
   --z-navigation: 1;
   --z-popover: 2;
-  --z-toast: 3;
+  --z-tooltip: 3;
+  --z-toast: 4;
 
   --duration-fast: 150ms;
   --duration-normal: 200ms;

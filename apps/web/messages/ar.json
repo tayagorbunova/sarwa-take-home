@@ -1,8 +1,8 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app_title": "مهمة ثروة المنزلية",
-  "theme_switch_to_light": "التبديل إلى المظهر الفاتح",
-  "theme_switch_to_dark": "التبديل إلى المظهر الداكن",
+  "theme_switch_to_light": "المظهر الفاتح",
+  "theme_switch_to_dark": "المظهر الداكن",
   "language_name": "العربية",
   "sections_label": "الأقسام",
   "section_app": "التطبيق",
@@ -23,6 +23,7 @@
   "connection_running_late": "الأسعار متأخرة",
   "connection_behind": "متأخرة نحو {duration}",
   "demo_title": "العرض التجريبي",
+  "demo_settings": "إعدادات العرض التجريبي",
   "demo_description": "يغيّر ما يعرضه هذا المتصفح فقط",
   "demo_close": "إغلاق",
   "demo_hours_label": "ساعات السوق",

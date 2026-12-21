@@ -6,7 +6,7 @@ test.use({ colorScheme: "light" });
 
 test("a chosen dark theme shows on reload before the app's script runs", async ({ page }) => {
   await page.goto("/components");
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.getByRole("button", { name: "Dark theme" }).click();
 
   await page.route("**/assets/*.js", (route) => route.abort());
   await page.reload();
@@ -20,7 +20,7 @@ test("the switch follows the system's theme while no theme is chosen", async ({ 
   await page.emulateMedia({ colorScheme: "dark" });
 
   await expect(page.locator("body")).toHaveCSS("background-color", DARK_PAGE);
-  await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Light theme" })).toBeVisible();
 });
 
 test("the theme still switches when the browser blocks site data", async ({ page }) => {
@@ -33,8 +33,8 @@ test("the theme still switches when the browser blocks site data", async ({ page
   });
   await page.goto("/components");
 
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.getByRole("button", { name: "Dark theme" }).click();
 
   await expect(page.locator("body")).toHaveCSS("background-color", DARK_PAGE);
-  await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Light theme" })).toBeVisible();
 });
