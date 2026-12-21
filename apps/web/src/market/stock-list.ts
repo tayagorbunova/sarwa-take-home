@@ -3,6 +3,7 @@ import {
   STOCKS_PATH,
   type StockList,
   type StockReply,
+  symbolSchema,
   symbolsParam,
 } from "@sarwa-take-home/contracts";
 import {
@@ -14,7 +15,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { checkResponse, stockPath } from "./api.ts";
+import { checkResponse, NotFoundError, stockPath } from "./api.ts";
 import { demoRequest, useDemoChoice } from "./demo/demo-options.ts";
 import { recordServerTime, serverNow } from "./server-clock.ts";
 
@@ -148,13 +149,21 @@ export function useStarredStocks(watchlist: ReadonlySet<string>) {
   });
 }
 
+async function fetchStock(symbol: string) {
+  if (!symbolSchema.safeParse(symbol).success) {
+    throw new NotFoundError(`${symbol} isn't a stock symbol`);
+  }
+
+  return (await fetchTimed<StockReply>(stockPath(STOCK_PATH, symbol))).stock;
+}
+
 export function useStock(symbol: string) {
   const choice = useDemoChoice();
   const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: [...STOCKS_KEY, choice, symbol],
-    queryFn: async () => (await fetchTimed<StockReply>(stockPath(STOCK_PATH, symbol))).stock,
+    queryFn: () => fetchStock(symbol),
     initialData: () => loadedStock(queryClient, choice, symbol),
   });
 }

@@ -305,6 +305,20 @@ test("a symbol the list doesn't have says Stock not found, with focus on that he
   await expect.element(page.getByRole("link", { name: "Stocks" })).toBeVisible();
 });
 
+test("a symbol no stock can have says Stock not found, not that it failed to load", async () => {
+  serveApple();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}/NOPE.`, () => HttpResponse.json(null, { status: 400 })),
+  );
+
+  await openApp("/stocks/NOPE.");
+
+  await expect
+    .element(page.getByRole("heading", { level: 1, name: "Stock not found" }))
+    .toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+});
+
 test("a symbol the server doesn't list is never asked for on the price socket", async () => {
   const requests: StreamRequest[] = [];
   serveApple();
