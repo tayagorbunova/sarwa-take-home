@@ -1,6 +1,7 @@
 @layer reset, tokens, base;
 
 @import "@fontsource-variable/google-sans-flex/opsz.css";
+@import "@fontsource-variable/readex-pro/wght.css";
 @import "./reset.css" layer(reset);
 @import "./tokens.css" layer(tokens);
 @import "./base.css" layer(base);

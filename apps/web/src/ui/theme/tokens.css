@@ -37,8 +37,8 @@
   --focus-ring-offset: 2px;
 
   --font-sans:
-    "Google Sans Flex Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica,
-    Arial, sans-serif;
+    "Google Sans Flex Variable", "Readex Pro Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
