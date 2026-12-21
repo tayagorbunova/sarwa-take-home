@@ -1,0 +1,22 @@
+.gain {
+  color: var(--color-chart-gain);
+}
+
+.loss {
+  color: var(--color-chart-loss);
+}
+
+.flat {
+  color: var(--color-chart-flat);
+}
+
+.wick {
+  stroke: currentColor;
+  stroke-width: 1px;
+  shape-rendering: crispEdges;
+}
+
+.body {
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}

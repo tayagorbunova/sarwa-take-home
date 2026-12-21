@@ -15,3 +15,27 @@
 .readout {
   font-variant-numeric: tabular-nums;
 }
+
+.candleBox {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.boxPrices {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.boxTime {
+  font-weight: var(--font-weight-medium);
+}
+
+.boxPrice {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+
+  & dt {
+    color: var(--color-text-muted);
+  }
+}

@@ -1,4 +1,12 @@
-import { type ChangeEvent, type PointerEvent, useId, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type PointerEvent,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { CandleMarks } from "./candle-marks.tsx";
 import {
   linearScale,
   nearestIndex,
@@ -6,9 +14,10 @@ import {
   pathThrough,
   priceRange,
   type Range,
+  type Scale,
 } from "./chart-scale.ts";
 import styles from "./price-chart.module.css";
-import { useChartBox } from "./use-chart-box.ts";
+import { useElementSize } from "./use-element-size.ts";
 import { usePinClearing } from "./use-pin-clearing.ts";
 
 export type ChartTone = "gain" | "loss" | "flat";
@@ -17,6 +26,28 @@ export type ChartPoint = {
   at: number;
   price: number;
 };
+
+export type ChartCandle = {
+  start: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+};
+
+export type ChartSeries =
+  | {
+      kind: "line";
+      points: readonly ChartPoint[];
+      tone: ChartTone;
+      timeTag: (index: number) => string;
+    }
+  | {
+      kind: "candles";
+      candles: readonly ChartCandle[];
+      slot: number;
+      box: (index: number) => ReactNode;
+    };
 
 export type ChartMark = {
   at: number;
@@ -34,12 +65,10 @@ export type PriceChartProps = {
   label: string;
   summary: string;
   describePoint: (index: number) => string;
-  timeTag: (index: number) => string;
-  points: readonly ChartPoint[];
+  series: ChartSeries;
   domain: Range;
   timeMarks: readonly ChartMark[];
   baseline?: number;
-  tone: ChartTone;
   formatPrice: (price: number, step: number) => string;
   smallestPriceStep: number;
   selection: ChartSelection;
@@ -81,6 +110,8 @@ const CURSOR_DOT_RADIUS = 3.5;
 
 const TAP_SLOP = 6;
 
+const BOX_GAP = 12;
+
 function priceAxis(prices: Range, plotHeight: number, format: PriceFormat, scale: number) {
   const count = Math.max(2, Math.round(plotHeight / (PRICE_LABEL_SPACING * scale)));
   const ticks = niceTicks(prices, count, format.smallestPriceStep);
@@ -114,6 +145,26 @@ function spacedMarks(
   }
 
   return kept;
+}
+
+function seriesPrices(series: ChartSeries) {
+  if (series.kind === "line") {
+    const prices = series.points.map((point) => point.price);
+
+    return { settled: prices.slice(0, -1), live: prices.slice(-1) };
+  }
+
+  const extremes = series.candles.map((candle) => [candle.high, candle.low]);
+
+  return { settled: extremes.slice(0, -1).flat(), live: extremes.slice(-1).flat() };
+}
+
+function seriesPlaces(series: ChartSeries) {
+  if (series.kind === "line") {
+    return series.points.map((point) => point.at);
+  }
+
+  return series.candles.map((candle) => candle.start + series.slot / 2);
 }
 
 function isMouse(event: PointerEvent) {
@@ -156,16 +207,109 @@ function TimeTag({ text, cursorX, chartWidth, labelRow, scale }: TimeTagProps) {
   );
 }
 
+type LineMarksProps = {
+  points: readonly ChartPoint[];
+  positions: readonly number[];
+  y: Scale;
+  shownIndex: number | null;
+  timeTag: (index: number) => string;
+  chartWidth: number;
+  labelRow: number;
+  scale: number;
+};
+
+function LineMarks({
+  points,
+  positions,
+  y,
+  shownIndex,
+  timeTag,
+  chartWidth,
+  labelRow,
+  scale,
+}: LineMarksProps) {
+  const line = pathThrough(
+    points.map((point, index) => [positions[index] ?? 0, y.at(point.price)] as const),
+  );
+  const shownPoint = shownIndex === null ? undefined : points[shownIndex];
+  const shownX = shownIndex === null ? undefined : positions[shownIndex];
+
+  return (
+    <>
+      <path d={line} className={styles.line} />
+
+      {shownPoint && shownX !== undefined && shownIndex !== null && (
+        <>
+          <circle
+            cx={shownX}
+            cy={y.at(shownPoint.price)}
+            r={CURSOR_DOT_RADIUS}
+            className={styles.dot}
+          />
+          <TimeTag
+            text={timeTag(shownIndex)}
+            cursorX={shownX}
+            chartWidth={chartWidth}
+            labelRow={labelRow}
+            scale={scale}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+type PointBoxProps = {
+  cursorX: number;
+  plotStart: number;
+  plotEnd: number;
+  plotTop: number;
+  chartWidth: number;
+  scale: number;
+  children: ReactNode;
+};
+
+function PointBox({
+  cursorX,
+  plotStart,
+  plotEnd,
+  plotTop,
+  chartWidth,
+  scale,
+  children,
+}: PointBoxProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const size = useElementSize(ref);
+  const gap = BOX_GAP * scale;
+  const before = cursorX - gap - size.width;
+  const after = cursorX + gap;
+  const fitsBefore = before >= 0;
+  const fitsAfter = after + size.width <= chartWidth;
+  const towardMiddle = cursorX > (plotStart + plotEnd) / 2 ? before : after;
+  const fitting = fitsBefore ? before : after;
+  const wanted = fitsBefore === fitsAfter ? towardMiddle : fitting;
+  const start = Math.max(0, Math.min(wanted, chartWidth - size.width));
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className={styles.box}
+      style={{ insetBlockStart: plotTop, insetInlineStart: start }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function PriceChart({
   label,
   summary,
   describePoint,
-  timeTag,
-  points,
+  series,
   domain,
   timeMarks,
   baseline,
-  tone,
   formatPrice,
   smallestPriceStep,
   selection,
@@ -175,29 +319,31 @@ export function PriceChart({
   const drag = useRef<Drag | null>(null);
   const summaryId = useId();
   const [spoken, setSpoken] = useState<string | null>(null);
-  const box = useChartBox(containerRef);
-  const last = points.at(-1);
-  const lastIndex = points.length - 1;
+  const size = useElementSize(containerRef);
+  const places = seriesPlaces(series);
+  const lastIndex = places.length - 1;
+  const tone = series.kind === "line" ? series.tone : undefined;
   const shownIndex = selection.hovered ?? selection.pinned;
   const keyboardIndex = selection.pinned ?? lastIndex;
 
   usePinClearing(containerRef, selection.pinned !== null, () => onSelectionChange(NO_SELECTION));
 
-  if (last === undefined) {
+  if (lastIndex < 0) {
     return <div ref={containerRef} dir="ltr" className={styles.chart} data-tone={tone} />;
   }
 
-  const scale = box.fontSize / LABEL_FONT_SIZE;
+  const scale = size.fontSize / LABEL_FONT_SIZE;
   const labelRow = LABEL_ROW * scale;
-  const settled = points.slice(0, -1).map((point) => point.price);
-  const prices = priceRange(baseline === undefined ? settled : [...settled, baseline], [
-    last.price,
-  ]);
+  const extremes = seriesPrices(series);
+  const prices = priceRange(
+    baseline === undefined ? extremes.settled : [...extremes.settled, baseline],
+    extremes.live,
+  );
   const top = EDGE + labelRow;
-  const bottom = Math.max(top, box.height - EDGE - labelRow);
+  const bottom = Math.max(top, size.height - EDGE - labelRow);
   const priceLabels = priceAxis(prices, bottom - top, { formatPrice, smallestPriceStep }, scale);
   const start = priceLabels.width;
-  const end = Math.max(start, box.width);
+  const end = Math.max(start, size.width);
   const plot = {
     start,
     end,
@@ -206,12 +352,12 @@ export function PriceChart({
     x: linearScale(domain, [start, end]),
     y: linearScale(prices, [bottom, top]),
   };
-  const positions = points.map((point) => plot.x.at(point.at));
-  const line = pathThrough(
-    points.map((point, index) => [positions[index] ?? 0, plot.y.at(point.price)] as const),
-  );
-  const shownPoint = shownIndex === null ? undefined : points[shownIndex];
+  const positions = places.map(plot.x.at);
   const shownX = shownIndex === null ? undefined : positions[shownIndex];
+
+  function slotWidth(slot: number) {
+    return Math.abs(plot.x.at(domain[0] + slot) - plot.x.at(domain[0]));
+  }
 
   function indexAt(event: PointerEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -324,8 +470,8 @@ export function PriceChart({
         {summary}
       </p>
 
-      {box.width > 0 && (
-        <svg aria-hidden="true" width={box.width} height={box.height} className={styles.svg}>
+      {size.width > 0 && (
+        <svg aria-hidden="true" width={size.width} height={size.height} className={styles.svg}>
           {priceLabels.marks.map((mark) => (
             <g key={mark.price}>
               <line
@@ -346,11 +492,11 @@ export function PriceChart({
             </g>
           ))}
 
-          {spacedMarks(timeMarks, plot.x.at, box.width, scale).map((mark) => (
+          {spacedMarks(timeMarks, plot.x.at, size.width, scale).map((mark) => (
             <text
               key={mark.at}
               x={plot.x.at(mark.at)}
-              y={box.height - labelRow / 2}
+              y={size.height - labelRow / 2}
               textAnchor="middle"
               dominantBaseline="middle"
               className={styles.label}
@@ -379,26 +525,41 @@ export function PriceChart({
             />
           )}
 
-          <path d={line} className={styles.line} />
+          {series.kind === "line" && (
+            <LineMarks
+              points={series.points}
+              positions={positions}
+              y={plot.y}
+              shownIndex={shownIndex}
+              timeTag={series.timeTag}
+              chartWidth={size.width}
+              labelRow={labelRow}
+              scale={scale}
+            />
+          )}
 
-          {shownPoint && shownX !== undefined && shownIndex !== null && (
-            <>
-              <circle
-                cx={shownX}
-                cy={plot.y.at(shownPoint.price)}
-                r={CURSOR_DOT_RADIUS}
-                className={styles.dot}
-              />
-              <TimeTag
-                text={timeTag(shownIndex)}
-                cursorX={shownX}
-                chartWidth={box.width}
-                labelRow={labelRow}
-                scale={scale}
-              />
-            </>
+          {series.kind === "candles" && (
+            <CandleMarks
+              candles={series.candles}
+              centers={positions}
+              slotWidth={slotWidth(series.slot)}
+              y={plot.y}
+            />
           )}
         </svg>
+      )}
+
+      {series.kind === "candles" && shownIndex !== null && shownX !== undefined && (
+        <PointBox
+          cursorX={shownX}
+          plotStart={plot.start}
+          plotEnd={plot.end}
+          plotTop={plot.top}
+          chartWidth={size.width}
+          scale={scale}
+        >
+          {series.box(shownIndex)}
+        </PointBox>
       )}
     </div>
   );

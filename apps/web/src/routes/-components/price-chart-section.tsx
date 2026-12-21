@@ -1,8 +1,11 @@
 import { useState } from "react";
 import {
+  type ChartCandle,
   type ChartMark,
   type ChartPoint,
   type ChartSelection,
+  type ChartSeries,
+  type ChartTone,
   NO_SELECTION,
   PriceChart,
   type PriceChartProps,
@@ -10,8 +13,13 @@ import {
 import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-section.tsx";
 import styles from "./price-chart-section.module.css";
 
-type Example = Pick<PriceChartProps, "points" | "domain" | "timeMarks" | "baseline" | "tone"> & {
+type ExampleSeries =
+  | { kind: "line"; points: readonly ChartPoint[]; tone: ChartTone }
+  | { kind: "candles"; candles: readonly ChartCandle[]; slot: number };
+
+type Example = Pick<PriceChartProps, "domain" | "timeMarks" | "baseline"> & {
   caption: string;
+  series: ExampleSeries;
   width: "wide" | "narrow";
   timeAt: (at: number) => string;
 };
@@ -23,6 +31,19 @@ const FIVE_MINUTES_IN_A_DAY = 288;
 const POINTS_BY_2_PM = 217;
 
 const TRADING_DAYS_IN_A_YEAR = 252;
+
+const WEEKS_IN_A_YEAR = 52;
+
+const FIVE_MINUTES_IN_A_CANDLE = 6;
+
+const CANDLES_BY_2_PM = 36;
+
+const CANDLE_PARTS = [
+  { key: "open", label: "Open" },
+  { key: "high", label: "High" },
+  { key: "low", label: "Low" },
+  { key: "close", label: "Close" },
+] as const;
 
 const WHOLE_DOLLARS = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -40,6 +61,11 @@ const DAY_MARKS: readonly ChartMark[] = [
 ];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+
+const WEEK_MARKS: readonly ChartMark[] = MONTHS.map((month, index) => ({
+  at: Math.round(((index + 1) * WEEKS_IN_A_YEAR) / 12),
+  label: month,
+}));
 
 const YEAR_MARKS: readonly ChartMark[] = MONTHS.map((month, index) => ({
   at: Math.round(((index + 1) * TRADING_DAYS_IN_A_YEAR) / 12),
@@ -100,6 +126,40 @@ function wavy(length: number, start: number, drift: number, swing: number): Char
   }));
 }
 
+function candlesFrom(points: readonly ChartPoint[], perCandle: number, slot: number) {
+  const candles: ChartCandle[] = [];
+
+  for (let first = 0; first < points.length; first += perCandle) {
+    const prices = points.slice(first, first + perCandle).map((point) => point.price);
+
+    candles.push({
+      start: (first / perCandle) * slot,
+      open: prices[0] ?? 0,
+      high: Math.max(...prices),
+      low: Math.min(...prices),
+      close: prices.at(-1) ?? 0,
+    });
+  }
+
+  return candles;
+}
+
+function dayCandles(count: number, start: number, drift: number, swing: number) {
+  return candlesFrom(
+    wavy(count * FIVE_MINUTES_IN_A_CANDLE, start, drift, swing),
+    FIVE_MINUTES_IN_A_CANDLE,
+    FIVE_MINUTES_IN_A_CANDLE,
+  );
+}
+
+function weekCandles() {
+  return candlesFrom(wavy(WEEKS_IN_A_YEAR * 5, 412, -0.3, 9), 5, 1);
+}
+
+function weekOf(at: number) {
+  return `Week of ${yearDate(at * 5)}`;
+}
+
 function lastIndex(count: number) {
   return Math.max(0, count - 1);
 }
@@ -107,69 +167,127 @@ function lastIndex(count: number) {
 const EXAMPLES: readonly Example[] = [
   {
     caption: "A day that rose, by 2 PM, with yesterday’s close dotted",
-    points: wavy(POINTS_BY_2_PM, 328.7, 0.04, 1.2),
+    series: { kind: "line", points: wavy(POINTS_BY_2_PM, 328.7, 0.04, 1.2), tone: "gain" },
     domain: [0, FIVE_MINUTES_IN_A_DAY],
     timeMarks: DAY_MARKS,
     baseline: 328.73,
-    tone: "gain",
     width: "wide",
     timeAt: dayTime,
   },
   {
     caption: "A year that fell",
-    points: wavy(TRADING_DAYS_IN_A_YEAR, 412, -0.3, 9),
+    series: { kind: "line", points: wavy(TRADING_DAYS_IN_A_YEAR, 412, -0.3, 9), tone: "loss" },
     domain: [0, lastIndex(TRADING_DAYS_IN_A_YEAR)],
     timeMarks: YEAR_MARKS,
-    tone: "loss",
     width: "wide",
     timeAt: yearDate,
   },
   {
     caption: "A week with no change",
-    points: [...wavy(120, 54.2, 0, 0.3), { at: 120, price: 54.2 }],
+    series: {
+      kind: "line",
+      points: [...wavy(120, 54.2, 0, 0.3), { at: 120, price: 54.2 }],
+      tone: "flat",
+    },
     domain: [0, 120],
     timeMarks: [],
-    tone: "flat",
     width: "wide",
     timeAt: weekHour,
   },
   {
     caption: "Stress: a five-figure price, so the price labels are wide",
-    points: wavy(POINTS_BY_2_PM, 81_250, 4, 260),
+    series: { kind: "line", points: wavy(POINTS_BY_2_PM, 81_250, 4, 260), tone: "gain" },
     domain: [0, FIVE_MINUTES_IN_A_DAY],
     timeMarks: DAY_MARKS,
     baseline: 81_166.75,
-    tone: "gain",
     width: "wide",
     timeAt: dayTime,
   },
   {
     caption: "Stress: a narrow space, so time labels that would crowd are left out",
-    points: wavy(TRADING_DAYS_IN_A_YEAR, 96, 0.05, 3),
+    series: { kind: "line", points: wavy(TRADING_DAYS_IN_A_YEAR, 96, 0.05, 3), tone: "gain" },
     domain: [0, lastIndex(TRADING_DAYS_IN_A_YEAR)],
     timeMarks: YEAR_MARKS,
-    tone: "gain",
     width: "narrow",
     timeAt: yearDate,
   },
   {
     caption: "Stress: a price that moved less than a cent, so the labels stay a cent apart",
-    points: [...wavy(60, 0.5, 0, 0.001), { at: 60, price: 0.5 }],
+    series: {
+      kind: "line",
+      points: [...wavy(60, 0.5, 0, 0.001), { at: 60, price: 0.5 }],
+      tone: "flat",
+    },
     domain: [0, 60],
     timeMarks: [],
-    tone: "flat",
     width: "wide",
     timeAt: dayTime,
   },
   {
     caption: "Stress: the day’s first price only, a dot at 8 PM",
-    points: [{ at: 0, price: 338.63 }],
+    series: { kind: "line", points: [{ at: 0, price: 338.63 }], tone: "gain" },
     domain: [0, FIVE_MINUTES_IN_A_DAY],
     timeMarks: DAY_MARKS,
     baseline: 337.76,
-    tone: "gain",
     width: "wide",
     timeAt: dayTime,
+  },
+  {
+    caption: "Candles: a day that rose, 30 minutes each, by 2 PM",
+    series: {
+      kind: "candles",
+      candles: dayCandles(CANDLES_BY_2_PM, 328.7, 0.04, 1.2),
+      slot: FIVE_MINUTES_IN_A_CANDLE,
+    },
+    domain: [0, FIVE_MINUTES_IN_A_DAY],
+    timeMarks: DAY_MARKS,
+    baseline: 328.73,
+    width: "wide",
+    timeAt: dayTime,
+  },
+  {
+    caption: "Candles: a year that fell, a week each",
+    series: { kind: "candles", candles: weekCandles(), slot: 1 },
+    domain: [0, WEEKS_IN_A_YEAR],
+    timeMarks: WEEK_MARKS,
+    width: "wide",
+    timeAt: weekOf,
+  },
+  {
+    caption: "Stress: a quiet night, so candles only where trades happened",
+    series: {
+      kind: "candles",
+      candles: dayCandles(CANDLES_BY_2_PM, 52.1, 0.01, 0.4).filter(
+        (_, index) => index > 20 || index % 7 === 0,
+      ),
+      slot: FIVE_MINUTES_IN_A_CANDLE,
+    },
+    domain: [0, FIVE_MINUTES_IN_A_DAY],
+    timeMarks: DAY_MARKS,
+    baseline: 52.04,
+    width: "wide",
+    timeAt: dayTime,
+  },
+  {
+    caption: "Stress: the day’s first candle only, with no change, so a flat line",
+    series: {
+      kind: "candles",
+      candles: [{ start: 0, open: 338.63, high: 338.63, low: 338.63, close: 338.63 }],
+      slot: FIVE_MINUTES_IN_A_CANDLE,
+    },
+    domain: [0, FIVE_MINUTES_IN_A_DAY],
+    timeMarks: DAY_MARKS,
+    baseline: 337.76,
+    width: "wide",
+    timeAt: dayTime,
+  },
+  {
+    caption: "Stress: a narrow space, so the candles are thin",
+    series: { kind: "candles", candles: weekCandles(), slot: 1 },
+    domain: [0, WEEKS_IN_A_YEAR],
+    timeMarks: WEEK_MARKS,
+    width: "narrow",
+    timeAt: weekOf,
   },
 ];
 
@@ -177,25 +295,81 @@ type ExampleChartProps = {
   example: Example;
 };
 
+function closingPrices(series: ExampleSeries) {
+  if (series.kind === "line") {
+    return series.points.map((point) => point.price);
+  }
+
+  return series.candles.map((candle) => candle.close);
+}
+
+function places(series: ExampleSeries) {
+  if (series.kind === "line") {
+    return series.points.map((point) => point.at);
+  }
+
+  return series.candles.map((candle) => candle.start);
+}
+
+type CandleBoxProps = {
+  candle: ChartCandle;
+  time: string;
+};
+
+function CandleBox({ candle, time }: CandleBoxProps) {
+  return (
+    <div className={styles.candleBox}>
+      <p className={styles.boxTime}>{time}</p>
+      <dl className={styles.boxPrices}>
+        {CANDLE_PARTS.map((part) => (
+          <div key={part.key} className={styles.boxPrice}>
+            <dt>{part.label}</dt>
+            <dd>{CENTS.format(candle[part.key])}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function chartSeries(example: Example): ChartSeries {
+  const series = example.series;
+
+  if (series.kind === "line") {
+    return { ...series, timeTag: (index) => example.timeAt(series.points[index]?.at ?? 0) };
+  }
+
+  return {
+    ...series,
+    box: (index) => {
+      const candle = series.candles[index];
+
+      return candle && <CandleBox candle={candle} time={example.timeAt(candle.start)} />;
+    },
+  };
+}
+
 function ExampleChart({ example }: ExampleChartProps) {
   const [selection, setSelection] = useState<ChartSelection>(NO_SELECTION);
   const shownIndex = selection.hovered ?? selection.pinned;
-  const shown = example.points[shownIndex ?? example.points.length - 1];
-  const first = example.points[0];
-  const last = example.points.at(-1);
-  const readout = shown === undefined ? "" : CENTS.format(shown.price);
+  const prices = closingPrices(example.series);
+  const shown = prices[shownIndex ?? prices.length - 1];
+  const first = prices[0];
+  const last = prices.at(-1);
+  const readout = shown === undefined ? "" : CENTS.format(shown);
   const moment = shownIndex === null ? "latest" : "selected";
   const summary =
-    first && last ? `From ${CENTS.format(first.price)} to ${CENTS.format(last.price)}` : "";
+    first !== undefined && last !== undefined
+      ? `From ${CENTS.format(first)} to ${CENTS.format(last)}`
+      : "";
 
   function describePoint(index: number) {
-    const point = example.points[index];
+    const at = places(example.series)[index];
+    const price = prices[index];
 
-    return point === undefined ? "" : `${example.timeAt(point.at)}, ${CENTS.format(point.price)}`;
-  }
-
-  function timeTag(index: number) {
-    return example.timeAt(example.points[index]?.at ?? 0);
+    return at === undefined || price === undefined
+      ? ""
+      : `${example.timeAt(at)}, ${CENTS.format(price)}`;
   }
 
   return (
@@ -207,12 +381,10 @@ function ExampleChart({ example }: ExampleChartProps) {
         label="Price chart"
         summary={summary}
         describePoint={describePoint}
-        timeTag={timeTag}
-        points={example.points}
+        series={chartSeries(example)}
         domain={example.domain}
         timeMarks={example.timeMarks}
         baseline={example.baseline}
-        tone={example.tone}
         formatPrice={formatPrice}
         smallestPriceStep={CENT}
         selection={selection}
@@ -226,7 +398,7 @@ export function PriceChartSection() {
   return (
     <GallerySection
       title="Price chart"
-      description="A stock’s price over a period, as a line. Round prices label the start side, each with a faint line across, and times run along the bottom; labels that would crowd are left out. A dotted line can mark a price to compare with, such as yesterday’s close. The line is green for a gain, red for a loss and grey for no change. The chart runs left to right in every language. Point at the chart, or drag across it on touch, to see the price at a time; a tap keeps it until you tap outside. With the keyboard, tab to the chart and use the arrow keys. The price above each example stands in for the page’s readout."
+      description="A stock’s price over a period, as a line or as candles. Round prices label the start side, each with a faint line across, and times run along the bottom; labels that would crowd are left out. A dotted line can mark a price to compare with, such as yesterday’s close. The line is green for a gain, red for a loss and grey for no change. Each candle shows the open, high, low and close of its stretch of time, solid green when it closed above its open and red below. The chart runs left to right in every language. Point at the chart, or drag across it on touch, to see the price at a time, or a candle’s prices in a box beside it; a tap keeps it until you tap outside. With the keyboard, tab to the chart and use the arrow keys. The price above each example stands in for the page’s readout."
     >
       <GalleryExamples layout="column">
         {EXAMPLES.map((example) => (
