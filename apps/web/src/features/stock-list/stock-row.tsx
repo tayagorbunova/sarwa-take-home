@@ -8,7 +8,11 @@ import { StockLogo } from "@/market/stock-logo/stock-logo.tsx";
 import { stockMoveName } from "@/market/stock-move.ts";
 import { m } from "@/paraglide/messages.js";
 import { Sparkline } from "@/ui/sparkline/sparkline.tsx";
-import { STAR_GROUP_CLASS, StarButton } from "@/ui/star-button/star-button.tsx";
+import {
+  STAR_AFTER_TEXT_CLASS,
+  STAR_GROUP_CLASS,
+  StarButton,
+} from "@/ui/star-button/star-button.tsx";
 import styles from "./stock-list.module.css";
 
 export type RowLinkProps = {
@@ -78,7 +82,7 @@ export function StockRow({
                 {stock.name}
               </span>
             </Link>
-            <div className={styles.star}>
+            <div className={`${STAR_AFTER_TEXT_CLASS} ${styles.star}`}>
               <StarButton
                 label={m.watchlist_watch({ name: stock.name })}
                 isStarred={isStarred}

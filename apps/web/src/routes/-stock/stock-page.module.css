@@ -37,6 +37,12 @@
   min-inline-size: 0;
 }
 
+.nameLine {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
 .name {
   overflow: hidden;
   font-size: var(--font-size-body-large);

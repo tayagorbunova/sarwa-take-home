@@ -1,11 +1,10 @@
 import type { Stock } from "@sarwa-take-home/contracts";
-import { StarIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useState } from "react";
 import { useIsDisconnected } from "@/market/live-prices.ts";
 import { useStockList } from "@/market/stock-list.ts";
-import { useStar, useUnstar, useWatchlist } from "@/market/watchlist/watchlist.ts";
-import { m } from "@/paraglide/messages.js";
-import { useActionToast } from "@/ui/toast/toast.tsx";
+import { useStarActions } from "@/market/watchlist/star-actions.ts";
+import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { type ListStatus, type ListView, StockList } from "./stock-list.tsx";
 import type { RowLink } from "./stock-row.tsx";
 
@@ -52,40 +51,12 @@ export function LiveStockList({
   const watchlist = useWatchlist();
   const isDisconnected = useIsDisconnected();
   const [isRetrying, setIsRetrying] = useState(false);
-  const showActionToast = useActionToast();
+  const stars = useStarActions();
 
   async function retryLoad() {
     setIsRetrying(true);
     await stocks.refetch();
     setIsRetrying(false);
-  }
-
-  function nameOf(symbol: string) {
-    return stocks.data?.find((stock) => stock.symbol === symbol)?.name ?? symbol;
-  }
-
-  function showFailedSave(symbol: string, retry: (symbol: string) => void) {
-    showActionToast({
-      icon: WarningCircleIcon,
-      title: m.watchlist_save_failed(),
-      description: nameOf(symbol),
-      actionLabel: m.try_again(),
-      onAction: () => retry(symbol),
-    });
-  }
-
-  const star = useStar({ onFailedSave: (symbol) => showFailedSave(symbol, star) });
-  const unstar = useUnstar({ onFailedSave: (symbol) => showFailedSave(symbol, unstar) });
-
-  function unstarWithUndo(stock: Stock) {
-    unstar(stock.symbol);
-    showActionToast({
-      icon: StarIcon,
-      title: m.watchlist_removed(),
-      description: stock.name,
-      actionLabel: m.watchlist_undo(),
-      onAction: () => star(stock.symbol),
-    });
   }
 
   return (
@@ -96,8 +67,8 @@ export function LiveStockList({
       rowLink={rowLink}
       returnedFrom={returnedFrom}
       watchlist={watchlist.data ?? NO_STARS}
-      onStar={(stock) => star(stock.symbol)}
-      onUnstar={unstarWithUndo}
+      onStar={stars.star}
+      onUnstar={stars.unstar}
       query={query}
       onQueryChange={onQueryChange}
       onRetry={() => void retryLoad()}

@@ -112,15 +112,7 @@
 }
 
 .star {
-  --star-gap: var(--space-1);
-
   position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  block-size: 1lh;
-  margin-inline: calc(var(--star-gap) - (var(--control-size) - var(--icon-size-small)) / 2)
-    calc(-1 * (var(--control-size) - var(--icon-size-small)) / 2);
 }
 
 .symbol,

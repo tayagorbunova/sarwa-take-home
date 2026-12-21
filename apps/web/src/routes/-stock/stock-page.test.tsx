@@ -445,3 +445,30 @@ test("the Stocks link puts focus on the stock's row even when the stock was open
 
   await expect.element(page.getByRole("link", { name: "Apple" })).toHaveFocus();
 });
+
+test("starring a stock on its page stars it in the list too", async () => {
+  serveApple();
+  await openApp("/stocks/AAPL");
+
+  await page.getByRole("button", { name: "Watch Apple" }).click();
+  await page.getByRole("link", { name: "Stocks" }).click();
+
+  await expect.element(page.getByRole("heading", { level: 1, name: "Stocks" })).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Watch Apple" }))
+    .toHaveAttribute("aria-pressed", "true");
+});
+
+test("unstarring a stock on its page can be undone", async () => {
+  serveApple();
+  localStorage.setItem("watchlist", JSON.stringify(["AAPL"]));
+  await openApp("/stocks/AAPL");
+  const star = page.getByRole("button", { name: "Watch Apple" });
+  await expect.element(star).toHaveAttribute("aria-pressed", "true");
+
+  await star.click();
+  await expect.element(star).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  await expect.element(star).toHaveAttribute("aria-pressed", "true");
+});

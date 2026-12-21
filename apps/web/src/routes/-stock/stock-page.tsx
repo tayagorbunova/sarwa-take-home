@@ -6,11 +6,14 @@ import { type ChartKind, LiveStockChart } from "@/features/stock-chart";
 import { useStockList } from "@/market/stock-list.ts";
 import { LogoPlaceholder, StockLogo } from "@/market/stock-logo/stock-logo.tsx";
 import { stockMoveName } from "@/market/stock-move.ts";
+import { useStarActions } from "@/market/watchlist/star-actions.ts";
+import { useWatchlist, type WatchedStock } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { BackLink } from "@/ui/back-link/back-link.tsx";
 import { Button } from "@/ui/button/button.tsx";
 import { Skeleton } from "@/ui/skeleton/skeleton.tsx";
+import { STAR_AFTER_TEXT_CLASS, StarButton } from "@/ui/star-button/star-button.tsx";
 import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
 import styles from "./stock-page.module.css";
 
@@ -72,6 +75,22 @@ function useHeadingFocus() {
   return { headingRef, focusNextHeading: () => setIsFocusDue(true) };
 }
 
+function Star({ symbol, name }: WatchedStock) {
+  const watchlist = useWatchlist();
+  const stars = useStarActions();
+
+  return (
+    <div className={STAR_AFTER_TEXT_CLASS}>
+      <StarButton
+        label={m.watchlist_watch({ name })}
+        isStarred={watchlist.data?.has(symbol) ?? false}
+        onStar={() => stars.star({ symbol, name })}
+        onUnstar={() => stars.unstar({ symbol, name })}
+      />
+    </div>
+  );
+}
+
 function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
   if (listing.kind === "loading") {
     return (
@@ -93,9 +112,12 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
     <div className={styles.identity} style={{ viewTransitionName: stockMoveName(symbol) }}>
       <StockLogo symbol={symbol} name={listing.name} />
       <div className={styles.names}>
-        <h1 ref={headingRef} tabIndex={-1} dir="auto" translate="no" className={styles.name}>
-          {listing.name}
-        </h1>
+        <div className={styles.nameLine}>
+          <h1 ref={headingRef} tabIndex={-1} dir="auto" translate="no" className={styles.name}>
+            {listing.name}
+          </h1>
+          <Star symbol={symbol} name={listing.name} />
+        </div>
         <span translate="no" className={styles.symbol}>
           {symbol}
         </span>

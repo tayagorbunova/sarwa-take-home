@@ -1,5 +1,5 @@
 :root:active-view-transition-type(stock-move) {
-  --stock-move-duration: 400ms;
+  --stock-move-duration: 600ms;
 
   &::view-transition-group(*) {
     animation-duration: var(--stock-move-duration);

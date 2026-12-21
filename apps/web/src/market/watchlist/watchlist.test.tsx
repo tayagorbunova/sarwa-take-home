@@ -9,6 +9,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const APPLE = { symbol: "AAPL", name: "Apple" };
+
 function ignoreFailedSave() {}
 
 function useWatchlistAndActions() {
@@ -40,7 +42,7 @@ async function savesFinished(queryClient: QueryClient) {
 test("a star stays after a reload", async () => {
   const firstVisit = await openApp();
 
-  firstVisit.result.current.star("AAPL");
+  firstVisit.result.current.star(APPLE);
   await savesFinished(firstVisit.queryClient);
   await firstVisit.unmount();
   const reload = await openApp();
@@ -51,8 +53,8 @@ test("a star stays after a reload", async () => {
 test("a quick star and unstar stays unstarred after a reload", async () => {
   const firstVisit = await openApp();
 
-  firstVisit.result.current.star("AAPL");
-  firstVisit.result.current.unstar("AAPL");
+  firstVisit.result.current.star(APPLE);
+  firstVisit.result.current.unstar(APPLE);
   await savesFinished(firstVisit.queryClient);
   await firstVisit.unmount();
   const reload = await openApp();
@@ -67,7 +69,7 @@ test("a failed save puts the star back", async () => {
     throw new DOMException("The storage is full", "QuotaExceededError");
   });
 
-  result.current.unstar("AAPL");
+  result.current.unstar(APPLE);
   await savesFinished(queryClient);
 
   expect(result.current.symbols).toEqual(new Set(["AAPL", "TSLA"]));

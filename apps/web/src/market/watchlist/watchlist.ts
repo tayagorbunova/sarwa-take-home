@@ -1,3 +1,4 @@
+import type { Stock } from "@sarwa-take-home/contracts";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import {
@@ -11,8 +12,10 @@ type Symbols = ReadonlySet<string>;
 
 type Change = (symbols: Symbols, symbol: string) => Symbols;
 
+export type WatchedStock = Pick<Stock, "symbol" | "name">;
+
 type SaveFailure = {
-  onFailedSave: (symbol: string) => void;
+  onFailedSave: (stock: WatchedStock) => void;
 };
 
 type WatchlistChange = SaveFailure & {
@@ -64,13 +67,13 @@ function useWatchlistChange({ save, change, undo, onFailedSave }: WatchlistChang
 
   const { mutate } = useMutation({
     mutationKey: WATCHLIST_KEY,
-    mutationFn: save,
+    mutationFn: (stock: WatchedStock) => save(stock.symbol),
     scope: { id: "watchlist" },
     networkMode: "always",
-    onMutate: showAtOnce,
-    onError: (_error, symbol) => {
-      updateShown(undo, symbol);
-      onFailedSave(symbol);
+    onMutate: (stock) => showAtOnce(stock.symbol),
+    onError: (_error, stock) => {
+      updateShown(undo, stock.symbol);
+      onFailedSave(stock);
     },
     onSettled: matchStorageOnceAllSaved,
   });
