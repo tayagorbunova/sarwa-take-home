@@ -28,7 +28,6 @@ export type ListStatus =
       total: number;
       more: MoreRows;
       isFrozen: boolean;
-      isSearchable: boolean;
     };
 
 type Stars = {
@@ -288,7 +287,7 @@ export function StockList({
       <VisuallyHidden>
         <span role="status">{announcement}</span>
       </VisuallyHidden>
-      {status.kind === "ready" && (status.isSearchable || query.trim() !== "") && (
+      {status.kind === "ready" && shown.kind !== "empty watchlist" && (
         <SearchField
           label={m.stocks_search_label()}
           clearLabel={m.stocks_search_clear()}

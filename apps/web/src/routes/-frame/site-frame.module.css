@@ -76,11 +76,6 @@
     touch-action: manipulation;
     transition: scale var(--duration-fast) var(--easing-out);
 
-    &:focus-visible {
-      outline: var(--focus-ring-width) solid var(--focus-ring-color);
-      outline-offset: var(--focus-ring-offset);
-    }
-
     &:active {
       text-decoration: underline;
     }

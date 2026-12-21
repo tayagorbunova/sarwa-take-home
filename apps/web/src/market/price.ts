@@ -5,13 +5,7 @@ export type PriceChange = {
   to: number;
 };
 
-const DECIMAL_PLACES = 6;
-
-const MILLIONTHS_PER_CENT = 10_000;
-
 const CENTS_PER_DOLLAR = 100;
-
-const MILLIONTHS_PER_DOLLAR = MILLIONTHS_PER_CENT * CENTS_PER_DOLLAR;
 
 const PRICE_LOCALE = "en-US";
 
@@ -39,11 +33,19 @@ const PERCENT = new Intl.NumberFormat(PRICE_LOCALE, {
 const SIGNS: Record<Direction, string> = { gain: "+", loss: "-", flat: "" };
 
 export function parsePrice(text: string) {
-  return Number(`${text}e${DECIMAL_PLACES}`);
+  return Math.round(Number(text) * CENTS_PER_DOLLAR);
 }
 
-function toCents(millionths: number) {
-  return Math.sign(millionths) * Math.round(Math.abs(millionths) / MILLIONTHS_PER_CENT);
+export function lowerPrice(first: string, second: string) {
+  return parsePrice(second) < parsePrice(first) ? second : first;
+}
+
+export function higherPrice(first: string, second: string) {
+  return parsePrice(second) > parsePrice(first) ? second : first;
+}
+
+export function changeBetween(from: string, to: string): PriceChange {
+  return { from: parsePrice(from), to: parsePrice(to) };
 }
 
 function directionOf(cents: number): Direction {
@@ -55,11 +57,11 @@ function directionOf(cents: number): Direction {
 }
 
 export function formatPrice(price: number) {
-  return PRICE.format(toCents(price) / CENTS_PER_DOLLAR);
+  return PRICE.format(price / CENTS_PER_DOLLAR);
 }
 
 export function formatWholeDollars(price: number) {
-  return WHOLE_DOLLARS.format(price / MILLIONTHS_PER_DOLLAR);
+  return WHOLE_DOLLARS.format(price / CENTS_PER_DOLLAR);
 }
 
 export function formatUnsignedPercent(change: PriceChange) {
@@ -67,7 +69,7 @@ export function formatUnsignedPercent(change: PriceChange) {
 }
 
 export function formatChange(change: PriceChange) {
-  const cents = toCents(change.to - change.from);
+  const cents = change.to - change.from;
   const direction = directionOf(cents);
 
   return {

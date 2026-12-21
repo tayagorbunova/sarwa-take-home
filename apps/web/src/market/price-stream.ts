@@ -3,7 +3,7 @@ import {
   type MarketStatus,
   STREAM_CHANNELS,
   type StreamChannel,
-  type StreamMessage,
+  streamMessageSchema,
   type StreamRequest,
   type Trade,
 } from "@sarwa-take-home/contracts";
@@ -25,7 +25,7 @@ const SECOND_MS = 1000;
 
 const PAUSE_AFTER_MS = 60_000;
 
-export type Retry = { kind: "trying" } | { kind: "waiting"; at: number };
+type Retry = { kind: "trying" } | { kind: "waiting"; at: number };
 
 export type Connection =
   | { kind: "live" }
@@ -251,7 +251,7 @@ export class PriceStream {
   };
 
   #handleMessage = (event: MessageEvent<string>) => {
-    const message = JSON.parse(event.data) as StreamMessage;
+    const message = streamMessageSchema.parse(JSON.parse(event.data));
 
     this.#restartWatchdog();
 

@@ -25,7 +25,7 @@ const PERIOD_SPANS: Readonly<Record<MultiDayPeriod, Temporal.DurationLike>> = {
   "5Y": { years: 5 },
 };
 
-export type PeriodWindow = {
+type PeriodWindow = {
   from: number;
   days: TradingDay[];
 };

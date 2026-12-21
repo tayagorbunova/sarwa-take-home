@@ -1,7 +1,7 @@
 import {
   API_PREFIX,
   DEMO_CLOCK_PATH,
-  type DemoClock,
+  demoClockSchema,
   type MarketState,
 } from "@sarwa-take-home/contracts";
 import { create } from "zustand";
@@ -33,9 +33,7 @@ async function fetchClockOffset(state: MarketState) {
     throw new Error(`The demo clock failed to load with status ${response.status}`);
   }
 
-  const demoClock = (await response.json()) as DemoClock;
-
-  return demoClock.clockOffset;
+  return demoClockSchema.parse(await response.json()).clockOffset;
 }
 
 export async function chooseHours(hours: DemoHours) {

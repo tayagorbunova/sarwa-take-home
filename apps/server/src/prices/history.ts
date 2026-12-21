@@ -60,7 +60,7 @@ function dayMarks(period: Period, day: TradingDay) {
 }
 
 function startTime(model: StockModel, period: MultiDayPeriod, now: number) {
-  const listedAt = openingAuctionTime(model, tradingDayAtIndex(model.firstDay));
+  const listedAt = openingAuctionTime(tradingDayAtIndex(model.firstDay));
 
   return Math.max(periodWindow(period, now).from, listedAt);
 }

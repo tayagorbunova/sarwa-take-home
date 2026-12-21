@@ -28,7 +28,7 @@ export function AppPage() {
   const returnedFrom = useReturnedFrom();
 
   function showView(list: ListView) {
-    void navigate({ search: (previous) => ({ ...previous, list }), viewTransition: false });
+    void navigate({ search: (previous) => ({ ...previous, list }) });
   }
 
   function searchFor(q: string) {
@@ -36,7 +36,6 @@ export function AppPage() {
       search: (previous) => ({ ...previous, q }),
       replace: true,
       resetScroll: false,
-      viewTransition: false,
     });
   }
 

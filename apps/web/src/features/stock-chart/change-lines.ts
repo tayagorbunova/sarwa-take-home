@@ -1,6 +1,6 @@
 import type { Period, Quote, Session } from "@sarwa-take-home/contracts";
 import { newYorkDate, weekdayName } from "@/market/clock-time.ts";
-import { type PriceChange, parsePrice } from "@/market/price.ts";
+import { changeBetween, type PriceChange } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
 
 export type ChangeLine = {
@@ -33,10 +33,6 @@ const EXTENDED_SESSIONS: Readonly<Record<Exclude<Session, "regular">, () => stri
   "pre-market": m.market_session_pre_market,
   "after-hours": m.market_session_after_hours,
 };
-
-function changeBetween(from: string, to: string): PriceChange {
-  return { from: parsePrice(from), to: parsePrice(to) };
-}
 
 function closeLabel(date: string, now: number) {
   return date === newYorkDate(now) ? m.stock_chart_today() : weekdayName(date);

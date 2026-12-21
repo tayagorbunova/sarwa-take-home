@@ -134,7 +134,6 @@ function Stock({ symbol, listing, headingRef }: NameBlockProps) {
       state: true,
       replace: true,
       resetScroll: false,
-      viewTransition: false,
     });
   }
 
@@ -144,7 +143,6 @@ function Stock({ symbol, listing, headingRef }: NameBlockProps) {
       state: true,
       replace: true,
       resetScroll: false,
-      viewTransition: false,
     });
   }
 

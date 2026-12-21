@@ -3,7 +3,7 @@ import { symbolSchema } from "@sarwa-take-home/contracts";
 import { parse } from "csv-parse/sync";
 import { z } from "zod";
 
-export type Benchmark = {
+type Benchmark = {
   symbol: string;
   correlation: number;
 };

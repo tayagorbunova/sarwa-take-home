@@ -19,11 +19,6 @@
 }
 
 .option {
-  &:focus-visible {
-    outline: var(--focus-ring-width) solid var(--focus-ring-color);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     &:active:not([data-disabled]) {
       scale: 0.96;

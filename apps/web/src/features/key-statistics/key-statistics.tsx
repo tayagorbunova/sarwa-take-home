@@ -90,11 +90,6 @@ export function KeyStatistics({ status, now, onRetry }: KeyStatisticsProps) {
   const rememberFailureFocus = useRefocusAfterFailure(headingRef, isFailed);
   const note = status.kind === "ready" ? closeNote(status.numbers.session, now) : undefined;
 
-  function retry() {
-    headingRef.current?.focus();
-    onRetry();
-  }
-
   return (
     <section className={styles.statistics} aria-labelledby={headingId}>
       <div className={styles.header}>
@@ -106,7 +101,7 @@ export function KeyStatistics({ status, now, onRetry }: KeyStatisticsProps) {
       <VisuallyHidden>
         <span role="status">{announcement}</span>
       </VisuallyHidden>
-      <Body status={status} onRetry={retry} onFailureFocus={rememberFailureFocus} />
+      <Body status={status} onRetry={onRetry} onFailureFocus={rememberFailureFocus} />
     </section>
   );
 }

@@ -1,12 +1,8 @@
-import { useConnection } from "@/market/live-prices.ts";
+import { type PageShown, useConnection } from "@/market/live-prices.ts";
 import { ConnectionToast } from "./connection-toast.tsx";
 
-type ConnectionStatusProps = {
-  openSymbol: string | undefined;
-};
-
-export function ConnectionStatus({ openSymbol }: ConnectionStatusProps) {
-  const connection = useConnection(openSymbol);
+export function ConnectionStatus(page: PageShown) {
+  const connection = useConnection(page);
 
   return <ConnectionToast connection={connection} />;
 }

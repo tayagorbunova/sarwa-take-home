@@ -8,6 +8,7 @@ import type {
 } from "@sarwa-take-home/contracts";
 import type { LoadedHistory } from "@/market/live-tip.ts";
 import {
+  changeBetween,
   formatChange,
   formatPrice,
   formatUnsignedPercent,
@@ -32,7 +33,7 @@ export type ChartView = {
   pointed: (index: number) => PointedPrice | undefined;
 };
 
-export type ChartContent = { kind: "empty" } | { kind: "chart"; view: ChartView };
+type ChartContent = { kind: "empty" } | { kind: "chart"; view: ChartView };
 
 type ViewSource = {
   data: ChartData;
@@ -80,10 +81,6 @@ function CandleBox({ time, candle }: CandleBoxProps) {
       </dl>
     </>
   );
-}
-
-function changeBetween(from: string, to: string): PriceChange {
-  return { from: parsePrice(from), to: parsePrice(to) };
 }
 
 function spokenChange(change: PriceChange) {

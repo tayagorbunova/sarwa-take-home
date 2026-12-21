@@ -6,11 +6,11 @@ import {
   type Trade,
   coversRegularHoursOnly,
 } from "@sarwa-take-home/contracts";
-import { parsePrice } from "./price.ts";
+import { higherPrice, lowerPrice, parsePrice } from "./price.ts";
 
 export type Boundary = { kind: "ahead" } | { kind: "passed"; at: number };
 
-export type LiveRange = {
+type LiveRange = {
   low: HistoryPoint;
   high: HistoryPoint;
 };
@@ -25,14 +25,6 @@ function isHigher(first: string, second: string) {
 
 function isLower(first: string, second: string) {
   return parsePrice(first) <= parsePrice(second);
-}
-
-function higher(first: string, second: string) {
-  return isHigher(second, first) ? second : first;
-}
-
-function lower(first: string, second: string) {
-  return isLower(second, first) ? second : first;
 }
 
 function widenRange(range: LiveRange | undefined, reached: HistoryPoint): LiveRange {
@@ -108,8 +100,8 @@ function isNewer(candles: CandleHistory, trade: Trade | undefined): trade is Tra
 function movedCandle(candle: Candle, price: string): Candle {
   return {
     ...candle,
-    high: higher(candle.high, price),
-    low: lower(candle.low, price),
+    high: higherPrice(candle.high, price),
+    low: lowerPrice(candle.low, price),
     close: price,
   };
 }
