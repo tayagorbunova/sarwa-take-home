@@ -9,8 +9,8 @@ import {
   PriceChart,
   type PriceChartProps,
 } from "@/ui/price-chart/price-chart.tsx";
-import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-section.tsx";
-import styles from "./price-chart-section.module.css";
+import { GalleryExample, GalleryExamples } from "./gallery.tsx";
+import styles from "./price-chart-examples.module.css";
 
 type ExampleSeries =
   | Omit<Extract<ChartSeries, { kind: "line" }>, "timeTag">
@@ -19,7 +19,6 @@ type ExampleSeries =
 type Example = Pick<PriceChartProps, "domain" | "timeMarks" | "baseline"> & {
   caption: string;
   series: ExampleSeries;
-  width: "wide" | "narrow";
   timeAt: (at: number) => string;
 };
 
@@ -30,8 +29,6 @@ const FIVE_MINUTES_IN_A_DAY = 288;
 const POINTS_BY_2_PM = 217;
 
 const TRADING_DAYS_IN_A_YEAR = 252;
-
-const WEEKS_IN_A_YEAR = 52;
 
 const FIVE_MINUTES_IN_A_CANDLE = 6;
 
@@ -60,11 +57,6 @@ const DAY_MARKS: readonly ChartMark[] = [
 ];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
-
-const WEEK_MARKS: readonly ChartMark[] = MONTHS.map((month, index) => ({
-  at: Math.round(((index + 1) * WEEKS_IN_A_YEAR) / 12),
-  label: month,
-}));
 
 const YEAR_MARKS: readonly ChartMark[] = MONTHS.map((month, index) => ({
   at: Math.round(((index + 1) * TRADING_DAYS_IN_A_YEAR) / 12),
@@ -151,26 +143,17 @@ function dayCandles(count: number, start: number, drift: number, swing: number) 
   );
 }
 
-function weekCandles() {
-  return candlesFrom(wavy(WEEKS_IN_A_YEAR * 5, 412, -0.3, 9), 5, 1);
-}
-
-function weekOf(at: number) {
-  return `Week of ${yearDate(at * 5)}`;
-}
-
 function lastIndex(count: number) {
   return Math.max(0, count - 1);
 }
 
 const EXAMPLES: readonly Example[] = [
   {
-    caption: "A day that rose, by 2 PM, with yesterday’s close dotted",
+    caption: "A day that rose, with yesterday’s close dotted",
     series: { kind: "line", points: wavy(POINTS_BY_2_PM, 328.7, 0.04, 1.2), tone: "gain" },
     domain: [0, FIVE_MINUTES_IN_A_DAY],
     timeMarks: DAY_MARKS,
     baseline: 328.73,
-    width: "wide",
     timeAt: dayTime,
   },
   {
@@ -178,11 +161,10 @@ const EXAMPLES: readonly Example[] = [
     series: { kind: "line", points: wavy(TRADING_DAYS_IN_A_YEAR, 412, -0.3, 9), tone: "loss" },
     domain: [0, lastIndex(TRADING_DAYS_IN_A_YEAR)],
     timeMarks: YEAR_MARKS,
-    width: "wide",
     timeAt: yearDate,
   },
   {
-    caption: "A week with no change",
+    caption: "No change",
     series: {
       kind: "line",
       points: [...wavy(120, 54.2, 0, 0.3), { at: 120, price: 54.2 }],
@@ -190,63 +172,10 @@ const EXAMPLES: readonly Example[] = [
     },
     domain: [0, 120],
     timeMarks: [],
-    width: "wide",
     timeAt: weekHour,
   },
   {
-    caption: "Stress: a five-figure price, so the price labels are wide",
-    series: { kind: "line", points: wavy(POINTS_BY_2_PM, 81_250, 4, 260), tone: "gain" },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 81_166.75,
-    width: "wide",
-    timeAt: dayTime,
-  },
-  {
-    caption: "Stress: a narrow space, so time labels that would crowd are left out",
-    series: { kind: "line", points: wavy(TRADING_DAYS_IN_A_YEAR, 96, 0.05, 3), tone: "gain" },
-    domain: [0, lastIndex(TRADING_DAYS_IN_A_YEAR)],
-    timeMarks: YEAR_MARKS,
-    width: "narrow",
-    timeAt: yearDate,
-  },
-  {
-    caption: "Stress: a price that moved less than a cent, so the labels stay a cent apart",
-    series: {
-      kind: "line",
-      points: [...wavy(60, 0.5, 0, 0.001), { at: 60, price: 0.5 }],
-      tone: "flat",
-    },
-    domain: [0, 60],
-    timeMarks: [],
-    width: "wide",
-    timeAt: dayTime,
-  },
-  {
-    caption: "Stress: the live price reached $340 and fell back, so the range keeps room for it",
-    series: {
-      kind: "line",
-      points: wavy(POINTS_BY_2_PM, 328.7, 0.04, 1.2),
-      liveRange: [336.1, 340],
-      tone: "gain",
-    },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 328.73,
-    width: "wide",
-    timeAt: dayTime,
-  },
-  {
-    caption: "Stress: the day’s first price only, a dot at 8 PM",
-    series: { kind: "line", points: [{ at: 0, price: 338.63 }], tone: "gain" },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 337.76,
-    width: "wide",
-    timeAt: dayTime,
-  },
-  {
-    caption: "Candles: a day that rose, 30 minutes each, by 2 PM",
+    caption: "Candles, 30 minutes each",
     series: {
       kind: "candles",
       colouring: "by direction",
@@ -256,11 +185,10 @@ const EXAMPLES: readonly Example[] = [
     domain: [0, FIVE_MINUTES_IN_A_DAY],
     timeMarks: DAY_MARKS,
     baseline: 328.73,
-    width: "wide",
     timeAt: dayTime,
   },
   {
-    caption: "Candles while prices are frozen: all grey",
+    caption: "Candles while prices are frozen",
     series: {
       kind: "candles",
       candles: dayCandles(CANDLES_BY_2_PM, 328.7, 0.04, 1.2),
@@ -270,54 +198,7 @@ const EXAMPLES: readonly Example[] = [
     domain: [0, FIVE_MINUTES_IN_A_DAY],
     timeMarks: DAY_MARKS,
     baseline: 328.73,
-    width: "wide",
     timeAt: dayTime,
-  },
-  {
-    caption: "Candles: a year that fell, a week each",
-    series: { kind: "candles", candles: weekCandles(), colouring: "by direction", slot: 1 },
-    domain: [0, WEEKS_IN_A_YEAR],
-    timeMarks: WEEK_MARKS,
-    width: "wide",
-    timeAt: weekOf,
-  },
-  {
-    caption: "Stress: a quiet night, so candles only where trades happened",
-    series: {
-      kind: "candles",
-      colouring: "by direction",
-      candles: dayCandles(CANDLES_BY_2_PM, 52.1, 0.01, 0.4).filter(
-        (_, index) => index > 20 || index % 7 === 0,
-      ),
-      slot: FIVE_MINUTES_IN_A_CANDLE,
-    },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 52.04,
-    width: "wide",
-    timeAt: dayTime,
-  },
-  {
-    caption: "Stress: the day’s first candle only, with no change, so a flat line",
-    series: {
-      kind: "candles",
-      colouring: "by direction",
-      candles: [{ start: 0, open: 338.63, high: 338.63, low: 338.63, close: 338.63 }],
-      slot: FIVE_MINUTES_IN_A_CANDLE,
-    },
-    domain: [0, FIVE_MINUTES_IN_A_DAY],
-    timeMarks: DAY_MARKS,
-    baseline: 337.76,
-    width: "wide",
-    timeAt: dayTime,
-  },
-  {
-    caption: "Stress: a narrow space, so the candles are thin",
-    series: { kind: "candles", candles: weekCandles(), colouring: "by direction", slot: 1 },
-    domain: [0, WEEKS_IN_A_YEAR],
-    timeMarks: WEEK_MARKS,
-    width: "narrow",
-    timeAt: weekOf,
   },
 ];
 
@@ -403,7 +284,7 @@ function ExampleChart({ example }: ExampleChartProps) {
   }
 
   return (
-    <div className={styles[example.width]}>
+    <div className={styles.chart}>
       <p className={styles.readout}>
         {readout} {moment}
       </p>
@@ -424,19 +305,14 @@ function ExampleChart({ example }: ExampleChartProps) {
   );
 }
 
-export function PriceChartSection() {
+export function PriceChartExamples() {
   return (
-    <GallerySection
-      title="Price chart"
-      description="A stock’s price over a period, as a line or as candles. Round prices label the start side, each with a faint line across, and times run along the bottom; labels that would crowd are left out. A dotted line can mark a price to compare with, such as yesterday’s close. The line is green for a gain, red for a loss and grey for no change. Each candle shows the open, high, low and close of its stretch of time, solid green when it closed above its open and red below. The chart runs left to right in every language. Point at the chart, or drag across it on touch, to see the price at a time, or a candle’s prices in a box beside it; a tap keeps it until you tap outside. With the keyboard, tab to the chart and use the arrow keys. The price above each example stands in for the page’s readout."
-    >
-      <GalleryExamples layout="column">
-        {EXAMPLES.map((example) => (
-          <GalleryExample key={example.caption} caption={example.caption}>
-            <ExampleChart example={example} />
-          </GalleryExample>
-        ))}
-      </GalleryExamples>
-    </GallerySection>
+    <GalleryExamples layout="stack">
+      {EXAMPLES.map((example) => (
+        <GalleryExample key={example.caption} caption={example.caption}>
+          <ExampleChart example={example} />
+        </GalleryExample>
+      ))}
+    </GalleryExamples>
   );
 }

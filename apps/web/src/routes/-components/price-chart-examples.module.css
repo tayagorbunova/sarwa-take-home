@@ -1,15 +1,7 @@
-.wide,
-.narrow {
+.chart {
   display: grid;
   gap: var(--space-2);
-}
-
-.wide {
-  inline-size: min(100%, 40rem);
-}
-
-.narrow {
-  inline-size: min(100%, 16rem);
+  inline-size: min(100%, var(--content-inline-size));
 }
 
 .readout {

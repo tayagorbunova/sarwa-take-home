@@ -1,7 +1,0 @@
-.frame {
-  inline-size: min(100%, 40rem);
-
-  &[data-width="phone"] {
-    inline-size: min(100%, 18rem);
-  }
-}
