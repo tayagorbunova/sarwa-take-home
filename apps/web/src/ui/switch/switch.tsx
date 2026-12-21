@@ -8,9 +8,16 @@ type SwitchProps = {
   description: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
 };
 
-export function Switch({ label, description, checked, onCheckedChange }: SwitchProps) {
+export function Switch({
+  label,
+  description,
+  checked,
+  onCheckedChange,
+  disabled = false,
+}: SwitchProps) {
   const labelId = useId();
   const descriptionId = useId();
 
@@ -24,6 +31,7 @@ export function Switch({ label, description, checked, onCheckedChange }: SwitchP
       </span>
       <BaseSwitch.Root
         checked={checked}
+        disabled={disabled}
         onCheckedChange={(next) => onCheckedChange(next)}
         aria-labelledby={labelId}
         aria-describedby={descriptionId}

@@ -1,7 +1,0 @@
-.frame {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  inline-size: min(100%, 24rem);
-  min-block-size: 15rem;
-}

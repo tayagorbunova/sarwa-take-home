@@ -30,23 +30,32 @@
     color: var(--color-text);
   }
 
+  &[data-disabled] {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+
   &:focus-visible .icon {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: var(--focus-ring-offset);
   }
 
+  &:active:not([data-disabled]) {
+    background-color: var(--color-surface-soft);
+  }
+
   @media (hover: hover) {
-    &[data-pressed]:hover {
-      color: var(--color-text-muted);
+    &:hover:not([data-disabled]) {
+      background-color: var(--color-surface-soft);
     }
 
-    .group:not(:hover, :focus-within) &:not([data-pressed]) {
+    .group:not(:hover, :focus-within) &:not([data-pressed], [data-disabled]) {
       opacity: var(--resting-opacity);
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    &:active {
+    &:active:not([data-disabled]) {
       scale: 0.96;
     }
   }

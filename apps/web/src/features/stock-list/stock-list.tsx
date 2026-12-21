@@ -13,7 +13,9 @@ import { useAnnouncement } from "./use-announcement.ts";
 export type ListView = "all" | "watchlist";
 
 export type ListStatus =
-  { kind: "loading" } | { kind: "failed" } | { kind: "ready"; stocks: Stock[]; isFrozen: boolean };
+  | { kind: "loading" }
+  | { kind: "failed"; isRetrying: boolean }
+  | { kind: "ready"; stocks: Stock[]; isFrozen: boolean };
 
 type Stars = {
   watchlist: ReadonlySet<string>;
@@ -32,7 +34,7 @@ type StockListProps = Stars & {
 
 type Shown =
   | { kind: "loading" }
-  | { kind: "failed" }
+  | { kind: "failed"; isRetrying: boolean }
   | { kind: "rows"; stocks: Stock[]; isFrozen: boolean }
   | { kind: "no match"; query: string }
   | { kind: "empty watchlist" };
@@ -98,7 +100,7 @@ function announcementFor(shown: Shown) {
     case "loading":
       return m.stocks_loading();
     case "failed":
-      return m.stocks_failed();
+      return shown.isRetrying ? m.stocks_loading() : m.stocks_failed();
     case "rows":
       return m.stocks_count({ count: shown.stocks.length });
     case "no match":
@@ -113,7 +115,9 @@ function Body({ shown, rowsRef, watchlist, onStar, onUnstar, onRetry, onFailureF
     return (
       <div className={styles.failed} onFocus={onFailureFocus}>
         <p className={styles.message}>{m.stocks_failed()}</p>
-        <Button onClick={onRetry}>{m.stocks_try_again()}</Button>
+        <Button pending={shown.isRetrying} onClick={onRetry}>
+          {m.stocks_try_again()}
+        </Button>
       </div>
     );
   }
@@ -217,11 +221,6 @@ export function StockList({
     focusWasInFailure.current = true;
   }
 
-  function retry() {
-    headingRef.current?.focus();
-    onRetry();
-  }
-
   return (
     <div className={styles.list}>
       <div className={styles.head}>
@@ -259,7 +258,7 @@ export function StockList({
         watchlist={watchlist}
         onStar={onStar}
         onUnstar={unstarAndKeepFocus}
-        onRetry={retry}
+        onRetry={onRetry}
         onFailureFocus={rememberFailureFocus}
       />
     </div>

@@ -1,0 +1,35 @@
+import { useEffect, useState } from "react";
+import { FlashingPrice } from "@/market/flashing-price/flashing-price.tsx";
+import { parsePrice } from "@/market/price.ts";
+import { GalleryExample, GalleryExamples } from "./gallery.tsx";
+
+const START = parsePrice("326.65");
+const CENT = 10_000;
+const TICK_MS = 2000;
+
+function TickingPrice() {
+  const [price, setPrice] = useState(START);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPrice((current) => current + (Math.random() < 0.5 ? CENT : -CENT));
+    }, TICK_MS);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  return <FlashingPrice price={price} />;
+}
+
+export function FlashingPriceExamples() {
+  return (
+    <GalleryExamples layout="grid">
+      <GalleryExample caption="Live">
+        <TickingPrice />
+      </GalleryExample>
+      <GalleryExample caption="Connection down">
+        <FlashingPrice price={START} isFrozen />
+      </GalleryExample>
+    </GalleryExamples>
+  );
+}

@@ -5,7 +5,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    &:active .track {
+    &:active:not(:has([data-disabled])) .track {
       scale: 0.96;
     }
   }

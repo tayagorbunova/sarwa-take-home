@@ -11,7 +11,7 @@ import { newYorkStatusQuery } from "@/market/new-york-status.ts";
 import { stateText } from "@/market/state-text.ts";
 import { m } from "@/paraglide/messages.js";
 import { Popover } from "@/ui/popover/popover.tsx";
-import { RadioGroup } from "@/ui/radio-group/radio-group.tsx";
+import { ChoiceList } from "@/ui/choice-list/choice-list.tsx";
 import { Switch } from "@/ui/switch/switch.tsx";
 import { dismissHint } from "./hint-dismissal.ts";
 import styles from "./demo-panel.module.css";
@@ -59,7 +59,7 @@ function HoursChoice() {
   }
 
   return (
-    <RadioGroup
+    <ChoiceList
       label={m.demo_hours_label()}
       options={HOURS.map((value) => ({
         value,

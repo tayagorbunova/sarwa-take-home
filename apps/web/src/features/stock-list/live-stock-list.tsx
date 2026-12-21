@@ -11,13 +11,21 @@ import { type ListStatus, type ListView, StockList } from "./stock-list.tsx";
 
 const NO_STARS: ReadonlySet<string> = new Set();
 
-function statusOf(stocks: UseQueryResult<Stock[]>, isDisconnected: boolean): ListStatus {
+function statusOf(
+  stocks: UseQueryResult<Stock[]>,
+  isDisconnected: boolean,
+  isRetrying: boolean,
+): ListStatus {
   if (stocks.data !== undefined) {
     return { kind: "ready", stocks: stocks.data, isFrozen: isDisconnected };
   }
 
+  if (isRetrying) {
+    return { kind: "failed", isRetrying: true };
+  }
+
   if (stocks.isError && !stocks.isFetching) {
-    return { kind: "failed" };
+    return { kind: "failed", isRetrying: false };
   }
 
   return { kind: "loading" };
@@ -33,7 +41,14 @@ export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
   const watchlist = useWatchlist();
   const isDisconnected = useIsDisconnected();
   const [query, setQuery] = useState("");
+  const [isRetrying, setIsRetrying] = useState(false);
   const showActionToast = useActionToast();
+
+  async function retryLoad() {
+    setIsRetrying(true);
+    await stocks.refetch();
+    setIsRetrying(false);
+  }
 
   function nameOf(symbol: string) {
     return stocks.data?.find((stock) => stock.symbol === symbol)?.name ?? symbol;
@@ -65,7 +80,7 @@ export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
 
   return (
     <StockList
-      status={statusOf(stocks, isDisconnected)}
+      status={statusOf(stocks, isDisconnected, isRetrying)}
       view={view}
       onViewChange={onViewChange}
       watchlist={watchlist.data ?? NO_STARS}
@@ -73,7 +88,7 @@ export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
       onUnstar={unstarWithUndo}
       query={query}
       onQueryChange={setQuery}
-      onRetry={() => void stocks.refetch()}
+      onRetry={() => void retryLoad()}
     />
   );
 }

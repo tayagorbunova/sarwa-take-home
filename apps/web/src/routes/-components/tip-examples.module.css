@@ -1,0 +1,5 @@
+.frame {
+  display: flex;
+  align-items: end;
+  min-block-size: 9rem;
+}

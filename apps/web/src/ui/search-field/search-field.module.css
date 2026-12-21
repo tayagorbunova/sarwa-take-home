@@ -14,6 +14,10 @@
   inline-size: var(--icon-size);
   block-size: var(--icon-size);
   pointer-events: none;
+
+  .field:has(.input:disabled) & {
+    opacity: var(--opacity-disabled);
+  }
 }
 
 .clear {
@@ -49,6 +53,11 @@
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: var(--focus-ring-offset);
+  }
+
+  &:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
   }
 }
 

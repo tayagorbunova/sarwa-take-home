@@ -10,6 +10,7 @@ type SearchFieldProps = {
   placeholder: string;
   value: string;
   onValueChange: (value: string) => void;
+  disabled?: boolean;
 };
 
 export function SearchField({
@@ -18,6 +19,7 @@ export function SearchField({
   placeholder,
   value,
   onValueChange,
+  disabled = false,
 }: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -41,11 +43,18 @@ export function SearchField({
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="search"
+        disabled={disabled}
         className={styles.input}
       />
       {value !== "" && (
         <span className={styles.clear}>
-          <IconButton label={clearLabel} icon={XIcon} size="small" onClick={clear} />
+          <IconButton
+            label={clearLabel}
+            icon={XIcon}
+            size="small"
+            disabled={disabled}
+            onClick={clear}
+          />
         </span>
       )}
     </search>

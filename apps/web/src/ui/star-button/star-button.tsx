@@ -7,11 +7,18 @@ type StarButtonProps = {
   isStarred: boolean;
   onStar: () => void;
   onUnstar: () => void;
+  disabled?: boolean;
 };
 
 export const STAR_GROUP_CLASS = styles.group;
 
-export function StarButton({ label, isStarred, onStar, onUnstar }: StarButtonProps) {
+export function StarButton({
+  label,
+  isStarred,
+  onStar,
+  onUnstar,
+  disabled = false,
+}: StarButtonProps) {
   function changeStarred(isPressed: boolean) {
     if (isPressed) {
       onStar();
@@ -20,14 +27,17 @@ export function StarButton({ label, isStarred, onStar, onUnstar }: StarButtonPro
     }
   }
 
+  const weight = isStarred ? "fill" : "bold";
+
   return (
     <Toggle
       aria-label={label}
       pressed={isStarred}
       onPressedChange={changeStarred}
+      disabled={disabled}
       className={styles.star}
     >
-      <StarIcon aria-hidden="true" weight="fill" className={styles.icon} />
+      <StarIcon aria-hidden="true" weight={weight} className={styles.icon} />
     </Toggle>
   );
 }

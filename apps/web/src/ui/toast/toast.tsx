@@ -22,6 +22,7 @@ type ToastProps = {
 type ActionToast = Omit<ToastProps, "spokenTitle"> & {
   actionLabel: string;
   onAction: () => void;
+  staysOpen?: boolean;
 };
 
 type ToastData =
@@ -159,12 +160,19 @@ export function Toast({ icon, title, spokenTitle, description }: ToastProps) {
 export function useActionToast() {
   const { add } = BaseToast.useToastManager<ToastData>();
 
-  function showActionToast({ icon, title, description, actionLabel, onAction }: ActionToast) {
+  function showActionToast({
+    icon,
+    title,
+    description,
+    actionLabel,
+    onAction,
+    staysOpen,
+  }: ActionToast) {
     add({
       id: ACTION_TOAST_ID,
       title,
       description,
-      timeout: ACTION_TOAST_TIMEOUT,
+      timeout: staysOpen ? STAYS_OPEN : ACTION_TOAST_TIMEOUT,
       data: { kind: "action", icon, actionLabel, onAction },
     });
   }

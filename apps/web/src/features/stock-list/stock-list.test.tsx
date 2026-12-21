@@ -206,7 +206,7 @@ test("a second failure in a row changes the status text, so VoiceOver reads it a
   await expect.poll(() => status.element().textContent).toBe("Couldn’t load stocks\u00A0");
 });
 
-test("Try again moves focus to the heading, so focus isn't lost when the button goes", async () => {
+test("Try again stays focused and pending while the list reloads, then focus moves to the heading", async () => {
   worker.use(failingStocks);
 
   const screen = await render(
@@ -218,13 +218,88 @@ test("Try again moves focus to the heading, so focus isn't lost when the button 
       </ToastRegion>
     </QueryClientProvider>,
   );
+  const tryAgain = screen.getByRole("button", { name: "Try again" });
+  const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
 
-  await screen.getByRole("button", { name: "Try again" }).click();
+  await expect.element(tryAgain).toBeVisible();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, async () => {
+      await answered;
+
+      return HttpResponse.json({ time: LISTED_AT, stocks: [listed("AAPL", "Apple")] });
+    }),
+  );
+  await tryAgain.click();
+
+  await expect.element(tryAgain).toHaveAttribute("aria-disabled", "true");
+  await expect.element(tryAgain).toHaveFocus();
+
+  answer();
 
   await expect.element(screen.getByRole("heading", { name: "Stocks" })).toHaveFocus();
 });
 
-test("focus moves to the heading when a reload the user didn't start replaces Try again", async () => {
+test("while Try again is pending, screen readers hear Loading stocks", async () => {
+  worker.use(failingStocks);
+
+  const screen = await render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ToastRegion label="Notifications">
+        <ListWithView />
+      </ToastRegion>
+    </QueryClientProvider>,
+  );
+  const tryAgain = screen.getByRole("button", { name: "Try again" });
+
+  await expect.element(tryAgain).toBeVisible();
+  const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, async () => {
+      await answered;
+
+      return HttpResponse.json(null, { status: 500 });
+    }),
+  );
+  await tryAgain.click();
+
+  await expect.element(screen.getByRole("status")).toHaveTextContent("Loading stocks…");
+
+  answer();
+});
+
+test("coming back to a list that failed shows the loading rows, not a pending Try again the user didn't press", async () => {
+  worker.use(failingStocks);
+
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const list = (
+    <QueryClientProvider client={queryClient}>
+      <ToastRegion label="Notifications">
+        <ListWithView />
+      </ToastRegion>
+    </QueryClientProvider>
+  );
+  const first = await render(list);
+
+  await expect.element(first.getByRole("button", { name: "Try again" })).toBeVisible();
+  await first.unmount();
+  const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, async () => {
+      await answered;
+
+      return HttpResponse.json(null, { status: 500 });
+    }),
+  );
+  const second = await render(list);
+
+  await expect.element(second.getByRole("status")).toHaveTextContent("Loading stocks…");
+  await expect.element(second.getByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  answer();
+});
+
+test("focus moves from Try again to the heading when a reload the user didn't start brings the list back", async () => {
   worker.use(failingStocks);
 
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -239,6 +314,7 @@ test("focus moves to the heading when a reload the user didn't start replaces Tr
 
   await expect.element(tryAgain).toBeVisible();
   tryAgain.element().focus();
+  worker.use(stocks);
   await queryClient.refetchQueries();
 
   await expect.element(screen.getByRole("heading", { name: "Stocks" })).toHaveFocus();

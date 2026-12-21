@@ -1,29 +1,86 @@
-import { ButtonSection } from "./button-section.tsx";
-import { ChangeTextSection } from "./change-text-section.tsx";
-import { ColourSection } from "./colour-section.tsx";
-import { ConnectionStatusSection } from "./connection-status-section.tsx";
-import { DemoPanelSection } from "./demo-panel-section.tsx";
+import type { ComponentType, ReactNode } from "react";
+import { ButtonExamples } from "./button-examples.tsx";
+import { ChoiceListExamples } from "./choice-list-examples.tsx";
+import { ChangeTextExamples } from "./change-text-examples.tsx";
 import styles from "./components-page.module.css";
-import { FlashingPriceSection } from "./flashing-price-section.tsx";
-import { IconButtonSection } from "./icon-button-section.tsx";
-import { MarketStatusSection } from "./market-status-section.tsx";
-import { MotionSection } from "./motion-section.tsx";
-import { NavigationSection } from "./navigation-section.tsx";
-import { PopoverSection } from "./popover-section.tsx";
-import { RadioGroupSection } from "./radio-group-section.tsx";
-import { TipSection } from "./tip-section.tsx";
-import { SearchFieldSection } from "./search-field-section.tsx";
-import { SegmentedControlSection } from "./segmented-control-section.tsx";
-import { ShapeSection } from "./shape-section.tsx";
-import { SkeletonSection } from "./skeleton-section.tsx";
-import { SparklineSection } from "./sparkline-section.tsx";
-import { StarButtonSection } from "./star-button-section.tsx";
-import { StockListSection } from "./stock-list-section.tsx";
-import { StockLogoSection } from "./stock-logo-section.tsx";
-import { SwitchSection } from "./switch-section.tsx";
-import { ToastSection } from "./toast-section.tsx";
-import { TypeSection } from "./type-section.tsx";
-import { VisuallyHiddenSection } from "./visually-hidden-section.tsx";
+import { FlashingPriceExamples } from "./flashing-price-examples.tsx";
+import { GalleryEntry, GalleryGroup, GalleryNote } from "./gallery.tsx";
+import { IconButtonExamples } from "./icon-button-examples.tsx";
+import { NavigationExamples } from "./navigation-examples.tsx";
+import { PopoverExamples } from "./popover-examples.tsx";
+import { SearchFieldExamples } from "./search-field-examples.tsx";
+import { SegmentedControlExamples } from "./segmented-control-examples.tsx";
+import { SkeletonExamples } from "./skeleton-examples.tsx";
+import { SparklineExamples } from "./sparkline-examples.tsx";
+import { StarButtonExamples } from "./star-button-examples.tsx";
+import { StockLogoExamples } from "./stock-logo-examples.tsx";
+import { SwitchExamples } from "./switch-examples.tsx";
+import { TipExamples } from "./tip-examples.tsx";
+import { ToastExamples } from "./toast-examples.tsx";
+
+type Entry = { name: string } & ({ Examples: ComponentType } | { description: string });
+
+type EntryContentProps = {
+  entry: Entry;
+};
+
+type Group = {
+  name: string;
+  description: ReactNode;
+  entries: readonly Entry[];
+};
+
+const GROUPS: readonly Group[] = [
+  {
+    name: "UI",
+    description: (
+      <>
+        Reusable parts that know nothing about stocks, in <code>ui/</code>.
+      </>
+    ),
+    entries: [
+      { name: "Button", Examples: ButtonExamples },
+      { name: "Choice list", Examples: ChoiceListExamples },
+      { name: "Icon button", Examples: IconButtonExamples },
+      { name: "Navigation", Examples: NavigationExamples },
+      { name: "Popover", Examples: PopoverExamples },
+      { name: "Search field", Examples: SearchFieldExamples },
+      { name: "Segmented control", Examples: SegmentedControlExamples },
+      { name: "Skeleton", Examples: SkeletonExamples },
+      { name: "Sparkline", Examples: SparklineExamples },
+      { name: "Star button", Examples: StarButtonExamples },
+      { name: "Switch", Examples: SwitchExamples },
+      { name: "Tip", Examples: TipExamples },
+      { name: "Toast", Examples: ToastExamples },
+      {
+        name: "Visually hidden",
+        description:
+          "Hides text from the screen but keeps it for screen readers, such as the name of a button that shows only an icon.",
+      },
+    ],
+  },
+  {
+    name: "Market",
+    description: (
+      <>
+        Reusable parts that show stocks and prices, in <code>market/</code>.
+      </>
+    ),
+    entries: [
+      { name: "Change", Examples: ChangeTextExamples },
+      { name: "Flashing price", Examples: FlashingPriceExamples },
+      { name: "Stock logo", Examples: StockLogoExamples },
+    ],
+  },
+];
+
+function EntryContent({ entry }: EntryContentProps) {
+  if ("description" in entry) {
+    return <GalleryNote>{entry.description}</GalleryNote>;
+  }
+
+  return <entry.Examples />;
+}
 
 export function ComponentsPage() {
   return (
@@ -31,35 +88,21 @@ export function ComponentsPage() {
       <header className={styles.intro}>
         <h1 className={styles.title}>Components</h1>
         <p className={styles.lead}>
-          The design tokens and components of the Sarwa take-home, in their main states.
+          Every component the app is built from, in its important states, grouped by the folder it
+          lives in. A real project would use Storybook, but here that would mean a separate app with
+          its own setup, build and dependencies, so a page that shows each component is enough.
         </p>
       </header>
 
-      <ColourSection />
-      <TypeSection />
-      <ShapeSection />
-      <MotionSection />
-      <SegmentedControlSection />
-      <ButtonSection />
-      <IconButtonSection />
-      <StarButtonSection />
-      <NavigationSection />
-      <SparklineSection />
-      <SearchFieldSection />
-      <SwitchSection />
-      <RadioGroupSection />
-      <PopoverSection />
-      <TipSection />
-      <VisuallyHiddenSection />
-      <SkeletonSection />
-      <ToastSection />
-      <StockLogoSection />
-      <FlashingPriceSection />
-      <ChangeTextSection />
-      <MarketStatusSection />
-      <ConnectionStatusSection />
-      <DemoPanelSection />
-      <StockListSection />
+      {GROUPS.map((group) => (
+        <GalleryGroup key={group.name} name={group.name} description={group.description}>
+          {group.entries.map((entry) => (
+            <GalleryEntry key={entry.name} name={entry.name}>
+              <EntryContent entry={entry} />
+            </GalleryEntry>
+          ))}
+        </GalleryGroup>
+      ))}
     </div>
   );
 }
