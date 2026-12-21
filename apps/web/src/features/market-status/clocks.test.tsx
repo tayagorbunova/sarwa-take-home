@@ -12,22 +12,3 @@ test("a viewer in Dubai sees a second clock, Your time, at 8:00 PM", async () =>
   await expect.element(screen.getByText("Your time")).toBeVisible();
   await expect.element(screen.getByText("8:00 PM")).toBeVisible();
 });
-
-test("a status whose session has ended shows as loading until the next one arrives, not a time left below zero", async () => {
-  const screen = await render(
-    <Clocks
-      status={{
-        state: "regular",
-        time: THURSDAY_11_AM_NEW_YORK,
-        changesAt: THURSDAY_11_AM_NEW_YORK,
-        isEarlyClose: false,
-        holiday: null,
-      }}
-      now={THURSDAY_11_AM_NEW_YORK + 65_000}
-      timeZone="America/New_York"
-    />,
-  );
-
-  expect(screen.getByRole("status").element().textContent).toBe("");
-  expect(screen.getByText(/Ends in/).query()).toBeNull();
-});

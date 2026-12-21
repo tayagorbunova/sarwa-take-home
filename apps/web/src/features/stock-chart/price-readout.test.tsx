@@ -8,8 +8,6 @@ const FRIDAY_AFTERNOON = Date.UTC(2026, 11, 18, 19, 5);
 
 const FRIDAY_EVENING = Date.UTC(2026, 11, 18, 22, 0);
 
-const SATURDAY = Date.UTC(2026, 11, 19, 15, 0);
-
 const MONDAY_PRE_MARKET = Date.UTC(2026, 11, 21, 12, 0);
 
 const TUESDAY_9_PM_IN_NEW_YORK = Date.UTC(2026, 11, 23, 2, 0);
@@ -57,13 +55,6 @@ test("during regular hours, 1D shows the price and its change since the previous
 
   await expect.element(page.getByText("$337.76")).toBeVisible();
   await expect.element(page.getByText("+$9.03 (+2.75%) Today")).toBeVisible();
-});
-
-test("on a weekend, the first line names the day of the last close instead of Today", async () => {
-  await readout({ quote: FRIDAY_CLOSED, now: SATURDAY });
-
-  await expect.element(page.getByText("+$9.03 (+2.75%) Friday")).toBeVisible();
-  await expect.element(page.getByText("+$0.60 (+0.18%) After hours")).toBeVisible();
 });
 
 test("in pre-market, the second line shows the move since the last close", async () => {

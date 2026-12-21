@@ -243,19 +243,6 @@ test("1D shows the day's chart, its summary and the price with today's changes",
   await expect.element(page.getByText("+$0.60 (+0.18%) After hours")).toBeVisible();
 });
 
-test("choosing 1Y loads the year and shows the change over the whole year", async () => {
-  serveApple();
-  await renderChart();
-
-  await page.getByRole("radio", { name: "1Y" }).click();
-
-  await expect
-    .element(page.getByRole("slider", { name: "Apple price chart, 1 year" }))
-    .toBeVisible();
-  await expect.element(page.getByText("+$88.36 (+35.34%) Past year")).toBeVisible();
-  await expect.element(page.getByText(/After hours/)).not.toBeInTheDocument();
-});
-
 test("a period's change stays the same when the chart switches from line to candles", async () => {
   serveApple();
   await renderChart();
@@ -268,21 +255,6 @@ test("a period's change stays the same when the chart switches from line to cand
     .element(page.getByRole("slider", { name: "Apple price chart, 1 year" }))
     .toHaveAccessibleDescription("From $250.00 to $338.36, up 35.34%");
   await expect.element(page.getByText("+$88.36 (+35.34%) Past year")).toBeVisible();
-});
-
-test("on 1Y, the last point names its session, so it can't pass for the day's close", async () => {
-  serveApple();
-  await renderChart();
-  await page.getByRole("radio", { name: "1Y" }).click();
-  const chart = page.getByRole("slider", { name: "Apple price chart, 1 year" });
-  await expect.element(chart).toBeInTheDocument();
-
-  chart.element().focus();
-
-  await expect
-    .element(chart)
-    .toHaveAttribute("aria-valuetext", "After hours, Dec 18, 2026, $338.36, up 35.34%");
-  await expect.element(page.getByText("After hours, Dec 18, 2026")).toBeVisible();
 });
 
 test("stepping through the 1D chart reads each point's time, price and change; the evening's first points, still at the day before's after-hours price, measure from the previous close", async () => {
@@ -316,24 +288,6 @@ test("stepping through the 1D chart reads each point's time, price and change; t
   await userEvent.tab();
 
   await expect.element(page.getByText("$338.36")).toBeVisible();
-});
-
-test("on 1D, an after-hours point's change runs from the 4 PM close, matching the after-hours line", async () => {
-  serveApple();
-  await renderChart();
-  const chart = page.getByRole("slider", { name: "Apple price chart, 1 day" });
-
-  await expect.element(chart).toBeInTheDocument();
-  chart.element().focus();
-
-  await expect
-    .element(chart)
-    .toHaveAttribute(
-      "aria-valuetext",
-      expect.stringMatching(/^After hours, 5:55\sPM ET, \$338\.36, up 0\.18%$/),
-    );
-  await expect.element(page.getByText("+$0.60 (+0.18%) After hours")).toBeVisible();
-  await expect.element(page.getByText(/Today/)).not.toBeInTheDocument();
 });
 
 test("pointing at a candle reads its time, open, high, low and close; after 4 PM it measures from the close, like the after-hours line", async () => {

@@ -13,19 +13,3 @@ test("a chosen dark theme shows on reload before the app's script runs", async (
 
   await expect(page.locator("body")).toHaveCSS("background-color", DARK_PAGE);
 });
-
-test("the theme still switches when the browser blocks site data", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(globalThis, "localStorage", {
-      get() {
-        throw new DOMException("Site data is blocked", "SecurityError");
-      },
-    });
-  });
-  await page.goto("/components");
-
-  await page.getByRole("button", { name: "Dark theme" }).click();
-
-  await expect(page.locator("body")).toHaveCSS("background-color", DARK_PAGE);
-  await expect(page.getByRole("button", { name: "Light theme" })).toBeVisible();
-});

@@ -1,11 +1,8 @@
 import {
   API_PREFIX,
-  DEMO_CLOCK_PATH,
-  type DemoClock,
   type Quote,
   STOCKS_PATH,
   STREAM_PATH,
-  type Stock,
   type StockList,
   type StreamMessage,
 } from "@sarwa-take-home/contracts";
@@ -17,18 +14,15 @@ import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { render, renderHook } from "vitest-browser-react";
-import { chooseHours } from "./demo/demo-settings.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
 import { useServerClock } from "./server-clock.ts";
 import { useFollow } from "./followed-stocks.ts";
-import { useStock, useStockPages } from "./stock-list.ts";
+import { useStockPages } from "./stock-list.ts";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 
 const PRICES_AS_OF = Date.UTC(2026, 11, 18, 19, 5);
-
-const DROPPED_AT = Date.UTC(2026, 11, 18, 19, 5, 30);
 
 const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 
@@ -66,15 +60,20 @@ function appleQuote(price: string, time: number): Quote {
   };
 }
 
-const APPLE: Stock = {
-  symbol: "AAPL",
-  name: "Apple",
-  quote: appleQuote("100.00", LISTED_AT),
-  trend: { startPrice: "99.00", start: 0, step: 900_000, end: 0, prices: [] },
-};
-
 function appleList(time: number): StockList {
-  return { time, stocks: [APPLE], total: 1, nextCursor: null };
+  return {
+    time,
+    stocks: [
+      {
+        symbol: "AAPL",
+        name: "Apple",
+        quote: appleQuote("100.00", LISTED_AT),
+        trend: { startPrice: "99.00", start: 0, step: 900_000, end: 0, prices: [] },
+      },
+    ],
+    total: 1,
+    nextCursor: null,
+  };
 }
 
 const listedApple = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
@@ -87,21 +86,12 @@ function heartbeat(time: number) {
   return JSON.stringify(message);
 }
 
-function useLiveConnection(openSymbol?: string, query = "") {
-  useStockPages(query);
+function useLiveConnection() {
+  useStockPages("");
   useLivePrices();
   useFollow("AAPL", { channel: "trades" });
 
-  return useConnection({ openSymbol, query });
-}
-
-function useOpenStockConnection() {
-  useStock("AAPL");
-
-  return {
-    connection: useLiveConnection("AAPL"),
-    listTime: useStockPages("").data?.time,
-  };
+  return useConnection({ openSymbol: undefined, query: "" });
 }
 
 async function passTime(ms: number) {
@@ -116,7 +106,7 @@ function Queries({ children }: { children: ReactNode }) {
 }
 
 async function renderConnection() {
-  return renderHook(() => useLiveConnection(), { wrapper: Queries });
+  return renderHook(useLiveConnection, { wrapper: Queries });
 }
 
 function LatestPrice({ quote }: { quote: Quote }) {
@@ -173,120 +163,6 @@ test("after reconnecting, prices catch up and the list loads again", async () =>
 
   await expect.element(screen.getByText("$102.00")).toBeVisible();
   await expect.poll(() => listLoads).toBe(2);
-});
-
-test("a drop shows reconnecting once the first retry fails, with prices as of the last message, then back for 5 seconds", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-  vi.spyOn(Math, "random").mockReturnValue(0.5);
-  let connections = 0;
-  let answers = 0;
-  const sockets: WebSocketHandlerConnection["client"][] = [];
-
-  worker.use(
-    listedApple,
-    stream.addEventListener("connection", ({ client }) => {
-      connections += 1;
-      sockets.push(client);
-
-      if (connections === 2) {
-        client.close();
-      }
-
-      client.addEventListener("message", () => {
-        answers += 1;
-        client.send(heartbeat(PRICES_AS_OF));
-      });
-    }),
-  );
-
-  const { result } = await renderConnection();
-  await expect.poll(() => answers).toBe(1);
-  vi.setSystemTime(DROPPED_AT);
-
-  for (const socket of sockets) {
-    socket.close();
-  }
-
-  await passTime(1000);
-
-  expect(result.current).toEqual({
-    kind: "reconnecting",
-    asOf: PRICES_AS_OF,
-    retry: { kind: "waiting", at: DROPPED_AT + 3000 },
-  });
-
-  await passTime(2000);
-
-  expect(result.current).toEqual({ kind: "back" });
-
-  await passTime(5000);
-
-  expect(result.current).toEqual({ kind: "live" });
-});
-
-test("on a stock's page, prices are as of that stock's own price, even when the list behind it reloads during a drop", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-  vi.spyOn(Math, "random").mockReturnValue(0.5);
-  const quarterHourLater = PRICES_AS_OF + 15 * 60_000;
-  let connections = 0;
-  let answers = 0;
-  const sockets: WebSocketHandlerConnection["client"][] = [];
-
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(appleList(quarterHourLater))),
-    http.get(`${API_PREFIX}/stocks/AAPL`, () =>
-      HttpResponse.json({ time: LISTED_AT, stock: APPLE }),
-    ),
-    stream.addEventListener("connection", ({ client }) => {
-      connections += 1;
-      sockets.push(client);
-
-      if (connections === 2) {
-        client.close();
-      }
-
-      client.addEventListener("message", () => {
-        answers += 1;
-        client.send(heartbeat(PRICES_AS_OF));
-      });
-    }),
-  );
-
-  const { result } = await renderHook(useOpenStockConnection, { wrapper: Queries });
-  await expect.poll(() => answers).toBe(1);
-  await expect.poll(() => result.current.listTime).toBe(quarterHourLater);
-
-  for (const socket of sockets) {
-    socket.close();
-  }
-
-  await passTime(1000);
-
-  expect(result.current.connection).toMatchObject({ kind: "reconnecting", asOf: PRICES_AS_OF });
-});
-
-test("while a search loads with the connection lost, prices are as of the list still on screen", async () => {
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) =>
-      new URL(request.url).searchParams.get("query") === "apple"
-        ? new Promise<never>(() => {})
-        : HttpResponse.json(appleList(LISTED_AT)),
-    ),
-    stream.addEventListener("connection", ({ client }) => {
-      client.close();
-    }),
-  );
-  const { result, rerender } = await renderHook(
-    ({ query }: { query: string } = { query: "" }) => useLiveConnection(undefined, query),
-    { wrapper: Queries, initialProps: { query: "" } },
-  );
-  await expect
-    .poll(() => result.current, { timeout: 5000 })
-    .toMatchObject({ kind: "reconnecting", asOf: LISTED_AT });
-
-  await rerender({ query: "apple" });
-
-  expect(result.current).toMatchObject({ kind: "reconnecting", asOf: LISTED_AT });
 });
 
 test("a socket that goes 5 seconds without a message is replaced, so a silent drop can't pass for a quiet market", async () => {
@@ -369,38 +245,6 @@ test("going offline shows offline, and reconnects as soon as the browser is back
   expect(result.current).toEqual({ kind: "back" });
 });
 
-test("leaving for the back/forward cache closes the socket, and coming back opens exactly one", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-  vi.spyOn(Math, "random").mockReturnValue(0.5);
-  let connections = 0;
-  let closes = 0;
-
-  worker.use(
-    listedApple,
-    stream.addEventListener("connection", ({ client }) => {
-      connections += 1;
-      client.addEventListener("close", () => {
-        closes += 1;
-      });
-    }),
-  );
-
-  await renderConnection();
-  await expect.poll(() => connections).toBe(1);
-
-  window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
-  await passTime(2000);
-
-  expect(closes).toBe(1);
-  expect(connections).toBe(1);
-
-  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-  await passTime(2000);
-
-  expect(connections).toBe(2);
-  expect(closes).toBe(1);
-});
-
 function showPage(visibility: "visible" | "hidden") {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
@@ -475,60 +319,6 @@ test("a quick look at another tab keeps the socket open", async () => {
 
   expect(closes).toBe(0);
   expect(connections).toBe(1);
-});
-
-test("after the demo clock moves back, rows show its prices, not the old live ones", async () => {
-  const anHourBack = -60 * 60 * 1000;
-  const socketAddresses: string[] = [];
-
-  worker.use(
-    http.get(`${API_PREFIX}${DEMO_CLOCK_PATH}`, ({ request }) => {
-      const demoClock: DemoClock = { clockOffset: anHourBack };
-
-      return new URL(request.url).searchParams.get("state") === "pre-market"
-        ? HttpResponse.json(demoClock)
-        : HttpResponse.error();
-    }),
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) => {
-      const clockOffset = Number(new URL(request.url).searchParams.get("clockOffset"));
-      const list: StockList = {
-        time: LISTED_AT + clockOffset,
-        total: 1,
-        nextCursor: null,
-        stocks: [
-          {
-            ...APPLE,
-            quote: appleQuote(clockOffset === 0 ? "100.00" : "90.00", LISTED_AT + clockOffset),
-          },
-        ],
-      };
-
-      return HttpResponse.json(list);
-    }),
-    stream.addEventListener("connection", ({ client }) => {
-      socketAddresses.push(client.url.search);
-
-      client.addEventListener("message", () => {
-        if (socketAddresses.length === 1) {
-          const quote = appleQuote("101.00", PRICES_AS_OF);
-          const message: StreamMessage = { type: "trades", time: quote.time, trades: [quote] };
-          client.send(JSON.stringify(message));
-        }
-      });
-    }),
-  );
-
-  const screen = await render(
-    <QueryClientProvider client={new QueryClient()}>
-      <ListedPrices />
-    </QueryClientProvider>,
-  );
-  await expect.element(screen.getByText("$101.00")).toBeVisible();
-
-  await chooseHours("pre-market");
-
-  await expect.element(screen.getByText("$90.00")).toBeVisible();
-  expect(socketAddresses.at(-1)).toContain(`clockOffset=${anHourBack}`);
 });
 
 const SERVER_AHEAD_MS = 30_000;

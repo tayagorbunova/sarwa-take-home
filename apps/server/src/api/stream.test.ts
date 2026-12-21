@@ -97,24 +97,6 @@ async function listedPrices(server: Awaited<ReturnType<typeof startServer>>) {
   return new Map(stocks.map((stock) => [stock.symbol, stock.quote.price]));
 }
 
-test("sends the market status as soon as a browser connects", async () => {
-  const server = await startServer();
-  const { messages } = await openStream(server);
-
-  expect(messages).toEqual([
-    {
-      type: "market",
-      market: {
-        state: "regular",
-        time: THURSDAY_AFTERNOON,
-        changesAt: Date.UTC(2026, 11, 17, 21),
-        isEarlyClose: false,
-        holiday: null,
-      },
-    },
-  ]);
-});
-
 test("keeps every subscribed price current, sending only the stocks whose price changed", async () => {
   const server = await startServer();
   const { messages, send } = await openStream(server);

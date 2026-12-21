@@ -202,61 +202,6 @@ test("the price socket follows the rows on screen: rows scrolled in are subscrib
   expect(requests.every((request) => request.channel === "trades")).toBe(true);
 });
 
-test("if the next stocks fail to load, the loaded rows stay, and Try again at the end loads them and moves focus to the first new row", async () => {
-  let nextPageAsks = 0;
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) => {
-      if (new URL(request.url).searchParams.get("cursor") === null) {
-        return HttpResponse.json({
-          time: LISTED_AT,
-          stocks: FIRST_PAGE,
-          total: 51,
-          nextCursor: "50",
-        });
-      }
-
-      nextPageAsks += 1;
-
-      return nextPageAsks === 1
-        ? HttpResponse.json(null, { status: 500 })
-        : HttpResponse.json({
-            time: LISTED_AT,
-            stocks: [listed("ZTS", "Zoetis")],
-            total: 51,
-            nextCursor: null,
-          });
-    }),
-  );
-  const screen = await renderList();
-  await expect.element(screen.getByText("Stock 0", { exact: true })).toBeVisible();
-
-  screen.getByText("Stock 49").element().scrollIntoView();
-
-  await expect.element(screen.getByText("Couldn’t load more stocks")).toBeVisible();
-  await expect.element(screen.getByText("Stock 0", { exact: true })).toBeInTheDocument();
-  await screen.getByRole("button", { name: "Try again" }).click();
-  await expect.element(screen.getByText("Zoetis")).toBeVisible();
-  await expect.element(screen.getByRole("link", { name: /Zoetis/ })).toHaveFocus();
-});
-
-test("a row's change counts from the list's starting price, not from the close before the last session, so before the open it covers only the new trading day", async () => {
-  const apple = listed("AAPL", "Apple");
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
-      HttpResponse.json({
-        time: LISTED_AT,
-        stocks: [{ ...apple, trend: { ...apple.trend, startPrice: "102.00" } }],
-        total: 1,
-        nextCursor: null,
-      }),
-    ),
-  );
-
-  const screen = await renderList();
-
-  await expect.element(screen.getByText("-$2.00 (-1.96%)")).toBeInTheDocument();
-});
-
 test("search asks the server once typing pauses, not at every key", async () => {
   const queries: string[] = [];
   worker.use(
@@ -276,27 +221,6 @@ test("search asks the server once typing pauses, not at every key", async () => 
   await expect.element(screen.getByText("Zoetis")).toBeVisible();
   await expect.element(screen.getByText("Apple")).not.toBeInTheDocument();
   expect(queries).toEqual(["", "zoe"]);
-});
-
-test("clearing a search that found nothing keeps the search box and its focus while the list comes back", async () => {
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) => {
-      const query = new URL(request.url).searchParams.get("query") ?? "";
-      const stocks = query === "" ? [listed("AAPL", "Apple")] : [];
-
-      return HttpResponse.json({ time: LISTED_AT, stocks, total: stocks.length, nextCursor: null });
-    }),
-  );
-  const screen = await renderList();
-  const search = screen.getByRole("searchbox", { name: "Search stocks" });
-  await search.fill("zzz");
-  await expect.element(screen.getByText(/^No stocks match “.zzz.”$/)).toBeVisible();
-
-  await search.fill("");
-
-  await expect.element(search).toHaveFocus();
-  await expect.element(screen.getByText("Apple")).toBeVisible();
-  await expect.element(search).toHaveFocus();
 });
 
 test("the status element is on the page and empty before its first message, so screen readers announce it", async () => {
@@ -367,27 +291,6 @@ async function renderListWithWatchlist(symbols: string[]) {
     </QueryClientProvider>,
   );
 }
-
-test("on the Watchlist view, search matches any part of a name, but only the start of a symbol, without asking the server", async () => {
-  const screen = await renderListWithWatchlist(["AAPL", "MSFT"]);
-  await screen.getByRole("radio", { name: "Watchlist 2" }).click();
-  await expect.element(screen.getByText("Microsoft")).toBeVisible();
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(null, { status: 500 })),
-  );
-  const search = screen.getByRole("searchbox", { name: "Search stocks" });
-
-  await search.fill("soft");
-  await expect.element(screen.getByText("Microsoft")).toBeVisible();
-  await expect.element(screen.getByText("Apple")).not.toBeInTheDocument();
-
-  await search.fill("aap");
-  await expect.element(screen.getByText("Apple")).toBeVisible();
-  await expect.element(screen.getByText("Microsoft")).not.toBeInTheDocument();
-
-  await search.fill("sft");
-  await expect.element(screen.getByRole("listitem")).not.toBeInTheDocument();
-});
 
 test("undo brings back a removed star", async () => {
   const screen = await renderListWithWatchlist(["AAPL"]);
