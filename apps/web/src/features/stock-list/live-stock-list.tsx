@@ -7,7 +7,7 @@ import { stockListQuery } from "@/market/stock-list.ts";
 import { useStar, useUnstar, useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { useActionToast } from "@/ui/toast/toast.tsx";
-import { type ListStatus, StockList } from "./stock-list.tsx";
+import { type ListStatus, type ListView, StockList } from "./stock-list.tsx";
 
 const NO_STARS: ReadonlySet<string> = new Set();
 
@@ -27,6 +27,7 @@ export function LiveStockList() {
   const stocks = useQuery({ ...stockListQuery, select: (list) => list.stocks });
   const watchlist = useWatchlist();
   const isDisconnected = useIsDisconnected();
+  const [view, setView] = useState<ListView>("all");
   const [query, setQuery] = useState("");
   const showActionToast = useActionToast();
 
@@ -61,6 +62,8 @@ export function LiveStockList() {
   return (
     <StockList
       status={statusOf(stocks, isDisconnected)}
+      view={view}
+      onViewChange={setView}
       watchlist={watchlist.data ?? NO_STARS}
       onStar={(stock) => star(stock.symbol)}
       onUnstar={unstarWithUndo}

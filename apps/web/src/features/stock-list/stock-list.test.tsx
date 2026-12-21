@@ -298,3 +298,55 @@ test("a failed save puts the star back and says so, and Try again saves it", asy
   await expect.element(appleStar).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => localStorage.getItem("watchlist")).toBe(JSON.stringify(["AAPL"]));
 });
+
+test("the Watchlist view shows only starred stocks, and its count", async () => {
+  const screen = await renderListWithWatchlist(["AAPL"]);
+
+  await screen.getByRole("radio", { name: "Watchlist 1" }).click();
+
+  await expect.element(screen.getByText("Apple")).toBeVisible();
+  await expect.element(screen.getByText("Microsoft")).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("status")).toHaveTextContent("1 stock");
+});
+
+test("an empty watchlist says No stocks yet, with no search", async () => {
+  const screen = await renderListWithWatchlist([]);
+  await expect.element(screen.getByText("Apple")).toBeVisible();
+
+  await screen.getByRole("radio", { name: "Watchlist 0" }).click();
+
+  await expect.element(screen.getByText("No stocks yet")).toBeVisible();
+  await expect.element(screen.getByText("Star a stock to keep it here.")).toBeVisible();
+  await expect.element(screen.getByRole("searchbox")).not.toBeInTheDocument();
+});
+
+test("unstarring on the Watchlist view removes the row at once and moves focus to the next row's star", async () => {
+  const screen = await renderListWithWatchlist(["AAPL", "MSFT"]);
+  await screen.getByRole("radio", { name: "Watchlist 2" }).click();
+
+  await screen.getByRole("button", { name: "Watch Apple" }).click();
+
+  await expect.element(screen.getByText("Apple", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: "Watch Microsoft" })).toHaveFocus();
+  await expect.element(screen.getByRole("radio", { name: "Watchlist 1" })).toBeVisible();
+});
+
+test("unstarring the last row on the Watchlist view moves focus to the heading", async () => {
+  const screen = await renderListWithWatchlist(["MSFT"]);
+  await screen.getByRole("radio", { name: "Watchlist 1" }).click();
+
+  await screen.getByRole("button", { name: "Watch Microsoft" }).click();
+
+  await expect.element(screen.getByText("No stocks yet")).toBeVisible();
+  await expect.element(screen.getByRole("heading", { name: "Stocks" })).toHaveFocus();
+});
+
+test("unstarring the bottom row on the Watchlist view moves focus to the star of the row above", async () => {
+  const screen = await renderListWithWatchlist(["AAPL", "MSFT"]);
+  await screen.getByRole("radio", { name: "Watchlist 2" }).click();
+
+  await screen.getByRole("button", { name: "Watch Microsoft" }).click();
+
+  await expect.element(screen.getByText("Microsoft", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: "Watch Apple" })).toHaveFocus();
+});

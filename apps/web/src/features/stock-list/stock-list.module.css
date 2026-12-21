@@ -8,6 +8,14 @@
   container-type: inline-size;
 }
 
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
 .title {
   font-size: var(--font-size-headline-small);
   font-weight: var(--font-weight-semibold);
@@ -96,6 +104,11 @@
 .message {
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
+}
+
+.empty {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .failed {
