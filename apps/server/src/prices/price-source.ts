@@ -1,11 +1,11 @@
 import type {
   CandleHistory,
-  HistoryPoint,
   Period,
   PriceHistory,
   PriceRange,
   Quote,
   Stock,
+  Trend,
 } from "@sarwa-take-home/contracts";
 
 export type Listing = Pick<Stock, "symbol" | "name">;
@@ -14,7 +14,7 @@ export type PriceSource = {
   listings: readonly Listing[];
   quote(symbol: string, time: number): Quote;
   hasTraded(symbol: string, after: number, time: number): boolean;
-  trend(symbol: string, time: number): HistoryPoint[];
+  trend(symbol: string, time: number): Trend;
   history(
     symbol: string,
     period: Period,

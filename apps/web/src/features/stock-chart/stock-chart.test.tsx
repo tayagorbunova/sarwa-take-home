@@ -63,7 +63,14 @@ const AFTER_HOURS_QUOTE: Quote = {
 
 const APPLE_LIST: StockList = {
   time: FRIDAY_5_55_PM,
-  stocks: [{ symbol: "AAPL", name: "Apple", quote: AFTER_HOURS_QUOTE, trend: [] }],
+  stocks: [
+    {
+      symbol: "AAPL",
+      name: "Apple",
+      quote: AFTER_HOURS_QUOTE,
+      trend: { start: 0, step: 900_000, end: 0, prices: [] },
+    },
+  ],
 };
 
 function decemberDay(date: number): TradingDay {
@@ -338,7 +345,14 @@ test("from 8 PM until the first overnight trade, the 1D chart measures the new d
     http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
       HttpResponse.json({
         time: DAY_START + 5 * 60_000,
-        stocks: [{ symbol: "AAPL", name: "Apple", quote, trend: [] }],
+        stocks: [
+          {
+            symbol: "AAPL",
+            name: "Apple",
+            quote,
+            trend: { start: 0, step: 900_000, end: 0, prices: [] },
+          },
+        ],
       } satisfies StockList),
     ),
     http.get(`${API_PREFIX}/stocks/AAPL/history`, () =>

@@ -1,7 +1,7 @@
 import type { PriceRange, Quote, RegularSession } from "@sarwa-take-home/contracts";
 import { latestTradingDay, tradingDayAtIndex } from "../market/calendar.ts";
 import { createCandles } from "./candles.ts";
-import { historyPoints, trendPoints } from "./history.ts";
+import { historyPoints, trendLine } from "./history.ts";
 import { closesInWindow, periodWindow } from "./periods.ts";
 import { buildStockModel, lastTrade, previousCloseCents, type StockModel } from "./price-path.ts";
 import type { PriceSource } from "./price-source.ts";
@@ -81,7 +81,7 @@ export function createSimulator(): PriceSource {
     listings: STOCKS.map((stock) => ({ symbol: stock.symbol, name: stock.name })),
     quote,
     hasTraded: (symbol, after, time) => lastTrade(modelOf(symbol), time, after) !== undefined,
-    trend: (symbol, time) => trendPoints(modelOf(symbol), time),
+    trend: (symbol, time) => trendLine(modelOf(symbol), time),
     history: (symbol, period, time) => historyPoints(modelOf(symbol), period, time),
     candles: (symbol, period, time) => candles.periodCandles(modelOf(symbol), period, time),
     fiftyTwoWeekRange,

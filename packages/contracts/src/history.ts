@@ -75,11 +75,20 @@ export const candleHistorySchema = z
 
 export type CandleHistory = z.infer<typeof candleHistorySchema>;
 
+export const trendSchema = z.object({
+  start: timeSchema,
+  step: z.int().positive(),
+  end: timeSchema,
+  prices: z.array(priceSchema),
+});
+
+export type Trend = z.infer<typeof trendSchema>;
+
 export const stockSchema = z.object({
   symbol: symbolSchema,
   name: z.string(),
   quote: quoteSchema,
-  trend: z.array(historyPointSchema),
+  trend: trendSchema,
 });
 
 export type Stock = z.infer<typeof stockSchema>;

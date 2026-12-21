@@ -76,7 +76,7 @@ const APPLE: Stock = {
   symbol: "AAPL",
   name: "Apple",
   quote: appleQuote("100.00", LISTED_AT),
-  trend: [],
+  trend: { start: 0, step: 900_000, end: 0, prices: [] },
 };
 
 function appleList(time: number): StockList {

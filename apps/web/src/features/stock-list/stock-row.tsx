@@ -1,4 +1,4 @@
-import type { HistoryPoint, Quote, Stock } from "@sarwa-take-home/contracts";
+import type { Quote, Stock, Trend } from "@sarwa-take-home/contracts";
 import type { ComponentType, ReactNode, Ref } from "react";
 import { ChangeText } from "@/market/change-text/change-text.tsx";
 import { FlashingPrice } from "@/market/flashing-price/flashing-price.tsx";
@@ -34,18 +34,16 @@ type StockRowProps = {
   onUnstar: (stock: Stock) => void;
 };
 
-function trendLine(trend: HistoryPoint[], latest: Quote) {
-  const end = trend.at(-1);
-
-  if (end === undefined) {
+function trendLine(trend: Trend, latest: Quote) {
+  if (trend.prices.length === 0) {
     return [];
   }
 
-  const earlier = trend
+  const earlier = trend.prices
     .slice(0, -1)
-    .map((point) => ({ time: point.time, value: parsePrice(point.price) }));
+    .map((price, index) => ({ time: trend.start + index * trend.step, value: parsePrice(price) }));
 
-  return [...earlier, { time: Math.max(end.time, latest.time), value: parsePrice(latest.price) }];
+  return [...earlier, { time: Math.max(trend.end, latest.time), value: parsePrice(latest.price) }];
 }
 
 function focusUnlessFocusIsElsewhere(link: HTMLAnchorElement | null) {
