@@ -1,34 +1,55 @@
 import { StarIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import type { Stock } from "@sarwa-take-home/contracts";
 import { m } from "@/paraglide/messages.js";
 import { useActionToast } from "@/ui/toast/toast.tsx";
-import { useStar, useUnstar, type WatchedStock } from "./watchlist.ts";
+import { star, unstar } from "./watchlist.ts";
+
+export type WatchedStock = Pick<Stock, "symbol" | "name">;
 
 export function useStarActions() {
   const showActionToast = useActionToast();
 
-  function showFailedSave(stock: WatchedStock, retry: (stock: WatchedStock) => void) {
-    showActionToast({
-      icon: WarningCircleIcon,
-      title: m.watchlist_save_failed(),
-      description: stock.name,
-      actionLabel: m.try_again(),
-      onAction: () => retry(stock),
-    });
+  function saved(change: (symbol: string) => void, stock: WatchedStock) {
+    try {
+      change(stock.symbol);
+
+      return true;
+    } catch (error) {
+      if (!(error instanceof DOMException)) {
+        throw error;
+      }
+
+      showActionToast({
+        icon: WarningCircleIcon,
+        title: m.watchlist_save_failed(),
+        description: stock.name,
+        actionLabel: m.try_again(),
+        onAction: () => saved(change, stock),
+      });
+
+      return false;
+    }
   }
 
-  const star = useStar({ onFailedSave: (stock) => showFailedSave(stock, star) });
-  const unstar = useUnstar({ onFailedSave: (stock) => showFailedSave(stock, unstar) });
+  function starStock(stock: WatchedStock) {
+    saved(star, stock);
+  }
 
   function unstarWithUndo(stock: WatchedStock) {
-    unstar(stock);
+    if (!saved(unstar, stock)) {
+      return false;
+    }
+
     showActionToast({
       icon: StarIcon,
       title: m.watchlist_removed(),
       description: stock.name,
       actionLabel: m.watchlist_undo(),
-      onAction: () => star(stock),
+      onAction: () => starStock(stock),
     });
+
+    return true;
   }
 
-  return { star, unstar: unstarWithUndo };
+  return { star: starStock, unstar: unstarWithUndo };
 }

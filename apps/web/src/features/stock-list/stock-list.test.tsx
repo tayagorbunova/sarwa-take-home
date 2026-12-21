@@ -220,6 +220,23 @@ test("a failed save puts the star back and says so, and Try again saves it", asy
   await expect.poll(() => localStorage.getItem("watchlist")).toBe(JSON.stringify(["AAPL"]));
 });
 
+test("an Undo that fails to save says so, since its toast closes as it runs", async () => {
+  const screen = await renderListWithWatchlist(["AAPL"]);
+  const appleStar = screen.getByRole("button", { name: "Watch Apple" });
+  await appleStar.click();
+  await expect.element(appleStar).toHaveAttribute("aria-pressed", "false");
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("The storage is full", "QuotaExceededError");
+  });
+
+  await screen.getByRole("button", { name: "Undo" }).click();
+
+  await expect
+    .element(screen.getByRole("dialog", { name: "Couldn’t save your watchlist" }))
+    .toHaveAccessibleDescription("Apple");
+  await expect.element(appleStar).toHaveAttribute("aria-pressed", "false");
+});
+
 test("the Watchlist view shows only starred stocks, and its count", async () => {
   const screen = await renderListWithWatchlist(["AAPL"]);
 
