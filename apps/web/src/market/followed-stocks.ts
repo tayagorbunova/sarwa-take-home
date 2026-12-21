@@ -1,5 +1,5 @@
 import { STREAM_CHANNELS, type StreamChannel } from "@sarwa-take-home/contracts";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createStore } from "zustand/vanilla";
 
 type Counts = ReadonlyMap<string, number>;
@@ -119,23 +119,29 @@ export function useFollow(symbol: string, { channel, enabled = true }: FollowOpt
   }, [symbol, channel, enabled]);
 }
 
-export function useFollowWhileShown(symbol: string) {
-  return (element: Element | null) => {
-    if (element === null) {
-      return undefined;
+function followWhileShown(row: Element, symbol: string) {
+  const observer = (rowObserver ??= new IntersectionObserver(handleRows));
+
+  symbolOfRow.set(row, symbol);
+  observer.observe(row);
+
+  return () => {
+    observer.unobserve(row);
+    symbolOfRow.delete(row);
+
+    if (shownRows.delete(row)) {
+      unfollow("trades", [symbol]);
     }
-
-    rowObserver ??= new IntersectionObserver(handleRows);
-    symbolOfRow.set(element, symbol);
-    rowObserver.observe(element);
-
-    return () => {
-      rowObserver?.unobserve(element);
-      symbolOfRow.delete(element);
-
-      if (shownRows.delete(element)) {
-        unfollow("trades", [symbol]);
-      }
-    };
   };
+}
+
+export function useFollowWhileShown<Row extends Element>(symbol: string) {
+  const rowRef = useRef<Row>(null);
+
+  useEffect(
+    () => (rowRef.current === null ? undefined : followWhileShown(rowRef.current, symbol)),
+    [symbol],
+  );
+
+  return rowRef;
 }

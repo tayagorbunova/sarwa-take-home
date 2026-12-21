@@ -8,7 +8,6 @@ import {
   type StreamChannel,
   type Trade,
 } from "@sarwa-take-home/contracts";
-import { Batcher } from "@tanstack/react-pacer";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { create } from "zustand";
@@ -106,6 +105,32 @@ function createFrameQueue() {
   return { add, clear };
 }
 
+function createUnsubscribeQueue(unsubscribe: (unfollowed: Unfollowed[]) => void) {
+  let queued: Unfollowed[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function flush() {
+    const unfollowed = queued;
+
+    queued = [];
+    timer = undefined;
+    unsubscribe(unfollowed);
+  }
+
+  function add(unfollowed: Unfollowed) {
+    queued.push(unfollowed);
+    timer ??= setTimeout(flush, UNSUBSCRIBE_DELAY_MS);
+  }
+
+  function clear() {
+    clearTimeout(timer);
+    queued = [];
+    timer = undefined;
+  }
+
+  return { add, clear };
+}
+
 export function useLivePrices() {
   const queryClient = useQueryClient();
 
@@ -152,7 +177,7 @@ export function useLivePrices() {
       }
     }
 
-    const unsubscribeLater = new Batcher<Unfollowed>(unsubscribe, { wait: UNSUBSCRIBE_DELAY_MS });
+    const unsubscribeQueue = createUnsubscribeQueue(unsubscribe);
 
     for (const channel of STREAM_CHANNELS) {
       opened.subscribe(channel, followedSymbols(channel));
@@ -162,7 +187,7 @@ export function useLivePrices() {
       opened.subscribe(channel, added);
 
       for (const symbol of removed) {
-        unsubscribeLater.addItem({ channel, symbol });
+        unsubscribeQueue.add({ channel, symbol });
       }
     });
 
@@ -179,7 +204,7 @@ export function useLivePrices() {
     return () => {
       stopWatchingDemo();
       stopWatchingFollowed();
-      unsubscribeLater.cancel();
+      unsubscribeQueue.clear();
       queue.clear();
       opened.close();
       useLivePricesStore.setState({ connection: { kind: "live" } });
