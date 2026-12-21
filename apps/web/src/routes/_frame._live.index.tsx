@@ -11,7 +11,7 @@ function validateSearch(search: Record<string, unknown>): AppSearch {
   return search.list === "watchlist" ? { list: "watchlist" } : {};
 }
 
-export const Route = createFileRoute("/_frame/")({
+export const Route = createFileRoute("/_frame/_live/")({
   validateSearch,
   loader: ({ context }) => context.queryClient.query(watchlistQuery).catch(() => undefined),
   component: AppPage,

@@ -10,7 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as FrameRouteImport } from './routes/_frame'
-import { Route as FrameIndexRouteImport } from './routes/_frame.index'
+import { Route as FrameLiveRouteImport } from './routes/_frame._live'
 import { Route as FrameComponentsRouteImport } from './routes/_frame.components'
 import { Route as LabCandlesRouteImport } from './routes/lab/candles'
 import { Route as LabConnectionRouteImport } from './routes/lab/connection'
@@ -20,6 +20,7 @@ import { Route as LabLayoutRouteImport } from './routes/lab/layout'
 import { Route as LabMarketStatusRouteImport } from './routes/lab/market-status'
 import { Route as LabStockListRouteImport } from './routes/lab/stock-list'
 import { Route as LabStockPageRouteImport } from './routes/lab/stock-page'
+import { Route as FrameLiveIndexRouteImport } from './routes/_frame._live.index'
 import { Route as LabCandlesIndexRouteImport } from './routes/lab/candles/index'
 import { Route as LabCandlesComponentsRouteImport } from './routes/lab/candles/components'
 import { Route as LabCandlesDocsRouteImport } from './routes/lab/candles/docs'
@@ -41,9 +42,8 @@ const FrameRoute = FrameRouteImport.update({
   id: '/_frame',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FrameIndexRoute = FrameIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const FrameLiveRoute = FrameLiveRouteImport.update({
+  id: '/_live',
   getParentRoute: () => FrameRoute,
 } as any)
 const FrameComponentsRoute = FrameComponentsRouteImport.update({
@@ -90,6 +90,11 @@ const LabStockPageRoute = LabStockPageRouteImport.update({
   id: '/lab/stock-page',
   path: '/lab/stock-page',
   getParentRoute: () => rootRouteImport,
+} as any)
+const FrameLiveIndexRoute = FrameLiveIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FrameLiveRoute,
 } as any)
 const LabCandlesIndexRoute = LabCandlesIndexRouteImport.update({
   id: '/',
@@ -175,7 +180,7 @@ const LabLayoutStocksSymbolRoute = LabLayoutStocksSymbolRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof FrameIndexRoute
+  '/': typeof FrameLiveIndexRoute
   '/components': typeof FrameComponentsRoute
   '/lab/candles': typeof LabCandlesRouteWithChildren
   '/lab/connection': typeof LabConnectionRouteWithChildren
@@ -203,12 +208,12 @@ export interface FileRoutesByFullPath {
   '/lab/layout/stocks/$symbol': typeof LabLayoutStocksSymbolRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof FrameLiveIndexRoute
   '/components': typeof FrameComponentsRoute
   '/lab/key-numbers': typeof LabKeyNumbersRoute
   '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
-  '/': typeof FrameIndexRoute
   '/lab/candles/components': typeof LabCandlesComponentsRoute
   '/lab/candles/docs': typeof LabCandlesDocsRoute
   '/lab/connection/components': typeof LabConnectionComponentsRoute
@@ -229,6 +234,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_frame': typeof FrameRouteWithChildren
+  '/_frame/_live': typeof FrameLiveRouteWithChildren
   '/_frame/components': typeof FrameComponentsRoute
   '/lab/candles': typeof LabCandlesRouteWithChildren
   '/lab/connection': typeof LabConnectionRouteWithChildren
@@ -238,7 +244,6 @@ export interface FileRoutesById {
   '/lab/market-status': typeof LabMarketStatusRoute
   '/lab/stock-list': typeof LabStockListRoute
   '/lab/stock-page': typeof LabStockPageRoute
-  '/_frame/': typeof FrameIndexRoute
   '/lab/candles/components': typeof LabCandlesComponentsRoute
   '/lab/candles/docs': typeof LabCandlesDocsRoute
   '/lab/connection/components': typeof LabConnectionComponentsRoute
@@ -247,6 +252,7 @@ export interface FileRoutesById {
   '/lab/demo-panel/docs': typeof LabDemoPanelDocsRoute
   '/lab/layout/components': typeof LabLayoutComponentsRoute
   '/lab/layout/docs': typeof LabLayoutDocsRoute
+  '/_frame/_live/': typeof FrameLiveIndexRoute
   '/lab/candles/': typeof LabCandlesIndexRoute
   '/lab/connection/': typeof LabConnectionIndexRoute
   '/lab/demo-panel/': typeof LabDemoPanelIndexRoute
@@ -287,12 +293,12 @@ export interface FileRouteTypes {
     | '/lab/layout/stocks/$symbol'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/components'
     | '/lab/key-numbers'
     | '/lab/market-status'
     | '/lab/stock-list'
     | '/lab/stock-page'
-    | '/'
     | '/lab/candles/components'
     | '/lab/candles/docs'
     | '/lab/connection/components'
@@ -312,6 +318,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_frame'
+    | '/_frame/_live'
     | '/_frame/components'
     | '/lab/candles'
     | '/lab/connection'
@@ -321,7 +328,6 @@ export interface FileRouteTypes {
     | '/lab/market-status'
     | '/lab/stock-list'
     | '/lab/stock-page'
-    | '/_frame/'
     | '/lab/candles/components'
     | '/lab/candles/docs'
     | '/lab/connection/components'
@@ -330,6 +336,7 @@ export interface FileRouteTypes {
     | '/lab/demo-panel/docs'
     | '/lab/layout/components'
     | '/lab/layout/docs'
+    | '/_frame/_live/'
     | '/lab/candles/'
     | '/lab/connection/'
     | '/lab/demo-panel/'
@@ -361,11 +368,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrameRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_frame/': {
-      id: '/_frame/'
-      path: '/'
+    '/_frame/_live': {
+      id: '/_frame/_live'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof FrameIndexRouteImport
+      preLoaderRoute: typeof FrameLiveRouteImport
       parentRoute: typeof FrameRoute
     }
     '/_frame/components': {
@@ -430,6 +437,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/lab/stock-page'
       preLoaderRoute: typeof LabStockPageRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_frame/_live/': {
+      id: '/_frame/_live/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof FrameLiveIndexRouteImport
+      parentRoute: typeof FrameLiveRoute
     }
     '/lab/candles/': {
       id: '/lab/candles/'
@@ -546,14 +560,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface FrameLiveRouteChildren {
+  FrameLiveIndexRoute: typeof FrameLiveIndexRoute
+}
+
+const FrameLiveRouteChildren: FrameLiveRouteChildren = {
+  FrameLiveIndexRoute: FrameLiveIndexRoute,
+}
+
+const FrameLiveRouteWithChildren = FrameLiveRoute._addFileChildren(
+  FrameLiveRouteChildren,
+)
+
 interface FrameRouteChildren {
+  FrameLiveRoute: typeof FrameLiveRouteWithChildren
   FrameComponentsRoute: typeof FrameComponentsRoute
-  FrameIndexRoute: typeof FrameIndexRoute
 }
 
 const FrameRouteChildren: FrameRouteChildren = {
+  FrameLiveRoute: FrameLiveRouteWithChildren,
   FrameComponentsRoute: FrameComponentsRoute,
-  FrameIndexRoute: FrameIndexRoute,
 }
 
 const FrameRouteWithChildren = FrameRoute._addFileChildren(FrameRouteChildren)
