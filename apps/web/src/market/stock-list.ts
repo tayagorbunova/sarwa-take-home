@@ -1,10 +1,19 @@
 import { API_PREFIX, STOCKS_PATH, type StockList } from "@sarwa-take-home/contracts";
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { type DemoSettings, useDemoSettings } from "./demo-settings.ts";
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
 
-async function fetchStocks(): Promise<StockList> {
-  const response = await fetch(`${API_PREFIX}${STOCKS_PATH}`);
+export const STOCK_LIST_KEY = ["stocks"];
+
+type ListSettings = Pick<DemoSettings, "choice" | "clockOffset" | "slowNetwork">;
+
+async function fetchStocks(settings: ListSettings): Promise<StockList> {
+  const query = new URLSearchParams({
+    clockOffset: String(settings.clockOffset),
+    slowNetwork: String(settings.slowNetwork),
+  });
+  const response = await fetch(`${API_PREFIX}${STOCKS_PATH}?${query}`);
 
   if (!response.ok) {
     throw new Error(`The stock list failed to load with status ${response.status}`);
@@ -17,8 +26,18 @@ function untilNextQuarterHour() {
   return QUARTER_HOUR_MS - (Date.now() % QUARTER_HOUR_MS);
 }
 
-export const stockListQuery = queryOptions({
-  queryKey: ["stocks"],
-  queryFn: fetchStocks,
-  refetchInterval: untilNextQuarterHour,
-});
+function stockListQuery(settings: ListSettings) {
+  return queryOptions({
+    queryKey: [...STOCK_LIST_KEY, settings.choice],
+    queryFn: () => fetchStocks(settings),
+    refetchInterval: untilNextQuarterHour,
+  });
+}
+
+export function useStockList<Selected>(select: (list: StockList) => Selected) {
+  const choice = useDemoSettings((settings) => settings.choice);
+  const clockOffset = useDemoSettings((settings) => settings.clockOffset);
+  const slowNetwork = useDemoSettings((settings) => settings.slowNetwork);
+
+  return useQuery({ ...stockListQuery({ choice, clockOffset, slowNetwork }), select });
+}

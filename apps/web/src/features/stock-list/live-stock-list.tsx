@@ -1,8 +1,8 @@
 import type { Stock } from "@sarwa-take-home/contracts";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { useIsDisconnected } from "@/market/live-prices.ts";
-import { stockListQuery } from "@/market/stock-list.ts";
+import { useStockList } from "@/market/stock-list.ts";
 import { type ListStatus, StockList } from "./stock-list.tsx";
 
 function statusOf(stocks: UseQueryResult<Stock[]>, isDisconnected: boolean): ListStatus {
@@ -18,7 +18,7 @@ function statusOf(stocks: UseQueryResult<Stock[]>, isDisconnected: boolean): Lis
 }
 
 export function LiveStockList() {
-  const stocks = useQuery({ ...stockListQuery, select: (list) => list.stocks });
+  const stocks = useStockList((list) => list.stocks);
   const isDisconnected = useIsDisconnected();
   const [query, setQuery] = useState("");
 

@@ -1,11 +1,4 @@
-import {
-  API_PREFIX,
-  type MarketStatus,
-  type Quote,
-  STREAM_PATH,
-  type StreamMessage,
-  type StreamRequest,
-} from "@sarwa-take-home/contracts";
+import type { MarketStatus, Quote, StreamMessage, StreamRequest } from "@sarwa-take-home/contracts";
 
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16_000];
 
@@ -25,7 +18,8 @@ export type Connection =
   | { kind: "offline"; asOf: number | undefined }
   | { kind: "back" };
 
-type PriceStreamListeners = {
+type PriceStreamOptions = {
+  address: string;
   onQuotes: (quotes: Quote[]) => void;
   onMarket: (market: MarketStatus) => void;
   onReconnect: () => void;
@@ -39,7 +33,8 @@ function retryDelay(attempt: number) {
 }
 
 export class PriceStream {
-  readonly #listeners: PriceStreamListeners;
+  readonly #listeners: Omit<PriceStreamOptions, "address">;
+  #address: string;
   readonly #watched = new Set<string>();
   #socket: WebSocket | undefined;
   #retry: Retry = { kind: "trying" };
@@ -51,7 +46,8 @@ export class PriceStream {
   #watchdogTimer: ReturnType<typeof setTimeout> | undefined;
   #backTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(listeners: PriceStreamListeners) {
+  constructor({ address, ...listeners }: PriceStreamOptions) {
+    this.#address = address;
     this.#listeners = listeners;
     window.addEventListener("online", this.#handleOnline);
     window.addEventListener("offline", this.#handleOffline);
@@ -72,6 +68,22 @@ export class PriceStream {
     }
   }
 
+  restart(address: string, options: { clock: "moved" | "kept" }) {
+    this.#stop();
+    this.#address = address;
+    this.#attempt = 0;
+
+    if (options.clock === "moved") {
+      this.#hasOpened = false;
+      this.#asOf = undefined;
+      this.#phase = "live";
+    } else if (this.#phase === "back") {
+      this.#phase = "live";
+    }
+
+    this.#connect();
+  }
+
   close() {
     window.removeEventListener("online", this.#handleOnline);
     window.removeEventListener("offline", this.#handleOffline);
@@ -87,7 +99,7 @@ export class PriceStream {
   }
 
   #connect() {
-    const socket = new WebSocket(`${API_PREFIX}${STREAM_PATH}`);
+    const socket = new WebSocket(this.#address);
 
     socket.addEventListener("open", this.#handleOpen);
     socket.addEventListener("message", this.#handleMessage);
@@ -201,7 +213,7 @@ export class PriceStream {
   #handleLoss = () => {
     this.#closeSocket();
     clearTimeout(this.#backTimer);
-    this.#phase = this.#attempt > 0 ? "down" : "live";
+    this.#phase = this.#phase === "down" || this.#attempt > 0 ? "down" : "live";
     this.#scheduleRetry();
   };
 
