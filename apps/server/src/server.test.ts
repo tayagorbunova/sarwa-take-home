@@ -14,7 +14,7 @@ test("browsers keep the hashed app files for a year but check the page and icons
   onTestFinished(() => server.close());
 
   const script = await server.inject({ url: "/assets/index-B1x2y3z4.js" });
-  const page = await server.inject({ url: "/stocks/AAPL", headers: { accept: "text/html" } });
+  const page = await server.inject({ url: "/stocks/BRK.B", headers: { accept: "text/html" } });
   const icon = await server.inject({ url: "/favicon.ico" });
 
   expect(script.headers["cache-control"]).toBe("public, max-age=31536000, immutable");

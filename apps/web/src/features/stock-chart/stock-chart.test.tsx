@@ -249,6 +249,10 @@ test("stepping through the 1D chart reads each point's time, price and change; t
       expect.stringMatching(/^After hours, 8:00\sPM ET, \$329\.00, up 0\.08%$/),
     );
   await expect.element(page.getByText("+$0.27 (+0.08%) After hours")).toBeVisible();
+
+  await userEvent.tab();
+
+  await expect.element(page.getByText("$338.36")).toBeVisible();
 });
 
 test("on 1D, an after-hours point's change runs from the 4 PM close, matching the after-hours line", async () => {
