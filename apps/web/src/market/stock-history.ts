@@ -30,9 +30,7 @@ export function historyQuery(choice: number, symbol: string, period: Period) {
   return queryOptions({
     queryKey: [...STOCK_LIST_KEY, choice, symbol, "history", period],
     queryFn: async ({ client, queryKey }) => {
-      const fresh = await getJson<PriceHistory>(
-        `${stockPath(HISTORY_PATH, symbol)}?period=${period}`,
-      );
+      const fresh = await getJson<PriceHistory>(stockPath(HISTORY_PATH, symbol), { period });
 
       return loadedHistory(fresh, client.getQueryData<LoadedHistory>(queryKey));
     },
@@ -42,7 +40,7 @@ export function historyQuery(choice: number, symbol: string, period: Period) {
 export function candlesQuery(choice: number, symbol: string, period: Period) {
   return queryOptions({
     queryKey: [...STOCK_LIST_KEY, choice, symbol, "candles", period],
-    queryFn: () => getJson<CandleHistory>(`${stockPath(CANDLES_PATH, symbol)}?period=${period}`),
+    queryFn: () => getJson<CandleHistory>(stockPath(CANDLES_PATH, symbol), { period }),
   });
 }
 
@@ -93,23 +91,30 @@ function useLiveUpdates<Data>({ queryKey, data, quote, update }: LiveUpdates<Dat
   }, [data, quote]);
 }
 
-export function useLiveHistory(symbol: string, period: Period) {
+type ChartQueryOptions = {
+  enabled: boolean;
+};
+
+export function useLiveHistory(symbol: string, period: Period, { enabled }: ChartQueryOptions) {
   const options = historyQuery(useDemoChoice(), symbol, period);
-  const query = useQuery(options);
+  const query = useQuery({ ...options, enabled });
   const quote = useLiveQuote(symbol);
   useLiveUpdates({ queryKey: options.queryKey, data: query.data, quote, update: withLiveTip });
-  useFetchOncePast(query.data ? historyBoundary(query.data) : AHEAD, query.refetch);
+  useFetchOncePast(enabled && query.data ? historyBoundary(query.data) : AHEAD, query.refetch);
 
-  return { status: query.status, history: query.data };
+  return { status: query.status, history: query.data, refetch: query.refetch };
 }
 
-export function useLiveCandles(symbol: string, period: Period) {
+export function useLiveCandles(symbol: string, period: Period, { enabled }: ChartQueryOptions) {
   const options = candlesQuery(useDemoChoice(), symbol, period);
-  const query = useQuery(options);
+  const query = useQuery({ ...options, enabled });
   const quote = useLiveQuote(symbol);
 
   useLiveUpdates({ queryKey: options.queryKey, data: query.data, quote, update: withLiveCandle });
-  useFetchOncePast(query.data ? candlesBoundary(query.data, quote) : AHEAD, query.refetch);
+  useFetchOncePast(
+    enabled && query.data ? candlesBoundary(query.data, quote) : AHEAD,
+    query.refetch,
+  );
 
-  return { status: query.status, candles: query.data };
+  return { status: query.status, candles: query.data, refetch: query.refetch };
 }

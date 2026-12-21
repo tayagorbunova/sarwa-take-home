@@ -92,6 +92,51 @@ test("the 1D history starts at 8 PM the evening before, with a point every 5 min
   expect(history.points[1]?.time).toBe(wednesdayEvening + 5 * 60_000);
 });
 
+test("the 1D history names its trading day, from 8 PM the evening before to 8 PM, with the 4 PM close", async () => {
+  const { body } = await getJson("/api/stocks/AAPL/history?period=1D");
+
+  expect(priceHistorySchema.parse(body)).toMatchObject({
+    period: "1D",
+    day: {
+      date: "2026-12-17",
+      start: Date.UTC(2026, 11, 17, 1),
+      regularClose: Date.UTC(2026, 11, 17, 21),
+      end: Date.UTC(2026, 11, 18, 1),
+    },
+  });
+});
+
+test("on Christmas Eve the 1D trading day closes at 1 PM and ends at 5 PM", async () => {
+  vi.setSystemTime(Date.UTC(2026, 11, 24, 15));
+  const { body } = await getJson("/api/stocks/AAPL/candles?period=1D");
+
+  expect(candleHistorySchema.parse(body)).toMatchObject({
+    period: "1D",
+    day: {
+      date: "2026-12-24",
+      regularClose: Date.UTC(2026, 11, 24, 18),
+      end: Date.UTC(2026, 11, 24, 22),
+    },
+  });
+});
+
+test("the 1W history lists its trading days, skipping the weekend, with Monday's starting on Sunday at 8 PM", async () => {
+  vi.setSystemTime(Date.UTC(2026, 11, 21, 15));
+  const { body } = await getJson("/api/stocks/AAPL/history?period=1W");
+
+  expect(priceHistorySchema.parse(body)).toMatchObject({
+    period: "1W",
+    days: [
+      { date: "2026-12-14" },
+      { date: "2026-12-15" },
+      { date: "2026-12-16" },
+      { date: "2026-12-17" },
+      { date: "2026-12-18", end: Date.UTC(2026, 11, 19, 1) },
+      { date: "2026-12-21", start: Date.UTC(2026, 11, 21, 1) },
+    ],
+  });
+});
+
 test("uses Apple's real close on December 18, 2026", async () => {
   vi.setSystemTime(Date.UTC(2026, 11, 21, 15));
   const { body } = await getJson("/api/stocks/AAPL/history?period=3M");

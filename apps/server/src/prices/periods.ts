@@ -1,5 +1,10 @@
-import type { CandleLength, Period } from "@sarwa-take-home/contracts";
-import { NEW_YORK, type TradingDay, tradingDaysBetween } from "../market/calendar.ts";
+import type { CandleLength, ChartPeriod, Period } from "@sarwa-take-home/contracts";
+import {
+  latestTradingDay,
+  NEW_YORK,
+  type TradingDay,
+  tradingDaysBetween,
+} from "../market/calendar.ts";
 
 export const CANDLE_LENGTHS: Readonly<Record<Period, CandleLength>> = {
   "1D": "PT30M",
@@ -35,4 +40,19 @@ export function periodWindow(period: MultiDayPeriod, now: number): PeriodWindow 
 
 export function closesInWindow(window: PeriodWindow) {
   return window.days.filter((day) => day.regularClose >= window.from);
+}
+
+function chartDay(day: TradingDay) {
+  return { date: day.date, start: day.start, regularClose: day.regularClose, end: day.end };
+}
+
+export function chartPeriod(period: Period, now: number): ChartPeriod {
+  switch (period) {
+    case "1D":
+      return { period, day: chartDay(latestTradingDay(now)) };
+    case "1W":
+      return { period, days: periodWindow(period, now).days.map(chartDay) };
+    default:
+      return { period };
+  }
 }

@@ -1,0 +1,50 @@
+.stockChart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.plot {
+  block-size: 15.5rem;
+  margin-block-end: var(--space-4);
+}
+
+.chart {
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-fades-in="true"] {
+      animation: fade-in var(--duration-normal) ease-out;
+    }
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.loading,
+.message {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  block-size: 100%;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-medium);
+  line-height: var(--line-height-body-medium);
+  letter-spacing: var(--letter-spacing-body-medium);
+  text-align: center;
+}
+
+.loading {
+  background-color: var(--color-surface-soft);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

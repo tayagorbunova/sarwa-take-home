@@ -62,17 +62,17 @@ function liveChanges(quote: Quote, { period, baseline, now }: PriceReadoutProps)
 }
 
 function shownOf(props: PriceReadoutProps): Shown {
-  const { quote, baseline, pointed } = props;
+  const { quote, pointed } = props;
 
   if (quote === undefined) {
     return { kind: "loading" };
   }
 
-  if (pointed !== undefined && baseline.kind === "ready") {
+  if (pointed !== undefined) {
     return {
       kind: "pointed",
       price: pointed.price,
-      changes: { kind: "ready", lines: pointedLines(baseline.price, pointed) },
+      changes: { kind: "ready", lines: pointedLines(pointed) },
     };
   }
 

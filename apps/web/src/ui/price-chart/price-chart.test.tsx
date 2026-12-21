@@ -107,6 +107,7 @@ function CandleChart() {
         series={{
           kind: "candles",
           candles: CANDLES,
+          colouring: "by direction",
           slot: 1,
           box: (index) => `${CANDLE_TIMES[index]}: high $${CANDLES[index]?.high}`,
         }}

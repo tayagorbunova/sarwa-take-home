@@ -15,6 +15,7 @@ export type ChangeLines = {
 
 export type PointedPrice = {
   price: string;
+  from: string;
   session?: Session;
 };
 
@@ -41,7 +42,7 @@ function closeLabel(date: string, now: number) {
   return date === newYorkDate(now) ? m.stock_chart_today() : weekdayName(date);
 }
 
-function sessionLabel(session: Session | undefined) {
+export function sessionLabel(session: Session | undefined) {
   return session === undefined || session === "regular" ? undefined : EXTENDED_SESSIONS[session]();
 }
 
@@ -77,8 +78,11 @@ export function periodLines(period: Period, baseline: string, quote: Quote): Cha
   return { main: { change: changeBetween(baseline, quote.price), label: PERIOD_LABELS[period]() } };
 }
 
-export function pointedLines(baseline: string, pointed: PointedPrice): ChangeLines {
+export function pointedLines(pointed: PointedPrice): ChangeLines {
   return {
-    main: { change: changeBetween(baseline, pointed.price), label: sessionLabel(pointed.session) },
+    main: {
+      change: changeBetween(pointed.from, pointed.price),
+      label: sessionLabel(pointed.session),
+    },
   };
 }

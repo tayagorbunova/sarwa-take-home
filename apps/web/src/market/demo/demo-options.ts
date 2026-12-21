@@ -12,9 +12,10 @@ function optionsDiffer(next: DemoSettings, previous: DemoSettings) {
   );
 }
 
-export function demoRequest(path: string) {
+export function demoRequest(path: string, params: Readonly<Record<string, string>> = {}) {
   const settings = useDemoSettings.getState();
   const query = new URLSearchParams({
+    ...params,
     clockOffset: String(settings.clockOffset),
     slowNetwork: String(settings.slowNetwork),
     dropConnection: String(settings.dropConnection),

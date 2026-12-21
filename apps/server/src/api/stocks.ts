@@ -11,7 +11,7 @@ import {
   stockParamsSchema,
 } from "@sarwa-take-home/contracts";
 import type { FastifyPluginCallback, FastifyRequest } from "fastify";
-import { CANDLE_LENGTHS } from "../prices/periods.ts";
+import { CANDLE_LENGTHS, chartPeriod } from "../prices/periods.ts";
 import type { PriceSource } from "../prices/price-source.ts";
 
 export class UnlistedStockError extends Error {}
@@ -51,8 +51,13 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
   scope.get(HISTORY_PATH, (request): PriceHistory => {
     const symbol = listedSymbol(request);
     const period = historyQuerySchema.parse(request.query).period;
+    const time = clockTime(request);
 
-    return { symbol, period, ...options.prices.history(symbol, period, clockTime(request)) };
+    return {
+      symbol,
+      ...chartPeriod(period, time),
+      ...options.prices.history(symbol, period, time),
+    };
   });
 
   scope.get(CANDLES_PATH, (request): CandleHistory => {
@@ -62,7 +67,7 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
 
     return {
       symbol,
-      period,
+      ...chartPeriod(period, time),
       length: CANDLE_LENGTHS[period],
       ...options.prices.candles(symbol, period, time),
       time,

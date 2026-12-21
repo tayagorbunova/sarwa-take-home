@@ -109,7 +109,7 @@ const EXAMPLES: readonly Example[] = [
     quote: APPLE_PRE_MARKET,
     period: "1D",
     baseline: { kind: "ready", price: "337.76" },
-    pointed: { price: "336.50", session: "pre-market" },
+    pointed: { price: "336.50", from: "337.76", session: "pre-market" },
     now: MONDAY_PRE_MARKET,
     width: "page",
   },

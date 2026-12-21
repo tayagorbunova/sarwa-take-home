@@ -249,6 +249,7 @@ const EXAMPLES: readonly Example[] = [
     caption: "Candles: a day that rose, 30 minutes each, by 2 PM",
     series: {
       kind: "candles",
+      colouring: "by direction",
       candles: dayCandles(CANDLES_BY_2_PM, 328.7, 0.04, 1.2),
       slot: FIVE_MINUTES_IN_A_CANDLE,
     },
@@ -259,8 +260,22 @@ const EXAMPLES: readonly Example[] = [
     timeAt: dayTime,
   },
   {
+    caption: "Candles while prices are frozen: all grey",
+    series: {
+      kind: "candles",
+      candles: dayCandles(CANDLES_BY_2_PM, 328.7, 0.04, 1.2),
+      colouring: "grey",
+      slot: FIVE_MINUTES_IN_A_CANDLE,
+    },
+    domain: [0, FIVE_MINUTES_IN_A_DAY],
+    timeMarks: DAY_MARKS,
+    baseline: 328.73,
+    width: "wide",
+    timeAt: dayTime,
+  },
+  {
     caption: "Candles: a year that fell, a week each",
-    series: { kind: "candles", candles: weekCandles(), slot: 1 },
+    series: { kind: "candles", candles: weekCandles(), colouring: "by direction", slot: 1 },
     domain: [0, WEEKS_IN_A_YEAR],
     timeMarks: WEEK_MARKS,
     width: "wide",
@@ -270,6 +285,7 @@ const EXAMPLES: readonly Example[] = [
     caption: "Stress: a quiet night, so candles only where trades happened",
     series: {
       kind: "candles",
+      colouring: "by direction",
       candles: dayCandles(CANDLES_BY_2_PM, 52.1, 0.01, 0.4).filter(
         (_, index) => index > 20 || index % 7 === 0,
       ),
@@ -285,6 +301,7 @@ const EXAMPLES: readonly Example[] = [
     caption: "Stress: the day’s first candle only, with no change, so a flat line",
     series: {
       kind: "candles",
+      colouring: "by direction",
       candles: [{ start: 0, open: 338.63, high: 338.63, low: 338.63, close: 338.63 }],
       slot: FIVE_MINUTES_IN_A_CANDLE,
     },
@@ -296,7 +313,7 @@ const EXAMPLES: readonly Example[] = [
   },
   {
     caption: "Stress: a narrow space, so the candles are thin",
-    series: { kind: "candles", candles: weekCandles(), slot: 1 },
+    series: { kind: "candles", candles: weekCandles(), colouring: "by direction", slot: 1 },
     domain: [0, WEEKS_IN_A_YEAR],
     timeMarks: WEEK_MARKS,
     width: "narrow",

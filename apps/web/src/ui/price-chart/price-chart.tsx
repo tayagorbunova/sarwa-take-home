@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { CandleMarks } from "./candle-marks.tsx";
+import { type CandleColouring, CandleMarks } from "./candle-marks.tsx";
 import {
   linearScale,
   nearestIndex,
@@ -46,6 +46,7 @@ export type ChartSeries =
   | {
       kind: "candles";
       candles: readonly ChartCandle[];
+      colouring: CandleColouring;
       slot: number;
       box: (index: number) => ReactNode;
     };
@@ -545,6 +546,7 @@ export function PriceChart({
           {series.kind === "candles" && (
             <CandleMarks
               candles={series.candles}
+              colouring={series.colouring}
               centers={positions}
               slotWidth={slotWidth(series.slot)}
               y={plot.y}

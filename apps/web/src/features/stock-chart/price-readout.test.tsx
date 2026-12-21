@@ -127,7 +127,7 @@ test("pointing at the chart shows that point's price and its change, naming an e
   await readout({
     quote: { ...FRIDAY_CLOSED, price: "335.00", time: MONDAY_PRE_MARKET, session: "pre-market" },
     baseline: { kind: "ready", price: "337.76" },
-    pointed: { price: "336.50", session: "pre-market" },
+    pointed: { price: "336.50", from: "337.76", session: "pre-market" },
     now: MONDAY_PRE_MARKET,
   });
 
@@ -138,7 +138,7 @@ test("pointing at the chart shows that point's price and its change, naming an e
 });
 
 test("pointing at a regular-hours point shows its change with no session name", async () => {
-  await readout({ pointed: { price: "333.00", session: "regular" } });
+  await readout({ pointed: { price: "333.00", from: "328.73", session: "regular" } });
 
   await expect.element(page.getByText("$333.00")).toBeVisible();
   await expect.element(page.getByText("+$4.27 (+1.30%)", { exact: true })).toBeVisible();

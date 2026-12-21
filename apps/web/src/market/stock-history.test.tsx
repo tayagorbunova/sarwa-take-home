@@ -5,6 +5,7 @@ import {
   type HistoryPoint,
   type MarketState,
   type PriceHistory,
+  type TradingDay,
   type Quote,
   type Session,
   STOCKS_PATH,
@@ -26,6 +27,13 @@ import { useLiveCandles, useLiveHistory } from "./stock-history.ts";
 const MINUTE = 60_000;
 
 const DAY_START = Date.UTC(2026, 11, 18, 1, 0);
+
+const FRIDAY: TradingDay = {
+  date: "2026-12-18",
+  start: DAY_START,
+  regularClose: Date.UTC(2026, 11, 18, 21),
+  end: Date.UTC(2026, 11, 19, 1),
+};
 
 const REGULAR_OPEN = Date.UTC(2026, 11, 18, 14, 30);
 
@@ -151,7 +159,7 @@ function wrapper({ children }: { children: ReactNode }) {
 function useAppleDay() {
   useLivePrices();
 
-  return useLiveHistory("AAPL", "1D");
+  return useLiveHistory("AAPL", "1D", { enabled: true });
 }
 
 test("the live price moves the chart's last point, and a point that has ended is kept as the next one starts", async () => {
@@ -159,6 +167,7 @@ test("the live price moves the chart's last point, and a point that has ended is
   const first: PriceHistory = {
     symbol: "AAPL",
     period: "1D",
+    day: FRIDAY,
     points: [
       point(DAY_START, "100.00"),
       point(DAY_START + 5 * MINUTE, "101.00"),
@@ -169,6 +178,7 @@ test("the live price moves the chart's last point, and a point that has ended is
   const second: PriceHistory = {
     symbol: "AAPL",
     period: "1D",
+    day: FRIDAY,
     points: [
       point(DAY_START, "100.00"),
       point(DAY_START + 5 * MINUTE, "101.00"),
@@ -212,6 +222,7 @@ test("the chart's range keeps the highest and lowest the live price reached, so 
     {
       symbol: "AAPL",
       period: "1D",
+      day: FRIDAY,
       points: [point(DAY_START, "100.00"), point(DAY_START + MINUTE, "101.20")],
       nextPointAt: DAY_START + 5 * MINUTE,
     },
@@ -251,7 +262,10 @@ test("the chart's range keeps the highest and lowest the live price reached, so 
 function useAppleDayWithQuote() {
   useLivePrices();
 
-  return { ...useLiveHistory("AAPL", "1D"), livePrice: useLiveQuote("AAPL")?.price };
+  return {
+    ...useLiveHistory("AAPL", "1D", { enabled: true }),
+    livePrice: useLiveQuote("AAPL")?.price,
+  };
 }
 
 test("a day that has ended keeps its last point, so the next day's first price waits for that day's chart", async () => {
@@ -259,6 +273,7 @@ test("a day that has ended keeps its last point, so the next day's first price w
   const ended: PriceHistory = {
     symbol: "AAPL",
     period: "1D",
+    day: FRIDAY,
     points: [point(DAY_START, "100.00"), point(DAY_START + 24 * 60 * MINUTE, "101.00")],
     nextPointAt: null,
   };
@@ -275,7 +290,7 @@ test("a day that has ended keeps its last point, so the next day's first price w
 function useAppleWeek() {
   useLivePrices();
 
-  return useLiveHistory("AAPL", "1W");
+  return useLiveHistory("AAPL", "1W", { enabled: true });
 }
 
 test("on a chart whose start slides, the range keeps a reached price until it falls out of the chart", async () => {
@@ -338,7 +353,7 @@ test("on a chart whose start slides, the range keeps a reached price until it fa
 function useAppleDayCandles() {
   useLivePrices();
 
-  return useLiveCandles("AAPL", "1D");
+  return useLiveCandles("AAPL", "1D", { enabled: true });
 }
 
 test("a live price inside the last half hour moves its candle, and one after it fetches the candles again, which already hold that price", async () => {
@@ -346,6 +361,7 @@ test("a live price inside the last half hour moves its candle, and one after it 
   const first: CandleHistory = {
     symbol: "AAPL",
     period: "1D",
+    day: FRIDAY,
     length: "PT30M",
     candles: [
       candle(DAY_START, "100.00", "101.00", "99.50", "100.50"),
@@ -383,7 +399,10 @@ test("a live price inside the last half hour moves its candle, and one after it 
 function useAppleMonthCandles() {
   useLivePrices();
 
-  return { ...useLiveCandles("AAPL", "1M"), livePrice: useLiveQuote("AAPL")?.price };
+  return {
+    ...useLiveCandles("AAPL", "1M", { enabled: true }),
+    livePrice: useLiveQuote("AAPL")?.price,
+  };
 }
 
 test("a day's candle moves only with regular-hours prices, and the next day's first one fetches the candles again", async () => {
@@ -428,7 +447,10 @@ test("a day's candle moves only with regular-hours prices, and the next day's fi
 function useAppleDayCandlesWithQuote() {
   useLivePrices();
 
-  return { ...useLiveCandles("AAPL", "1D"), livePrice: useLiveQuote("AAPL")?.price };
+  return {
+    ...useLiveCandles("AAPL", "1D", { enabled: true }),
+    livePrice: useLiveQuote("AAPL")?.price,
+  };
 }
 
 test("candles with no trades yet ignore prices older than the server's answer, and the first newer price fetches the first candle", async () => {
@@ -436,6 +458,7 @@ test("candles with no trades yet ignore prices older than the server's answer, a
   const empty: CandleHistory = {
     symbol: "AAPL",
     period: "1D",
+    day: FRIDAY,
     length: "PT30M",
     candles: [],
     lastCandleEndsAt: null,
@@ -476,6 +499,7 @@ test("a change of market session fetches the history again, so a new trading day
     {
       symbol: "AAPL",
       period: "1D",
+      day: FRIDAY,
       points: [point(DAY_START, "100.00")],
       nextPointAt: DAY_START + 5 * MINUTE,
     },
