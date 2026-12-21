@@ -86,6 +86,12 @@
   "key_statistics_as_of_todays_close": "As of today’s close",
   "key_statistics_as_of_close": "As of {day}’s close",
   "key_statistics_failed": "Couldn’t load key statistics",
+  "stock_chart_today": "Today",
+  "stock_chart_past_week": "Past week",
+  "stock_chart_past_month": "Past month",
+  "stock_chart_past_3_months": "Past 3 months",
+  "stock_chart_past_year": "Past year",
+  "stock_chart_past_5_years": "Past 5 years",
   "stocks_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

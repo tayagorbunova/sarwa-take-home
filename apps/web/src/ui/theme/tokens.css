@@ -43,6 +43,9 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
+  --font-size-display-small: 2.5rem;
+  --line-height-display-small: 1.05;
+  --letter-spacing-display-small: -0.02em;
   --font-size-headline-large: 2rem;
   --line-height-headline-large: 1.2;
   --letter-spacing-headline-large: -0.03em;

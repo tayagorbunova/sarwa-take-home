@@ -6,6 +6,7 @@ import styles from "./flashing-price.module.css";
 type FlashingPriceProps = {
   price: number;
   isFrozen?: boolean;
+  caretSide?: "start" | "end";
 };
 
 type Move = {
@@ -27,7 +28,11 @@ function nextMove(shown: Shown, price: number): Move {
   return { direction: price > shown.price ? "up" : "down", count: (shown.move?.count ?? 0) + 1 };
 }
 
-export function FlashingPrice({ price, isFrozen = false }: FlashingPriceProps) {
+export function FlashingPrice({
+  price,
+  isFrozen = false,
+  caretSide = "start",
+}: FlashingPriceProps) {
   const [shown, setShown] = useState<Shown>({ price, move: undefined });
   const text = formatPrice(price);
 
@@ -43,6 +48,7 @@ export function FlashingPrice({ price, isFrozen = false }: FlashingPriceProps) {
       className={styles.price}
       data-move={shown.move?.direction}
       data-frozen={isFrozen}
+      data-caret-side={caretSide}
     >
       <Caret aria-hidden="true" className={styles.caret} />
       {text}

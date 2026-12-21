@@ -1,0 +1,46 @@
+.readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  container-type: inline-size;
+}
+
+.price {
+  font-size: var(--font-size-display-small);
+  line-height: var(--line-height-display-small);
+  letter-spacing: var(--letter-spacing-display-small);
+  font-variant-numeric: tabular-nums;
+
+  @container (width < 20rem) {
+    font-size: var(--font-size-headline-large);
+    line-height: var(--line-height-headline-large);
+    letter-spacing: var(--letter-spacing-headline-large);
+  }
+}
+
+.pointedPrice[data-frozen="true"] {
+  color: var(--color-text-muted);
+}
+
+.changes {
+  display: grid;
+  align-content: start;
+  row-gap: var(--space-1);
+  min-block-size: max(
+    2lh,
+    calc(1lh + var(--space-1) + var(--font-size-body-small) * var(--line-height-body-small))
+  );
+  font-size: var(--font-size-body-large);
+  line-height: var(--line-height-body-large);
+  letter-spacing: var(--letter-spacing-body-large);
+}
+
+.extended {
+  font-size: var(--font-size-body-small);
+  line-height: var(--line-height-body-small);
+  letter-spacing: var(--letter-spacing-body-small);
+}
+
+.label {
+  color: var(--color-text-muted);
+}

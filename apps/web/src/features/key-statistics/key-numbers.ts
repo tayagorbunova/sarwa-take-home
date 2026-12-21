@@ -1,5 +1,5 @@
 import type { PriceRange, Quote, Statistics } from "@sarwa-take-home/contracts";
-import { newYorkDate } from "@/market/clock-time.ts";
+import { newYorkDate, weekdayName } from "@/market/clock-time.ts";
 import { formatPrice, parsePrice } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
 
@@ -13,8 +13,6 @@ export const KEY_NUMBERS = ["open", "previousClose", "dayRange", "yearRange", "v
 export type KeyNumberName = (typeof KEY_NUMBERS)[number];
 
 const VOLUME = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
-
-const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
 
 export const KEY_NUMBER_LABELS: Readonly<Record<KeyNumberName, () => string>> = {
   open: m.key_statistics_open,
@@ -75,5 +73,5 @@ export function closeNote(session: KeyNumbers["session"], now: number) {
     return m.key_statistics_as_of_todays_close();
   }
 
-  return m.key_statistics_as_of_close({ day: WEEKDAY.format(new Date(`${session.date}T12:00Z`)) });
+  return m.key_statistics_as_of_close({ day: weekdayName(session.date) });
 }
