@@ -1,21 +1,16 @@
-import { API_PREFIX, STOCKS_PATH, type StockList } from "@sarwa-take-home/contracts";
+import { STOCKS_PATH, type StockList } from "@sarwa-take-home/contracts";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { type DemoSettings, useDemoSettings } from "./demo-settings.ts";
+import { demoRequest, useDemoChoice } from "./demo/demo-options.ts";
 import { recordServerTime, serverNow } from "./server-clock.ts";
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
 
 export const STOCK_LIST_KEY = ["stocks"];
 
-type ListSettings = Pick<DemoSettings, "choice" | "clockOffset" | "slowNetwork">;
-
-async function fetchStocks(settings: ListSettings): Promise<StockList> {
-  const query = new URLSearchParams({
-    clockOffset: String(settings.clockOffset),
-    slowNetwork: String(settings.slowNetwork),
-  });
+async function fetchStocks(): Promise<StockList> {
+  const request = demoRequest(STOCKS_PATH);
   const sentAt = performance.now();
-  const response = await fetch(`${API_PREFIX}${STOCKS_PATH}?${query}`);
+  const response = await fetch(request.address);
   const roundTrip = performance.now() - sentAt;
   const receivedAt = Date.now();
 
@@ -25,7 +20,7 @@ async function fetchStocks(settings: ListSettings): Promise<StockList> {
 
   const list = (await response.json()) as StockList;
 
-  recordServerTime({ serverTime: list.time - settings.clockOffset, roundTrip, receivedAt });
+  recordServerTime({ serverTime: list.time - request.clockOffset, roundTrip, receivedAt });
 
   return list;
 }
@@ -34,29 +29,21 @@ function untilNextQuarterHour() {
   return QUARTER_HOUR_MS - (serverNow() % QUARTER_HOUR_MS);
 }
 
-function stockListQuery(settings: ListSettings) {
+function stockListQuery(choice: number) {
   return queryOptions({
-    queryKey: [...STOCK_LIST_KEY, settings.choice],
-    queryFn: () => fetchStocks(settings),
+    queryKey: [...STOCK_LIST_KEY, choice],
+    queryFn: fetchStocks,
     refetchInterval: untilNextQuarterHour,
   });
 }
 
-function useListSettings(): ListSettings {
-  const choice = useDemoSettings((settings) => settings.choice);
-  const clockOffset = useDemoSettings((settings) => settings.clockOffset);
-  const slowNetwork = useDemoSettings((settings) => settings.slowNetwork);
-
-  return { choice, clockOffset, slowNetwork };
-}
-
 export function useStockList<Selected>(select: (list: StockList) => Selected) {
-  return useQuery({ ...stockListQuery(useListSettings()), select });
+  return useQuery({ ...stockListQuery(useDemoChoice()), select });
 }
 
 export function useHasStockList() {
   const loaded = useQuery({
-    ...stockListQuery(useListSettings()),
+    ...stockListQuery(useDemoChoice()),
     enabled: false,
     select: () => true,
   });

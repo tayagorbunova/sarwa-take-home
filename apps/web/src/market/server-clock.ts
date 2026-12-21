@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import { useDemoSettings } from "./demo-settings.ts";
+import { demoClockOffset, onDemoChange } from "./demo/demo-options.ts";
 
 type Sample = { roundTrip: number; deviceError: number };
 
@@ -31,7 +31,7 @@ export function recordServerTime(reading: ServerTimeReading) {
 export function serverNow() {
   const deviceError = serverClock.getState().fastest?.deviceError ?? 0;
 
-  return Date.now() + deviceError + useDemoSettings.getState().clockOffset;
+  return Date.now() + deviceError + demoClockOffset();
 }
 
 export function timeBehindServer(time: number) {
@@ -40,4 +40,14 @@ export function timeBehindServer(time: number) {
   }
 
   return serverNow() - time;
+}
+
+export function watchServerClock(onChange: () => void) {
+  const stopReadings = serverClock.subscribe(onChange);
+  const stopDemo = onDemoChange(onChange);
+
+  return () => {
+    stopReadings();
+    stopDemo();
+  };
 }

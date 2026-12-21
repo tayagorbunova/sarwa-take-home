@@ -1,5 +1,4 @@
 import {
-  API_PREFIX,
   type MarketStatus,
   type Quote,
   STREAM_PATH,
@@ -8,12 +7,17 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
-import { type DemoSettings, useDemoSettings } from "./demo-settings.ts";
+import {
+  currentDemoChoice,
+  demoRequest,
+  onDemoChange,
+  useDemoChoice,
+} from "./demo/demo-options.ts";
 import { type Connection, PriceStream } from "./price-stream.ts";
 import { STOCK_LIST_KEY, useStockList } from "./stock-list.ts";
 
 type LivePrices = {
-  choice: DemoSettings["choice"];
+  choice: number;
   quotes: Partial<Record<string, Quote>>;
   market: MarketStatus | undefined;
   connection: Connection;
@@ -26,17 +30,11 @@ const useLivePricesStore = create<LivePrices>()(() => ({
   connection: { kind: "live" },
 }));
 
-function streamAddress(settings: DemoSettings) {
-  const query = new URLSearchParams({
-    clockOffset: String(settings.clockOffset),
-    slowNetwork: String(settings.slowNetwork),
-    dropConnection: String(settings.dropConnection),
-  });
-
-  return `${API_PREFIX}${STREAM_PATH}?${query}`;
+function streamAddress() {
+  return demoRequest(STREAM_PATH).address;
 }
 
-function startClock(choice: DemoSettings["choice"]) {
+function startClock(choice: number) {
   useLivePricesStore.setState({ choice, quotes: {}, market: undefined });
 }
 
@@ -83,14 +81,14 @@ export function useLivePrices() {
 
   useEffect(() => {
     const queue = createFrameQueue();
-    const settings = useDemoSettings.getState();
+    const choice = currentDemoChoice();
 
-    if (useLivePricesStore.getState().choice !== settings.choice) {
-      startClock(settings.choice);
+    if (useLivePricesStore.getState().choice !== choice) {
+      startClock(choice);
     }
 
     const opened = new PriceStream({
-      address: streamAddress(settings),
+      address: streamAddress(),
       onQuotes: queue.add,
       onMarket: (market) => {
         useLivePricesStore.setState({ market });
@@ -103,17 +101,15 @@ export function useLivePrices() {
       },
     });
 
-    function followDemoSettings(next: DemoSettings, previous: DemoSettings) {
-      if (next.choice !== previous.choice) {
+    const stopFollowing = onDemoChange((change) => {
+      if (change.kind === "clock-moved") {
         queue.clear();
-        startClock(next.choice);
-        opened.restart(streamAddress(next), { clock: "moved" });
-      } else if (streamAddress(next) !== streamAddress(previous)) {
-        opened.restart(streamAddress(next), { clock: "kept" });
+        startClock(change.choice);
+        opened.restart(streamAddress(), { clock: "moved" });
+      } else {
+        opened.restart(streamAddress(), { clock: "kept" });
       }
-    }
-
-    const stopFollowing = useDemoSettings.subscribe(followDemoSettings);
+    });
 
     stream.current = opened;
 
@@ -133,7 +129,7 @@ export function useLivePrices() {
 }
 
 export function useLatestQuote(listed: Quote) {
-  const choice = useDemoSettings((settings) => settings.choice);
+  const choice = useDemoChoice();
   const live = useLivePricesStore((state) =>
     state.choice === choice ? state.quotes[listed.symbol] : undefined,
   );
@@ -142,7 +138,7 @@ export function useLatestQuote(listed: Quote) {
 }
 
 export function useMarketStatus() {
-  const choice = useDemoSettings((settings) => settings.choice);
+  const choice = useDemoChoice();
 
   return useLivePricesStore((state) => (state.choice === choice ? state.market : undefined));
 }

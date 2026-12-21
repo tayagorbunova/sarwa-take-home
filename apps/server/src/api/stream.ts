@@ -4,18 +4,15 @@ import {
   type Quote,
   STREAM_PATH,
   type StreamMessage,
-  streamDemoQuerySchema,
   streamRequestSchema,
 } from "@sarwa-take-home/contracts";
-import type { FastifyPluginCallback, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyPluginCallback, FastifyRequest } from "fastify";
 import type { RawData } from "ws";
 import { z } from "zod";
 import { marketStatus } from "../market/calendar.ts";
 import type { PriceSource } from "../prices/price-source.ts";
 
 const SECOND_MS = 1000;
-
-const SLOW_MESSAGE_DELAY_MS = 8 * SECOND_MS;
 
 type Subscriber = {
   clockOffset: number;
@@ -51,7 +48,7 @@ function createTicker(tick: (time: number) => void) {
   };
 }
 
-function createSender(socket: WebSocket, options: { slowNetwork: boolean }) {
+function createSender(socket: WebSocket, delay: number) {
   function sendNow(text: string) {
     if (socket.readyState === socket.OPEN) {
       socket.send(text);
@@ -61,8 +58,8 @@ function createSender(socket: WebSocket, options: { slowNetwork: boolean }) {
   return (message: StreamMessage) => {
     const text = JSON.stringify(message);
 
-    if (options.slowNetwork) {
-      setTimeout(sendNow, SLOW_MESSAGE_DELAY_MS, text);
+    if (delay > 0) {
+      setTimeout(sendNow, delay, text);
     } else {
       sendNow(text);
     }
@@ -73,12 +70,6 @@ const textDecoder = new TextDecoder();
 
 function messageText(data: RawData) {
   return textDecoder.decode(Array.isArray(data) ? Buffer.concat(data) : data);
-}
-
-async function refuseDroppedConnection(request: FastifyRequest, reply: FastifyReply) {
-  if (streamDemoQuerySchema.parse(request.query).dropConnection) {
-    await reply.code(503).send({ message: "The demo dropped the connection" });
-  }
 }
 
 export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
@@ -193,14 +184,13 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
   }
 
   function connect(socket: WebSocket, request: FastifyRequest) {
-    const demo = streamDemoQuerySchema.parse(request.query);
-    const time = Date.now() + demo.clockOffset;
+    const time = Date.now() + request.clockOffset;
     const subscriber: Subscriber = {
-      clockOffset: demo.clockOffset,
+      clockOffset: request.clockOffset,
       time,
       market: marketStatus(time),
       sentPrices: new Map(),
-      send: createSender(socket, demo),
+      send: createSender(socket, request.messageDelay),
     };
 
     subscribers.add(subscriber);
@@ -220,7 +210,7 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
     });
   }
 
-  scope.get(STREAM_PATH, { websocket: true, preValidation: refuseDroppedConnection }, connect);
+  scope.get(STREAM_PATH, { websocket: true }, connect);
   scope.addHook("onClose", (_instance, closed) => {
     ticker.stop();
     closed();

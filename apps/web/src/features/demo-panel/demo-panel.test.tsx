@@ -23,7 +23,7 @@ import {
   setDropConnection,
   setSlowNetwork,
   useDemoSettings,
-} from "@/market/demo-settings.ts";
+} from "@/market/demo/demo-settings.ts";
 import { useLivePrices } from "@/market/live-prices.ts";
 import { useHasStockList } from "@/market/stock-list.ts";
 import "@/ui/theme/global.css";

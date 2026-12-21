@@ -22,7 +22,7 @@ import {
   setDropConnection,
   setSlowNetwork,
   useDemoSettings,
-} from "./demo-settings.ts";
+} from "./demo/demo-settings.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
 import { serverClock } from "./server-clock.ts";

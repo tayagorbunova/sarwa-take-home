@@ -1,6 +1,6 @@
 import type { MarketState } from "@sarwa-take-home/contracts";
 import { type ComponentProps, useEffect, useState } from "react";
-import { useDemoSettings } from "@/market/demo-settings.ts";
+import { useDemoSettings } from "@/market/demo/demo-settings.ts";
 import { useMarketStatus } from "@/market/live-prices.ts";
 import { useHasStockList } from "@/market/stock-list.ts";
 import { m } from "@/paraglide/messages.js";

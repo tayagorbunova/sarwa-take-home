@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { useDemoSettings } from "@/market/demo-settings.ts";
+import { useDemoSettings } from "@/market/demo/demo-settings.ts";
 import { MarketStatus } from "./market-status.tsx";
 
 afterEach(() => {

@@ -11,7 +11,7 @@ import { setupWorker } from "msw/browser";
 import { HttpResponse, http } from "msw/http";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import { chooseHours } from "./demo-settings.ts";
+import { chooseHours } from "./demo/demo-settings.ts";
 import { useStockList } from "./stock-list.ts";
 
 const DEVICE_CLOCK_AT_LOAD = Date.UTC(2026, 11, 18, 19, 14, 0);

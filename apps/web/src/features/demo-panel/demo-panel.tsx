@@ -6,7 +6,7 @@ import {
   setDropConnection,
   setSlowNetwork,
   useDemoSettings,
-} from "@/market/demo-settings.ts";
+} from "@/market/demo/demo-settings.ts";
 import { newYorkStatusQuery } from "@/market/new-york-status.ts";
 import { stateText } from "@/market/state-text.ts";
 import { m } from "@/paraglide/messages.js";

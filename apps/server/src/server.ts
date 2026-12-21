@@ -8,8 +8,7 @@ import Fastify, {
   type FastifyRequest,
 } from "fastify";
 import { ZodError, z } from "zod";
-import { delayOnSlowNetwork } from "./api/demo.ts";
-import { demoClockRoutes } from "./api/demo-clock.ts";
+import { demo } from "./api/demo.ts";
 import { marketStatusRoutes } from "./api/market-status.ts";
 import { stockRoutes, UnlistedStockError } from "./api/stocks.ts";
 import { streamRoutes } from "./api/stream.ts";
@@ -50,9 +49,8 @@ function sendApiError(error: FastifyError, _request: FastifyRequest, reply: Fast
 const api: FastifyPluginCallback<{ prices: PriceSource }> = (scope, options, done) => {
   scope.setNotFoundHandler((_request, reply) => sendNotFound(reply));
   scope.setErrorHandler(sendApiError);
-  scope.addHook("onSend", delayOnSlowNetwork);
+  void scope.register(demo);
   void scope.register(stockRoutes, { prices: options.prices });
-  void scope.register(demoClockRoutes);
   void scope.register(marketStatusRoutes);
   void scope.register(streamRoutes, { prices: options.prices });
   done();

@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { useDemoSettings } from "@/market/demo-settings.ts";
-import { serverNow } from "@/market/server-clock.ts";
+import { serverNow, watchServerClock } from "@/market/server-clock.ts";
 
 const SECOND_MS = 1000;
 
@@ -14,11 +13,11 @@ function currentMinute() {
 
 function watchClock(onChange: () => void) {
   const timer = setInterval(onChange, SECOND_MS);
-  const stopFollowingDemo = useDemoSettings.subscribe(onChange);
+  const stopWatching = watchServerClock(onChange);
 
   return () => {
     clearInterval(timer);
-    stopFollowingDemo();
+    stopWatching();
   };
 }
 
