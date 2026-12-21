@@ -4,6 +4,8 @@ import { buildServer } from "./server.ts";
 
 const WEB_BUILD = fileURLToPath(new URL("../../web/dist", import.meta.url));
 
+const EVERY_ADDRESS = "::";
+
 const isProduction = process.env.NODE_ENV === "production";
 
 const server = buildServer({
@@ -11,7 +13,11 @@ const server = buildServer({
   webRoot: isProduction ? WEB_BUILD : undefined,
 });
 
+process.once("SIGTERM", () => {
+  void server.close();
+});
+
 await server.listen({
   port: isProduction ? Number(process.env.PORT ?? LOCAL_SERVER_PORT) : LOCAL_SERVER_PORT,
-  host: "localhost",
+  host: isProduction ? EVERY_ADDRESS : "localhost",
 });
