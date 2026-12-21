@@ -1,9 +1,11 @@
-import type { Period, StockList } from "@sarwa-take-home/contracts";
+import type { Period } from "@sarwa-take-home/contracts";
 import { createLink, getRouteApi, useLocation, useRouter } from "@tanstack/react-router";
 import type { MouseEvent, RefCallback } from "react";
 import { LiveKeyStatistics } from "@/features/key-statistics";
 import { type ChartKind, LiveStockChart } from "@/features/stock-chart";
-import { useStockList } from "@/market/stock-list.ts";
+import { NotFoundError } from "@/market/api.ts";
+import { useFollow } from "@/market/followed-stocks.ts";
+import { useStock } from "@/market/stock-list.ts";
 import { LogoPlaceholder, StockLogo } from "@/market/stock-logo/stock-logo.tsx";
 import { stockMoveName } from "@/market/stock-move.ts";
 import { useStarActions, type WatchedStock } from "@/market/watchlist/star-actions.tsx";
@@ -43,22 +45,22 @@ const route = getRouteApi("/_frame/_live/stocks/$symbol");
 const StocksLink = createLink(BackLink);
 
 function useListing(symbol: string) {
-  const loaded = useStockList((list: StockList) =>
-    list.stocks.find((stock) => stock.symbol === symbol),
-  );
+  const loaded = useStock(symbol);
 
   function listingOf(): Listing {
     if (loaded.status === "pending") {
       return { kind: "loading" };
     }
 
+    if (loaded.error instanceof NotFoundError) {
+      return { kind: "missing" };
+    }
+
     if (loaded.isLoadingError) {
       return { kind: "failed" };
     }
 
-    return loaded.data === undefined
-      ? { kind: "missing" }
-      : { kind: "found", name: loaded.data.name };
+    return { kind: "found", name: loaded.data.name };
   }
 
   return { listing: listingOf(), retry: () => void loaded.refetch() };
@@ -214,6 +216,9 @@ function StocksBackLink() {
 export function StockPage() {
   const { symbol } = route.useParams();
   const { listing, retry } = useListing(symbol);
+  const isListed = listing.kind === "found";
+  useFollow(symbol, { channel: "trades", enabled: isListed });
+  useFollow(symbol, { channel: "day-statistics", enabled: isListed });
   const { headingRef, focusNextHeading } = useHeadingFocus();
   const announcement = useAnnouncement(listing.kind === "failed" ? m.stock_failed() : "");
 

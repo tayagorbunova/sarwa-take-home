@@ -1,10 +1,13 @@
 import type { WebSocket } from "@fastify/websocket";
 import {
+  type DayStatistics,
   type MarketStatus,
-  type Quote,
+  type RegularSession,
   STREAM_PATH,
+  type StreamChannel,
   type StreamMessage,
   streamRequestSchema,
+  type Trade,
 } from "@sarwa-take-home/contracts";
 import type { FastifyPluginCallback, FastifyRequest } from "fastify";
 import type { RawData } from "ws";
@@ -14,11 +17,14 @@ import type { PriceSource } from "../prices/price-source.ts";
 
 const SECOND_MS = 1000;
 
+type SharedStatistics = Map<string, RegularSession>;
+
 type Subscriber = {
   clockOffset: number;
   time: number;
   market: MarketStatus;
   sentPrices: Map<string, string>;
+  sentStatistics: Map<string, string>;
   send(message: StreamMessage): void;
 };
 
@@ -80,26 +86,60 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
   const listed = new Set(options.prices.listings.map((listing) => listing.symbol));
   const subscribers = new Set<Subscriber>();
 
-  function changedQuotes(subscriber: Subscriber, time: number) {
-    const quotes: Quote[] = [];
+  function regularSessionOf(shared: SharedStatistics, symbol: string, time: number) {
+    const key = `${symbol} ${time}`;
+    const known = shared.get(key);
+
+    if (known) {
+      return known;
+    }
+
+    const regularSession = options.prices.regularSession(symbol, time);
+    shared.set(key, regularSession);
+
+    return regularSession;
+  }
+
+  function changedTrades(subscriber: Subscriber, time: number) {
+    const trades: Trade[] = [];
 
     for (const [symbol, sentPrice] of subscriber.sentPrices) {
       if (!options.prices.hasTraded(symbol, subscriber.time, time)) {
         continue;
       }
 
-      const quote = options.prices.quote(symbol, time);
+      const trade = options.prices.trade(symbol, time);
 
-      if (quote.price !== sentPrice) {
-        subscriber.sentPrices.set(symbol, quote.price);
-        quotes.push(quote);
+      if (trade.price !== sentPrice) {
+        subscriber.sentPrices.set(symbol, trade.price);
+        trades.push(trade);
       }
     }
 
-    return quotes;
+    return trades;
   }
 
-  function tickMessages(subscriber: Subscriber, time: number): StreamMessage[] {
+  function changedStatistics(subscriber: Subscriber, time: number, shared: SharedStatistics) {
+    const statistics: DayStatistics[] = [];
+
+    for (const [symbol, sent] of subscriber.sentStatistics) {
+      const regularSession = regularSessionOf(shared, symbol, time);
+      const text = JSON.stringify(regularSession);
+
+      if (text !== sent) {
+        subscriber.sentStatistics.set(symbol, text);
+        statistics.push({ symbol, regularSession });
+      }
+    }
+
+    return statistics;
+  }
+
+  function tickMessages(
+    subscriber: Subscriber,
+    time: number,
+    shared: SharedStatistics,
+  ): StreamMessage[] {
     const messages: StreamMessage[] = [];
     const market = marketStatus(time);
 
@@ -108,29 +148,62 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
       messages.push({ type: "market", market });
     }
 
-    const quotes = changedQuotes(subscriber, time);
+    const trades = changedTrades(subscriber, time);
+    const statistics = changedStatistics(subscriber, time, shared);
     subscriber.time = time;
 
-    if (quotes.length > 0) {
-      messages.push({ type: "quotes", time, quotes });
+    if (trades.length > 0) {
+      messages.push({ type: "trades", time, trades });
+    }
+
+    if (statistics.length > 0) {
+      messages.push({ type: "day-statistics", time, statistics });
     }
 
     return messages.length > 0 ? messages : [{ type: "heartbeat", time }];
   }
 
-  function tick(subscriber: Subscriber, realTime: number) {
-    for (const message of tickMessages(subscriber, realTime + subscriber.clockOffset)) {
-      subscriber.send(message);
-    }
-  }
-
   const ticker = createTicker((realTime) => {
+    const shared: SharedStatistics = new Map();
+
     for (const subscriber of subscribers) {
-      tick(subscriber, realTime);
+      const time = realTime + subscriber.clockOffset;
+
+      for (const message of tickMessages(subscriber, time, shared)) {
+        subscriber.send(message);
+      }
     }
   });
 
-  function subscribe(subscriber: Subscriber, symbols: string[]) {
+  function subscribeTrades(subscriber: Subscriber, symbols: string[], time: number) {
+    const trades = symbols
+      .filter((symbol) => !subscriber.sentPrices.has(symbol))
+      .map((symbol) => options.prices.trade(symbol, time));
+
+    for (const trade of trades) {
+      subscriber.sentPrices.set(trade.symbol, trade.price);
+    }
+
+    if (trades.length > 0) {
+      subscriber.send({ type: "trades", time, trades });
+    }
+  }
+
+  function subscribeStatistics(subscriber: Subscriber, symbols: string[], time: number) {
+    const statistics = symbols
+      .filter((symbol) => !subscriber.sentStatistics.has(symbol))
+      .map((symbol) => ({ symbol, regularSession: options.prices.regularSession(symbol, time) }));
+
+    for (const { symbol, regularSession } of statistics) {
+      subscriber.sentStatistics.set(symbol, JSON.stringify(regularSession));
+    }
+
+    if (statistics.length > 0) {
+      subscriber.send({ type: "day-statistics", time, statistics });
+    }
+  }
+
+  function subscribe(subscriber: Subscriber, channel: StreamChannel, symbols: string[]) {
     const unlisted = symbols.filter((symbol) => !listed.has(symbol));
 
     if (unlisted.length > 0) {
@@ -138,22 +211,20 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
     }
 
     const time = Date.now() + subscriber.clockOffset;
-    const quotes = symbols
-      .filter((symbol) => listed.has(symbol) && !subscriber.sentPrices.has(symbol))
-      .map((symbol) => options.prices.quote(symbol, time));
+    const known = symbols.filter((symbol) => listed.has(symbol));
 
-    for (const quote of quotes) {
-      subscriber.sentPrices.set(quote.symbol, quote.price);
-    }
-
-    if (quotes.length > 0) {
-      subscriber.send({ type: "quotes", time, quotes });
+    if (channel === "trades") {
+      subscribeTrades(subscriber, known, time);
+    } else {
+      subscribeStatistics(subscriber, known, time);
     }
   }
 
-  function unsubscribe(subscriber: Subscriber, symbols: string[]) {
+  function unsubscribe(subscriber: Subscriber, channel: StreamChannel, symbols: string[]) {
+    const sent = channel === "trades" ? subscriber.sentPrices : subscriber.sentStatistics;
+
     for (const symbol of symbols) {
-      subscriber.sentPrices.delete(symbol);
+      sent.delete(symbol);
     }
   }
 
@@ -177,9 +248,9 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
     }
 
     if (request.data.type === "subscribe") {
-      subscribe(subscriber, request.data.symbols);
+      subscribe(subscriber, request.data.channel, request.data.symbols);
     } else {
-      unsubscribe(subscriber, request.data.symbols);
+      unsubscribe(subscriber, request.data.channel, request.data.symbols);
     }
   }
 
@@ -190,6 +261,7 @@ export const streamRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
       time,
       market: marketStatus(time),
       sentPrices: new Map(),
+      sentStatistics: new Map(),
       send: createSender(socket, request.messageDelay),
     };
 

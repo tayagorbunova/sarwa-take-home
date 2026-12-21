@@ -1,10 +1,4 @@
-import { SlidersHorizontalIcon, TranslateIcon } from "@phosphor-icons/react";
-import {
-  Navigation,
-  NavigationButton,
-  NavigationIconLink,
-  NavigationLink,
-} from "@/ui/navigation/navigation.tsx";
+import { Navigation, NavigationLink } from "@/ui/navigation/navigation.tsx";
 import { GalleryExample, GalleryExamples, stayOnPage } from "./gallery.tsx";
 import styles from "./navigation-examples.module.css";
 
@@ -17,7 +11,7 @@ const LINKS = [
 export function NavigationExamples() {
   return (
     <GalleryExamples layout="grid">
-      <GalleryExample caption="Links">
+      <GalleryExample>
         <div className={styles.frame}>
           <Navigation label="Example sections">
             {LINKS.map((link) => (
@@ -31,18 +25,6 @@ export function NavigationExamples() {
               </NavigationLink>
             ))}
           </Navigation>
-        </div>
-      </GalleryExample>
-      <GalleryExample caption="Button">
-        <div className={styles.frame}>
-          <NavigationButton icon={SlidersHorizontalIcon}>Demo</NavigationButton>
-        </div>
-      </GalleryExample>
-      <GalleryExample caption="Link with an icon">
-        <div className={styles.frame}>
-          <NavigationIconLink href="#" icon={TranslateIcon} onClick={stayOnPage}>
-            Language
-          </NavigationIconLink>
         </div>
       </GalleryExample>
     </GalleryExamples>

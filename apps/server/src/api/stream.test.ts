@@ -1,8 +1,11 @@
 import {
-  type Quote,
+  type DayStatistics,
   type StreamMessage,
+  stockReplySchema,
+  type Trade,
   stockListSchema,
   streamMessageSchema,
+  symbolsParam,
 } from "@sarwa-take-home/contracts";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { buildServer } from "../server.ts";
@@ -64,12 +67,27 @@ async function openStream(server: Awaited<ReturnType<typeof startServer>>, query
   return { messages, send };
 }
 
-function quotesIn(messages: StreamMessage[]) {
-  return messages.flatMap((message) => (message.type === "quotes" ? message.quotes : []));
+function tradesIn(messages: StreamMessage[]) {
+  return messages.flatMap((message) => (message.type === "trades" ? message.trades : []));
+}
+
+function dayStatisticsIn(messages: StreamMessage[]): DayStatistics[] {
+  return messages.flatMap((message) =>
+    message.type === "day-statistics" ? message.statistics : [],
+  );
+}
+
+async function listedRegularSession(
+  server: Awaited<ReturnType<typeof startServer>>,
+  symbol: string,
+) {
+  const response = await server.inject({ url: `/api/stocks/${symbol}` });
+
+  return stockReplySchema.parse(response.json()).stock.quote.regularSession;
 }
 
 async function listedPrices(server: Awaited<ReturnType<typeof startServer>>) {
-  const response = await server.inject({ url: "/api/stocks" });
+  const response = await server.inject({ url: `/api/stocks?symbols=${symbolsParam(ALL_SYMBOLS)}` });
   const stocks = stockListSchema.parse(response.json()).stocks;
 
   return new Map(stocks.map((stock) => [stock.symbol, stock.quote.price]));
@@ -96,15 +114,15 @@ test("sends the market status as soon as a browser connects", async () => {
 test("keeps every subscribed price current, sending only the stocks whose price changed", async () => {
   const server = await startServer();
   const { messages, send } = await openStream(server);
-  send({ type: "subscribe", symbols: ALL_SYMBOLS });
+  send({ type: "subscribe", channel: "trades", symbols: ALL_SYMBOLS });
   await settle();
-  const shown = new Map(quotesIn(messages).map((quote) => [quote.symbol, quote.price]));
+  const shown = new Map(tradesIn(messages).map((quote) => [quote.symbol, quote.price]));
 
   for (let second = 0; second < 10; second += 1) {
     messages.length = 0;
     await vi.advanceTimersByTimeAsync(1000);
     await settle();
-    const changed: Quote[] = quotesIn(messages);
+    const changed: Trade[] = tradesIn(messages);
 
     for (const quote of changed) {
       expect(quote.price).not.toBe(shown.get(quote.symbol));
@@ -119,25 +137,80 @@ test("keeps every subscribed price current, sending only the stocks whose price 
   }
 });
 
+test("a price message carries only each stock's symbol, price, time and session", async () => {
+  const server = await startServer();
+  const { messages, send } = await openStream(server);
+
+  send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
+  await settle();
+
+  expect(Object.keys(tradesIn(messages)[0] ?? {})).toEqual(["symbol", "price", "time", "session"]);
+  expect(dayStatisticsIn(messages)).toEqual([]);
+});
+
+test("day statistics come only for the stocks subscribed to them, at once and then whenever they change", async () => {
+  const server = await startServer();
+  const { messages, send } = await openStream(server);
+
+  send({ type: "subscribe", channel: "trades", symbols: ["AAPL", "MA"] });
+  send({ type: "subscribe", channel: "day-statistics", symbols: ["AAPL"] });
+  await settle();
+
+  expect(dayStatisticsIn(messages)).toEqual([
+    { symbol: "AAPL", regularSession: await listedRegularSession(server, "AAPL") },
+  ]);
+
+  for (let second = 0; second < 90; second += 1) {
+    await vi.advanceTimersByTimeAsync(1000);
+    await settle();
+  }
+
+  const sent = dayStatisticsIn(messages);
+  expect(sent.length).toBeGreaterThan(1);
+  expect(sent.every((statistics) => statistics.symbol === "AAPL")).toBe(true);
+  expect(new Set(sent.map((statistics) => JSON.stringify(statistics))).size).toBe(sent.length);
+  expect(sent.at(-1)?.regularSession).toEqual(await listedRegularSession(server, "AAPL"));
+});
+
+test("unsubscribing from day statistics stops them, and the prices keep coming", async () => {
+  const server = await startServer();
+  const { messages, send } = await openStream(server);
+  send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
+  send({ type: "subscribe", channel: "day-statistics", symbols: ["AAPL"] });
+  await settle();
+
+  send({ type: "unsubscribe", channel: "day-statistics", symbols: ["AAPL"] });
+  await settle();
+  messages.length = 0;
+
+  for (let second = 0; second < 90; second += 1) {
+    await vi.advanceTimersByTimeAsync(1000);
+    await settle();
+  }
+
+  expect(dayStatisticsIn(messages)).toEqual([]);
+  expect(tradesIn(messages).length).toBeGreaterThan(0);
+});
+
 test("sends no prices while the market is closed", async () => {
   vi.setSystemTime(SATURDAY);
   const server = await startServer();
   const { messages, send } = await openStream(server);
-  send({ type: "subscribe", symbols: ALL_SYMBOLS });
+  send({ type: "subscribe", channel: "trades", symbols: ALL_SYMBOLS });
   await settle();
   messages.length = 0;
 
   await vi.advanceTimersByTimeAsync(5000);
   await settle();
 
-  expect(quotesIn(messages)).toEqual([]);
+  expect(tradesIn(messages)).toEqual([]);
 });
 
 test("sends a heartbeat in each second with nothing else to send, so a quiet socket can't pass for a lost one", async () => {
   vi.setSystemTime(SATURDAY);
   const server = await startServer();
   const { messages, send } = await openStream(server);
-  send({ type: "subscribe", symbols: ALL_SYMBOLS });
+  send({ type: "subscribe", channel: "trades", symbols: ALL_SYMBOLS });
   await settle();
   messages.length = 0;
 
@@ -155,8 +228,8 @@ test("a demo clock in one browser doesn't change another's", async () => {
   const server = await startServer();
   const live = await openStream(server);
   const demo = await openStream(server, `?clockOffset=${BACK_TO_LAST_SATURDAY}`);
-  live.send({ type: "subscribe", symbols: ["AAPL"] });
-  demo.send({ type: "subscribe", symbols: ["AAPL"] });
+  live.send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
+  demo.send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
   await settle();
 
   await vi.advanceTimersByTimeAsync(5000);
@@ -164,8 +237,8 @@ test("a demo clock in one browser doesn't change another's", async () => {
 
   expect(live.messages[0]).toMatchObject({ type: "market", market: { state: "regular" } });
   expect(demo.messages[0]).toMatchObject({ type: "market", market: { state: "closed" } });
-  expect(quotesIn(live.messages).length).toBeGreaterThan(1);
-  expect(quotesIn(demo.messages)).toHaveLength(1);
+  expect(tradesIn(live.messages).length).toBeGreaterThan(1);
+  expect(tradesIn(demo.messages)).toHaveLength(1);
 });
 
 test("answers a malformed message with an error and keeps the socket open", async () => {
@@ -174,11 +247,12 @@ test("answers a malformed message with an error and keeps the socket open", asyn
   messages.length = 0;
 
   send("not json");
-  send({ type: "subscribe", symbols: [] });
+  send({ type: "subscribe", channel: "trades", symbols: [] });
   send({ type: "subscribe", symbols: ["AAPL"] });
+  send({ type: "subscribe", channel: "trades", symbols: ["AAPL"] });
   await settle();
 
-  expect(messages.map((message) => message.type)).toEqual(["error", "error", "quotes"]);
+  expect(messages.map((message) => message.type)).toEqual(["error", "error", "error", "trades"]);
 });
 
 test("refuses the socket while the demo drops the connection", async () => {

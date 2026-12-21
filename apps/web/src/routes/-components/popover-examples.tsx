@@ -1,4 +1,4 @@
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { GearIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { IconButton } from "@/ui/button/button.tsx";
 import { Popover } from "@/ui/popover/popover.tsx";
@@ -12,7 +12,7 @@ export function PopoverExamples() {
     <GalleryExamples layout="grid">
       <GalleryExample>
         <Popover
-          trigger={<IconButton label="Demo" icon={SlidersHorizontalIcon} />}
+          trigger={<IconButton label="Demo" icon={GearIcon} />}
           title="Demo"
           description="Changes only what this browser shows"
           closeLabel="Close"

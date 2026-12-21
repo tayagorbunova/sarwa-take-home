@@ -1,52 +1,160 @@
-import { STOCKS_PATH, type StockList } from "@sarwa-take-home/contracts";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  STOCK_PATH,
+  STOCKS_PATH,
+  type StockList,
+  type StockReply,
+  symbolsParam,
+} from "@sarwa-take-home/contracts";
+import {
+  type InfiniteData,
+  infiniteQueryOptions,
+  type QueryClient,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { checkResponse, stockPath } from "./api.ts";
 import { demoRequest, useDemoChoice } from "./demo/demo-options.ts";
 import { recordServerTime, serverNow } from "./server-clock.ts";
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
 
-export const STOCK_LIST_KEY = ["stocks"];
+export const STOCKS_KEY = ["stocks"];
 
-async function fetchStocks(): Promise<StockList> {
-  const request = demoRequest(STOCKS_PATH);
+async function fetchTimed<Reply extends { time: number }>(
+  path: string,
+  params: Readonly<Record<string, string>> = {},
+): Promise<Reply> {
+  const request = demoRequest(path, params);
   const sentAt = performance.now();
   const response = await fetch(request.address);
   const roundTrip = performance.now() - sentAt;
   const receivedAt = Date.now();
 
-  if (!response.ok) {
-    throw new Error(`The stock list failed to load with status ${response.status}`);
-  }
+  checkResponse(path, response);
 
-  const list = (await response.json()) as StockList;
+  const reply = (await response.json()) as Reply;
 
-  recordServerTime({ serverTime: list.time - request.clockOffset, roundTrip, receivedAt });
+  recordServerTime({ serverTime: reply.time - request.clockOffset, roundTrip, receivedAt });
 
-  return list;
+  return reply;
 }
 
 function untilNextQuarterHour() {
   return QUARTER_HOUR_MS - (serverNow() % QUARTER_HOUR_MS);
 }
 
-function stockListQuery(choice: number) {
-  return queryOptions({
-    queryKey: [...STOCK_LIST_KEY, choice],
-    queryFn: fetchStocks,
+type StockPages = InfiniteData<StockList, string | null>;
+
+export type LoadedList = Pick<StockList, "stocks" | "total" | "time">;
+
+const FIRST_PAGE: string | null = null;
+
+function pagesKey(choice: number) {
+  return [...STOCKS_KEY, choice, "list"];
+}
+
+function starredKey(choice: number) {
+  return [...STOCKS_KEY, choice, "starred"];
+}
+
+function isForChoice(query: { queryKey: readonly unknown[] } | undefined, choice: number) {
+  return query?.queryKey[1] === choice;
+}
+
+function pageParams(query: string, cursor: string | null): Record<string, string> {
+  return cursor === null ? { query } : { query, cursor };
+}
+
+function stockPagesQuery(choice: number, query: string) {
+  return infiniteQueryOptions({
+    queryKey: [...pagesKey(choice), query],
+    queryFn: ({ pageParam }) => fetchTimed<StockList>(STOCKS_PATH, pageParams(query, pageParam)),
+    initialPageParam: FIRST_PAGE,
+    getNextPageParam: (page) => page.nextCursor,
     refetchInterval: untilNextQuarterHour,
   });
 }
 
-export function useStockList<Selected>(select: (list: StockList) => Selected) {
-  return useQuery({ ...stockListQuery(useDemoChoice()), select });
+function starredQuery(choice: number, symbols: string[]) {
+  return queryOptions({
+    queryKey: [...starredKey(choice), symbols],
+    queryFn: () => fetchTimed<StockList>(STOCKS_PATH, { symbols: symbolsParam(symbols) }),
+    refetchInterval: untilNextQuarterHour,
+    enabled: symbols.length > 0,
+    placeholderData: (previous, previousQuery) =>
+      isForChoice(previousQuery, choice) ? previous : undefined,
+  });
+}
+
+function loadedList(data: StockPages): LoadedList {
+  const last = data.pages.at(-1);
+
+  return {
+    stocks: data.pages.flatMap((page) => page.stocks),
+    total: last?.total ?? 0,
+    time: last?.time ?? 0,
+  };
+}
+
+function loadedStock(queryClient: QueryClient, choice: number, symbol: string) {
+  const pages = queryClient
+    .getQueriesData<StockPages>({ queryKey: pagesKey(choice) })
+    .flatMap(([, data]) => data?.pages ?? []);
+  const starred = queryClient
+    .getQueriesData<StockList>({ queryKey: starredKey(choice) })
+    .flatMap(([, list]) => list ?? []);
+
+  return [...pages, ...starred]
+    .flatMap((list) => list.stocks)
+    .find((stock) => stock.symbol === symbol);
+}
+
+export function useStockPages(query: string) {
+  const choice = useDemoChoice();
+
+  return useInfiniteQuery({
+    ...stockPagesQuery(choice, query),
+    placeholderData: (previous, previousQuery) =>
+      isForChoice(previousQuery, choice) ? previous : undefined,
+    select: loadedList,
+  });
+}
+
+export function useStockList<Selected>(select: (list: LoadedList) => Selected) {
+  return useInfiniteQuery({
+    ...stockPagesQuery(useDemoChoice(), ""),
+    select: (data) => select(loadedList(data)),
+  });
 }
 
 export function useHasStockList() {
-  const loaded = useQuery({
-    ...stockListQuery(useDemoChoice()),
+  const loaded = useInfiniteQuery({
+    ...stockPagesQuery(useDemoChoice(), ""),
     enabled: false,
     select: () => true,
   });
 
   return loaded.data === true;
+}
+
+export function useStarredStocks(watchlist: ReadonlySet<string>) {
+  const symbols = [...watchlist].toSorted();
+
+  return useQuery({
+    ...starredQuery(useDemoChoice(), symbols),
+    select: (list) => list.stocks.filter((stock) => watchlist.has(stock.symbol)),
+  });
+}
+
+export function useStock(symbol: string) {
+  const choice = useDemoChoice();
+  const queryClient = useQueryClient();
+
+  return useQuery({
+    queryKey: [...STOCKS_KEY, choice, symbol],
+    queryFn: async () => (await fetchTimed<StockReply>(stockPath(STOCK_PATH, symbol))).stock,
+    initialData: () => loadedStock(queryClient, choice, symbol),
+  });
 }

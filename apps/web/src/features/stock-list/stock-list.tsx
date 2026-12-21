@@ -1,8 +1,9 @@
 import type { Stock } from "@sarwa-take-home/contracts";
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { m } from "@/paraglide/messages.js";
 import { isolate } from "@/shared/bidi-isolate.ts";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
+import { useNearScreen } from "@/shared/use-near-screen.ts";
 import { useRefocusAfterFailure } from "@/shared/use-refocus-after-failure.ts";
 import { Button } from "@/ui/button/button.tsx";
 import { SearchField } from "@/ui/search-field/search-field.tsx";
@@ -16,10 +17,19 @@ export const LIST_VIEWS = ["all", "watchlist"] as const;
 
 export type ListView = (typeof LIST_VIEWS)[number];
 
+export type MoreRows = "none" | "loading" | "failed" | "retrying";
+
 export type ListStatus =
   | { kind: "loading" }
   | { kind: "failed"; isRetrying: boolean }
-  | { kind: "ready"; stocks: Stock[]; isFrozen: boolean };
+  | {
+      kind: "ready";
+      stocks: Stock[];
+      total: number;
+      more: MoreRows;
+      isFrozen: boolean;
+      isSearchable: boolean;
+    };
 
 type Stars = {
   watchlist: ReadonlySet<string>;
@@ -40,12 +50,13 @@ type StockListProps = Stars &
     query: string;
     onQueryChange: (query: string) => void;
     onRetry: () => void;
+    onLoadMore: () => void;
   };
 
 type Shown =
   | { kind: "loading" }
   | { kind: "failed"; isRetrying: boolean }
-  | { kind: "rows"; stocks: Stock[]; isFrozen: boolean }
+  | { kind: "rows"; stocks: Stock[]; total: number; more: MoreRows; isFrozen: boolean }
   | { kind: "no match"; query: string }
   | { kind: "empty watchlist" };
 
@@ -54,48 +65,32 @@ type BodyProps = Stars &
     shown: Shown;
     rowsRef: RefObject<HTMLUListElement | null>;
     onRetry: () => void;
+    onRetryMore: () => void;
+    onLoadMore: () => void;
     onFailureFocus: () => void;
   };
 
-function matchesSearch(stock: Stock, query: string) {
-  const text = query.toLowerCase();
-
-  return stock.name.toLowerCase().includes(text) || stock.symbol.toLowerCase().startsWith(text);
-}
-
-function starredStocks(status: ListStatus, watchlist: ReadonlySet<string>) {
-  if (status.kind !== "ready") {
-    return [];
+function shownFor(
+  status: ListStatus,
+  view: ListView,
+  watchlist: Stars["watchlist"],
+  query: string,
+): Shown {
+  if (view === "watchlist" && watchlist.size === 0) {
+    return { kind: "empty watchlist" };
   }
 
-  return status.stocks.filter((stock) => watchlist.has(stock.symbol));
-}
-
-function listedStocks(status: ListStatus, view: ListView, starred: Stock[]) {
-  if (status.kind !== "ready") {
-    return [];
-  }
-
-  return view === "all" ? status.stocks : starred;
-}
-
-function shownFor(status: ListStatus, listed: Stock[], view: ListView, query: string): Shown {
   if (status.kind !== "ready") {
     return status;
   }
 
-  if (view === "watchlist" && listed.length === 0) {
-    return { kind: "empty watchlist" };
-  }
-
   const text = query.trim();
-  const stocks = listed.filter((stock) => matchesSearch(stock, text));
 
-  if (stocks.length === 0 && text !== "") {
+  if (status.stocks.length === 0 && text !== "") {
     return { kind: "no match", query: text };
   }
 
-  return { kind: "rows", stocks, isFrozen: status.isFrozen };
+  return { ...status, kind: "rows" };
 }
 
 function noMatchText(query: string) {
@@ -109,7 +104,7 @@ function announcementFor(shown: Shown) {
     case "failed":
       return shown.isRetrying ? m.stocks_loading() : m.stocks_failed();
     case "rows":
-      return m.stocks_count({ count: shown.stocks.length });
+      return m.stocks_count({ count: shown.total });
     case "no match":
       return noMatchText(shown.query);
     case "empty watchlist":
@@ -126,8 +121,13 @@ function Body({
   onStar,
   onUnstar,
   onRetry,
+  onRetryMore,
+  onLoadMore,
   onFailureFocus,
 }: BodyProps) {
+  const [end, setEnd] = useState<HTMLLIElement | null>(null);
+  useNearScreen(end, onLoadMore);
+
   if (shown.kind === "failed") {
     return (
       <div className={styles.failed} onFocus={onFailureFocus}>
@@ -153,30 +153,47 @@ function Body({
   }
 
   const isLoading = shown.kind === "loading";
+  const more = shown.kind === "rows" ? shown.more : "none";
 
   return (
-    <ul
-      ref={rowsRef}
-      role="list"
-      aria-busy={isLoading}
-      aria-hidden={isLoading || undefined}
-      className={styles.rows}
-    >
-      {isLoading && <PlaceholderRows />}
-      {shown.kind === "rows" &&
-        shown.stocks.map((stock) => (
-          <StockRow
-            key={stock.symbol}
-            stock={stock}
-            link={rowLink}
-            isReturnedTo={stock.symbol === returnedFrom}
-            isFrozen={shown.isFrozen}
-            isStarred={watchlist.has(stock.symbol)}
-            onStar={onStar}
-            onUnstar={onUnstar}
-          />
-        ))}
-    </ul>
+    <>
+      <ul
+        ref={rowsRef}
+        role="list"
+        aria-busy={isLoading}
+        aria-hidden={isLoading || undefined}
+        className={styles.rows}
+      >
+        {isLoading && <PlaceholderRows />}
+        {shown.kind === "rows" &&
+          shown.stocks.map((stock) => (
+            <StockRow
+              key={stock.symbol}
+              stock={stock}
+              link={rowLink}
+              isReturnedTo={stock.symbol === returnedFrom}
+              isFrozen={shown.isFrozen}
+              isStarred={watchlist.has(stock.symbol)}
+              onStar={onStar}
+              onUnstar={onUnstar}
+            />
+          ))}
+        {shown.kind === "rows" && more === "loading" && (
+          <>
+            <li key={shown.stocks.length} ref={setEnd} aria-hidden />
+            <PlaceholderRows />
+          </>
+        )}
+      </ul>
+      {(more === "failed" || more === "retrying") && (
+        <div className={styles.failed}>
+          <p className={styles.message}>{m.stocks_more_failed()}</p>
+          <Button pending={more === "retrying"} onClick={onRetryMore}>
+            {m.try_again()}
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -192,16 +209,16 @@ export function StockList({
   query,
   onQueryChange,
   onRetry,
+  onLoadMore,
 }: StockListProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const rowsRef = useRef<HTMLUListElement>(null);
   const removedRowIndex = useRef<number | null>(null);
-  const starred = starredStocks(status, watchlist);
-  const starredCount = status.kind === "ready" ? starred.length : watchlist.size;
-  const listed = listedStocks(status, view, starred);
-  const shown = shownFor(status, listed, view, query);
+  const firstNewRowIndex = useRef<number | null>(null);
+  const shown = shownFor(status, view, watchlist, query);
   const announcement = useAnnouncement(announcementFor(shown));
   const rememberFailureFocus = useRefocusAfterFailure(headingRef, shown.kind === "failed");
+  const rowCount = shown.kind === "rows" ? shown.stocks.length : 0;
 
   useEffect(() => {
     const index = removedRowIndex.current;
@@ -217,6 +234,25 @@ export function StockList({
 
     (nextStar ?? headingRef.current)?.focus();
   }, [watchlist]);
+
+  useEffect(() => {
+    const index = firstNewRowIndex.current;
+
+    if (index === null || rowCount <= index) {
+      return;
+    }
+
+    firstNewRowIndex.current = null;
+
+    if (document.activeElement === document.body) {
+      rowsRef.current?.children[index]?.querySelector("a")?.focus();
+    }
+  }, [rowCount]);
+
+  function retryMore() {
+    firstNewRowIndex.current = rowCount;
+    onLoadMore();
+  }
 
   function unstarAndKeepFocus(stock: Stock) {
     const index = shown.kind === "rows" ? shown.stocks.indexOf(stock) : -1;
@@ -242,7 +278,7 @@ export function StockList({
             { value: "all", label: m.stocks_view_all() },
             {
               value: "watchlist",
-              label: m.stocks_view_watchlist({ count: starredCount }),
+              label: m.stocks_view_watchlist({ count: watchlist.size }),
             },
           ]}
           value={view}
@@ -252,7 +288,7 @@ export function StockList({
       <VisuallyHidden>
         <span role="status">{announcement}</span>
       </VisuallyHidden>
-      {listed.length > 0 && (
+      {status.kind === "ready" && (status.isSearchable || query.trim() !== "") && (
         <SearchField
           label={m.stocks_search_label()}
           clearLabel={m.stocks_search_clear()}
@@ -270,6 +306,8 @@ export function StockList({
         onStar={onStar}
         onUnstar={unstarAndKeepFocus}
         onRetry={onRetry}
+        onRetryMore={retryMore}
+        onLoadMore={onLoadMore}
         onFailureFocus={rememberFailureFocus}
       />
     </div>

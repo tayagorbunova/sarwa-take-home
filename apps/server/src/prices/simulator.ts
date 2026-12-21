@@ -1,4 +1,4 @@
-import type { PriceRange, Quote, RegularSession } from "@sarwa-take-home/contracts";
+import type { PriceRange, RegularSession, Trade } from "@sarwa-take-home/contracts";
 import { latestTradingDay, tradingDayAtIndex } from "../market/calendar.ts";
 import { createCandles } from "./candles.ts";
 import { historyPoints, trendLine } from "./history.ts";
@@ -44,21 +44,14 @@ export function createSimulator(): PriceSource {
     };
   }
 
-  function quote(symbol: string, time: number): Quote {
-    const model = modelOf(symbol);
-    const trade = lastTrade(model, time);
+  function trade(symbol: string, time: number): Trade {
+    const last = lastTrade(modelOf(symbol), time);
 
-    if (!trade) {
+    if (!last) {
       throw new RangeError(`${symbol} hadn't traded by ${time}`);
     }
 
-    return {
-      symbol,
-      price: priceText(trade.cents),
-      time: trade.time,
-      session: trade.session,
-      regularSession: regularSessionAt(model, time),
-    };
+    return { symbol, price: priceText(last.cents), time: last.time, session: last.session };
   }
 
   function fiftyTwoWeekRange(symbol: string, time: number): PriceRange {
@@ -79,7 +72,12 @@ export function createSimulator(): PriceSource {
 
   return {
     listings: STOCKS.map((stock) => ({ symbol: stock.symbol, name: stock.name })),
-    quote,
+    trade,
+    regularSession: (symbol, time) => regularSessionAt(modelOf(symbol), time),
+    quote: (symbol, time) => ({
+      ...trade(symbol, time),
+      regularSession: regularSessionAt(modelOf(symbol), time),
+    }),
     hasTraded: (symbol, after, time) => lastTrade(modelOf(symbol), time, after) !== undefined,
     trend: (symbol, time) => trendLine(modelOf(symbol), time),
     history: (symbol, period, time) => historyPoints(modelOf(symbol), period, time),

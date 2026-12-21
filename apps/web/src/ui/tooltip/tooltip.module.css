@@ -1,0 +1,36 @@
+.positioner {
+  z-index: var(--z-tooltip);
+}
+
+.popup {
+  max-inline-size: var(--available-width);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  outline: 1px solid transparent;
+  background-color: var(--color-surface-inverse);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-body-small);
+  line-height: var(--line-height-body-small);
+  letter-spacing: var(--letter-spacing-body-small);
+  overflow-wrap: anywhere;
+  transform-origin: var(--transform-origin);
+  transition-property: opacity, scale;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--easing-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+
+  &[data-instant] {
+    transition-duration: 0s;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      scale: 0.96;
+    }
+  }
+}
