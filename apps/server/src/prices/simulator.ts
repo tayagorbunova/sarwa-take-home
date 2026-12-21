@@ -2,15 +2,44 @@ import type { PriceRange, RegularSession, Trade } from "@sarwa-take-home/contrac
 import { latestTradingDay, tradingDayAtIndex } from "../market/calendar.ts";
 import { createCandles } from "./candles.ts";
 import { historyPoints, trendLine } from "./history.ts";
-import { closesInWindow, periodWindow } from "./periods.ts";
+import { periodSessions } from "./periods.ts";
 import { buildStockModel, lastTrade, previousCloseCents, type StockModel } from "./price-path.ts";
 import type { PriceSource } from "./price-source.ts";
 import { priceText } from "./price-text.ts";
 import { createRegularSessions, hasOpened } from "./regular-session.ts";
 import { STOCKS } from "./stocks.ts";
 
+function buildModels() {
+  const stocks = new Map(STOCKS.map((stock) => [stock.symbol, stock]));
+  const models = new Map<string, StockModel>();
+
+  function build(symbol: string): StockModel {
+    const built = models.get(symbol);
+    const stock = stocks.get(symbol);
+
+    if (built !== undefined) {
+      return built;
+    }
+
+    if (stock === undefined) {
+      throw new RangeError(`${symbol} isn't listed`);
+    }
+
+    const model = buildStockModel(stock, stock.benchmark && build(stock.benchmark.symbol));
+    models.set(symbol, model);
+
+    return model;
+  }
+
+  for (const symbol of stocks.keys()) {
+    build(symbol);
+  }
+
+  return models;
+}
+
 export function createSimulator(): PriceSource {
-  const models = new Map(STOCKS.map((stock) => [stock.symbol, buildStockModel(stock)]));
+  const models = buildModels();
   const sessions = createRegularSessions();
   const candles = createCandles(sessions);
 
@@ -58,7 +87,7 @@ export function createSimulator(): PriceSource {
     const model = modelOf(symbol);
     const range = { low: Infinity, high: 0 };
 
-    for (const day of closesInWindow(periodWindow("1Y", time))) {
+    for (const day of periodSessions("1Y", time)) {
       const summary = sessions.summaryAt(model, day, time);
 
       if (summary) {

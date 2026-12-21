@@ -70,7 +70,7 @@ function serveApple(quote: Quote) {
     symbol: "AAPL",
     name: "Apple",
     quote,
-    trend: { start: 0, step: 900_000, end: 0, prices: [] },
+    trend: { startPrice: "328.73", start: 0, step: 900_000, end: 0, prices: [] },
   };
   const list: StockList = { time: quote.time, stocks: [stock], total: 1, nextCursor: null };
   const reply: StockReply = { time: quote.time, stock };
@@ -165,7 +165,7 @@ test("while the market is open, the day's range and volume follow the live price
 
   live.sendQuote(appleQuote(FRIDAY_AFTERNOON + 60_000, { high: "361.00", volume: 31_000_000 }));
 
-  await expect.element(screen.getByRole("definition").nth(4)).toHaveTextContent("31M");
+  await expect.element(screen.getByRole("definition").nth(4)).toHaveTextContent("31.00M");
   expect(screen.getByRole("definition").nth(2).element()).toHaveTextContent("$326.33 – $361.00");
   expect(screen.getByRole("definition").nth(3).element()).toHaveTextContent("$243.42 – $361.00");
   expect(screen.getByText(/As of/).query()).toBeNull();

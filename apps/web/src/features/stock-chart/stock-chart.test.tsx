@@ -66,7 +66,7 @@ const APPLE_REPLY: StockReply = {
     symbol: "AAPL",
     name: "Apple",
     quote: AFTER_HOURS_QUOTE,
-    trend: { start: 0, step: 900_000, end: 0, prices: [] },
+    trend: { startPrice: "328.73", start: 0, step: 900_000, end: 0, prices: [] },
   },
 };
 
@@ -83,6 +83,7 @@ const FRIDAY = decemberDay(18);
 
 const APPLE_DAY: PriceHistory = {
   symbol: "AAPL",
+  startPrice: "328.73",
   period: "1D",
   day: FRIDAY,
   points: [
@@ -96,6 +97,7 @@ const APPLE_DAY: PriceHistory = {
 
 const APPLE_WEEK: PriceHistory = {
   symbol: "AAPL",
+  startPrice: "339.00",
   period: "1W",
   days: [
     decemberDay(11),
@@ -120,6 +122,7 @@ const APPLE_WEEK: PriceHistory = {
 
 const APPLE_YEAR: PriceHistory = {
   symbol: "AAPL",
+  startPrice: "250.00",
   period: "1Y",
   points: [
     { time: Date.UTC(2025, 11, 18, 21, 0), price: "250.00", session: "regular" },
@@ -131,6 +134,7 @@ const APPLE_YEAR: PriceHistory = {
 
 const APPLE_DAY_CANDLES: CandleHistory = {
   symbol: "AAPL",
+  startPrice: "328.73",
   period: "1D",
   day: FRIDAY,
   length: "PT30M",
@@ -155,6 +159,31 @@ const APPLE_DAY_CANDLES: CandleHistory = {
   time: FRIDAY_5_55_PM,
 };
 
+const APPLE_YEAR_CANDLES: CandleHistory = {
+  symbol: "AAPL",
+  startPrice: "250.00",
+  period: "1Y",
+  length: "P1W",
+  candles: [
+    {
+      time: Date.UTC(2025, 11, 15, 14, 30),
+      open: "240.00",
+      high: "252.00",
+      low: "239.00",
+      close: "251.00",
+    },
+    {
+      time: Date.UTC(2026, 11, 14, 14, 30),
+      open: "334.00",
+      high: "340.00",
+      low: "326.33",
+      close: "337.76",
+    },
+  ],
+  lastCandleEndsAt: Date.UTC(2026, 11, 18, 21),
+  time: FRIDAY_5_55_PM,
+};
+
 const HISTORIES: Partial<Record<Period, PriceHistory>> = {
   "1D": APPLE_DAY,
   "1W": APPLE_WEEK,
@@ -169,7 +198,13 @@ function serveApple() {
 
       return HttpResponse.json(HISTORIES[period] ?? null);
     }),
-    http.get(`${API_PREFIX}/stocks/AAPL/candles`, () => HttpResponse.json(APPLE_DAY_CANDLES)),
+    http.get(`${API_PREFIX}/stocks/AAPL/candles`, ({ request }) =>
+      HttpResponse.json(
+        new URL(request.url).searchParams.get("period") === "1Y"
+          ? APPLE_YEAR_CANDLES
+          : APPLE_DAY_CANDLES,
+      ),
+    ),
   );
 }
 
@@ -220,6 +255,35 @@ test("choosing 1Y loads the year and shows the change over the whole year", asyn
     .toBeVisible();
   await expect.element(page.getByText("+$88.36 (+35.34%) Past year")).toBeVisible();
   await expect.element(page.getByText(/After hours/)).not.toBeInTheDocument();
+});
+
+test("a period's change stays the same when the chart switches from line to candles", async () => {
+  serveApple();
+  await renderChart();
+  await page.getByRole("radio", { name: "1Y" }).click();
+  await expect.element(page.getByText("+$88.36 (+35.34%) Past year")).toBeVisible();
+
+  await page.getByRole("radio", { name: "Candles" }).click();
+
+  await expect
+    .element(page.getByRole("slider", { name: "Apple price chart, 1 year" }))
+    .toHaveAccessibleDescription("From $250.00 to $338.36, up 35.34%");
+  await expect.element(page.getByText("+$88.36 (+35.34%) Past year")).toBeVisible();
+});
+
+test("on 1Y, the last point names its session, so it can't pass for the day's close", async () => {
+  serveApple();
+  await renderChart();
+  await page.getByRole("radio", { name: "1Y" }).click();
+  const chart = page.getByRole("slider", { name: "Apple price chart, 1 year" });
+  await expect.element(chart).toBeInTheDocument();
+
+  chart.element().focus();
+
+  await expect
+    .element(chart)
+    .toHaveAttribute("aria-valuetext", "After hours, Dec 18, 2026, $338.36, up 35.34%");
+  await expect.element(page.getByText("After hours, Dec 18, 2026")).toBeVisible();
 });
 
 test("stepping through the 1D chart reads each point's time, price and change; the evening's first points, still at the day before's after-hours price, measure from the previous close", async () => {

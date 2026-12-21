@@ -11,7 +11,11 @@ import {
 import { itemAt } from "./item-at.ts";
 import { gaussian, textSeed, uniform } from "./random.ts";
 import { REAL_CLOSE_DATE, type SimulatedStock } from "./stocks.ts";
-import { SESSION_VARIANCE_SHARES, sessionPaces } from "./trading-activity.ts";
+import {
+  EARLY_CLOSE_VOLUME_SHARE,
+  SESSION_VARIANCE_SHARES,
+  sessionPaces,
+} from "./trading-activity.ts";
 
 const PRICE_SEED = 20_261_218;
 
@@ -33,9 +37,12 @@ const CENTS_PER_DOLLAR = 100;
 
 const DAY_PATHS_CACHED = 8;
 
+type Noise = (salt: number, first: number, second: number) => number;
+
 export type StockModel = {
   stock: SimulatedStock;
   seed: number;
+  noise: Noise;
   firstDay: number;
   logCloses: Float64Array;
   eveningSpread: number;
@@ -75,35 +82,12 @@ function wholeCents(logPrice: number) {
   return Math.log(toCents(logPrice) / CENTS_PER_DOLLAR);
 }
 
-function buildLogCloses(seed: number, stock: SimulatedStock, firstDay: number) {
-  const realCloseDay = dayIndexOf(REAL_CLOSE_DATE);
-  const walk = new Float64Array(TRADING_DAY_COUNT);
-
-  for (let day = firstDay + 1; day < TRADING_DAY_COUNT; day += 1) {
-    walk[day] =
-      itemAt(walk, day - 1) + stock.dailyVolatility * gaussian(seed, SALT.dailyStep, day, 0);
-  }
-
-  const firstLog = Math.log(stock.firstSession.close);
-  const gap = itemAt(walk, realCloseDay) - (Math.log(stock.realClose) - firstLog);
-  const logCloses = new Float64Array(TRADING_DAY_COUNT);
-
-  for (let day = firstDay; day < TRADING_DAY_COUNT; day += 1) {
-    const share = Math.min(1, (day - firstDay) / (realCloseDay - firstDay));
-    logCloses[day] = wholeCents(firstLog + itemAt(walk, day) - share * gap);
-  }
-
-  return logCloses;
-}
-
 function logClose(model: StockModel, dayIndex: number) {
   return itemAt(model.logCloses, dayIndex);
 }
 
 function logEvening(model: StockModel, dayIndex: number) {
-  const noise = gaussian(model.seed, SALT.evening, dayIndex, 0);
-
-  return logClose(model, dayIndex) + model.eveningSpread * noise;
+  return logClose(model, dayIndex) + model.eveningSpread * model.noise(SALT.evening, dayIndex, 0);
 }
 
 function minuteOf(day: TradingDay, time: number) {
@@ -156,13 +140,50 @@ function bridge(
   }
 }
 
+function stockNoise(
+  stock: SimulatedStock,
+  seed: number,
+  benchmarkModel: StockModel | undefined,
+): Noise {
+  function own(salt: number, first: number, second: number) {
+    return gaussian(seed, salt, first, second);
+  }
+
+  if (stock.benchmark === undefined || benchmarkModel === undefined) {
+    return own;
+  }
+
+  const shared = stock.benchmark.correlation;
+  const ownShare = Math.sqrt(1 - shared ** 2);
+
+  return (salt, first, second) =>
+    shared * benchmarkModel.noise(salt, first, second) + ownShare * own(salt, first, second);
+}
+
+function buildLogCloses(stock: SimulatedStock, noise: Noise, firstDay: number) {
+  const realCloseDay = dayIndexOf(REAL_CLOSE_DATE);
+  const closes = new Float64Array(TRADING_DAY_COUNT);
+  const variances = new Float64Array(TRADING_DAY_COUNT).fill(stock.dailyVolatility ** 2);
+  const stepAfter = (day: number) => noise(SALT.dailyStep, day + 1, 0);
+
+  closes[firstDay] = Math.log(stock.firstSession.close);
+  closes[realCloseDay] = Math.log(stock.realClose);
+  bridge(closes, variances, { first: firstDay, last: realCloseDay }, stepAfter);
+
+  for (let day = realCloseDay + 1; day < TRADING_DAY_COUNT; day += 1) {
+    closes[day] = itemAt(closes, day - 1) + stock.dailyVolatility * stepAfter(day - 1);
+  }
+
+  return closes.map((close, day) => (day < firstDay ? 0 : wholeCents(close)));
+}
+
 function buildDayPath(model: StockModel, day: TradingDay) {
   const open = minuteOf(day, day.regularOpen);
   const close = minuteOf(day, day.regularClose);
   const last = minuteOf(day, day.end);
   const path = new Float64Array(last + 1);
   const variances = minuteVariances(model.stock, day);
-  const noise = (minute: number) => gaussian(model.seed, SALT.minute, day.index, minute);
+  const noise = (minute: number) => model.noise(SALT.minute, day.index, minute);
   const isListingDay = day.index === model.firstDay;
   const first = isListingDay ? open : 0;
 
@@ -177,15 +198,17 @@ function buildDayPath(model: StockModel, day: TradingDay) {
   return path;
 }
 
-export function buildStockModel(stock: SimulatedStock): StockModel {
+export function buildStockModel(stock: SimulatedStock, benchmark?: StockModel): StockModel {
   const seed = textSeed(`${PRICE_SEED}:${stock.symbol}`);
+  const noise = stockNoise(stock, seed, benchmark);
   const firstDay = dayIndexOf(stock.firstSession.date);
 
   const model: StockModel = {
     stock,
     seed,
+    noise,
     firstDay,
-    logCloses: buildLogCloses(seed, stock, firstDay),
+    logCloses: buildLogCloses(stock, noise, firstDay),
     eveningSpread: stock.dailyVolatility * Math.sqrt(SESSION_VARIANCE_SHARES["after-hours"]),
     paces: sessionPaces(stock),
     tradeOffset: 1 + Math.floor(uniform(seed, SALT.tradeOffset, 0, 0) * (SECOND_MS - 1)),
@@ -356,9 +379,10 @@ export function previousCloseCents(model: StockModel, dayIndex: number) {
     : Math.round(model.stock.firstSession.open * CENTS_PER_DOLLAR);
 }
 
-export function dailyVolume(model: StockModel, dayIndex: number) {
-  const noise = gaussian(model.seed, SALT.volume, dayIndex, 0);
+export function dailyVolume(model: StockModel, day: TradingDay) {
+  const average = model.stock.averageVolume * (day.isEarlyClose ? EARLY_CLOSE_VOLUME_SHARE : 1);
+  const noise = gaussian(model.seed, SALT.volume, day.index, 0);
   const logShift = model.stock.volumeSpread * noise - model.stock.volumeSpread ** 2 / 2;
 
-  return model.stock.averageVolume * Math.exp(logShift);
+  return average * Math.exp(logShift);
 }

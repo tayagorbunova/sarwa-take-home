@@ -34,6 +34,7 @@ export type ChartPeriod = z.infer<typeof chartPeriodSchema>;
 export const priceHistorySchema = z
   .object({
     symbol: symbolSchema,
+    startPrice: priceSchema,
     points: z.array(historyPointSchema),
     nextPointAt: timeSchema.nullable(),
   })
@@ -67,6 +68,7 @@ export const candleHistorySchema = z
   .object({
     symbol: symbolSchema,
     length: candleLengthSchema,
+    startPrice: priceSchema,
     candles: z.array(candleSchema),
     lastCandleEndsAt: timeSchema.nullable(),
     time: timeSchema,
@@ -76,6 +78,7 @@ export const candleHistorySchema = z
 export type CandleHistory = z.infer<typeof candleHistorySchema>;
 
 export const trendSchema = z.object({
+  startPrice: priceSchema,
   start: timeSchema,
   step: z.int().positive(),
   end: timeSchema,

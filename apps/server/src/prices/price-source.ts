@@ -23,11 +23,11 @@ export type PriceSource = {
     symbol: string,
     period: Period,
     time: number,
-  ): Pick<PriceHistory, "points" | "nextPointAt">;
+  ): Pick<PriceHistory, "startPrice" | "points" | "nextPointAt">;
   candles(
     symbol: string,
     period: Period,
     time: number,
-  ): Pick<CandleHistory, "candles" | "lastCandleEndsAt">;
+  ): Pick<CandleHistory, "startPrice" | "candles" | "lastCandleEndsAt">;
   fiftyTwoWeekRange(symbol: string, time: number): PriceRange;
 };

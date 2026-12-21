@@ -47,7 +47,7 @@
   "market_session_after_hours": "ما بعد الإغلاق",
   "market_closed": "السوق مغلق",
   "market_closed_for": "مغلق بمناسبة {holiday}",
-  "market_opens_in": "يفتح بعد {duration}",
+  "market_opens_in": "يتبقى {duration} على الافتتاح",
   "market_ends_in": "تنتهي الجلسة بعد {duration}",
   "market_ends_early_in": "تنتهي الجلسة مبكرًا بعد {duration}",
   "market_clock_new_york": "نيويورك",

@@ -1,9 +1,9 @@
 import type { CandleLength, ChartPeriod, Period } from "@sarwa-take-home/contracts";
 import {
   latestTradingDay,
-  NEW_YORK,
   type TradingDay,
   tradingDaysBetween,
+  tradingDayUpTo,
 } from "../market/calendar.ts";
 
 export const CANDLE_LENGTHS: Readonly<Record<Period, CandleLength>> = {
@@ -30,16 +30,22 @@ export type PeriodWindow = {
   days: TradingDay[];
 };
 
+function periodStart(period: MultiDayPeriod, now: number) {
+  const today = Temporal.PlainDate.from(latestTradingDay(now).date);
+
+  return tradingDayUpTo(today.subtract(PERIOD_SPANS[period])).regularClose;
+}
+
 export function periodWindow(period: MultiDayPeriod, now: number): PeriodWindow {
-  const from = Temporal.Instant.fromEpochMilliseconds(now)
-    .toZonedDateTimeISO(NEW_YORK)
-    .subtract(PERIOD_SPANS[period]).epochMilliseconds;
+  const from = periodStart(period, now);
 
   return { from, days: tradingDaysBetween(from, now) };
 }
 
-export function closesInWindow(window: PeriodWindow) {
-  return window.days.filter((day) => day.regularClose >= window.from);
+export function periodSessions(period: MultiDayPeriod, now: number) {
+  const window = periodWindow(period, now);
+
+  return window.days.filter((day) => day.regularClose > window.from);
 }
 
 function chartDay(day: TradingDay) {

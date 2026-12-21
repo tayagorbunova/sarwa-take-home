@@ -5,7 +5,6 @@ import type {
   HistoryPoint,
   Period,
   Quote,
-  TradingDay,
 } from "@sarwa-take-home/contracts";
 import type { LoadedHistory } from "@/market/live-tip.ts";
 import {
@@ -30,12 +29,10 @@ export type ChartView = {
     PriceChartProps,
     "label" | "summary" | "describePoint" | "series" | "domain" | "timeMarks" | "baseline"
   >;
-  startPrice: string;
   pointed: (index: number) => PointedPrice | undefined;
 };
 
-export type ChartContent =
-  { kind: "empty" } | { kind: "outdated" } | { kind: "chart"; view: ChartView };
+export type ChartContent = { kind: "empty" } | { kind: "chart"; view: ChartView };
 
 type ViewSource = {
   data: ChartData;
@@ -104,24 +101,9 @@ function toneOf(change: PriceChange, isFrozen: boolean): ChartTone {
   return isFrozen ? "flat" : formatChange(change).direction;
 }
 
-function dayBaseline(day: TradingDay, quote: Quote) {
-  const session = quote.regularSession;
-
-  if (session.date === day.date) {
-    return session.previousClose;
-  }
-
-  return session.date < day.date && session.close !== null ? session.close : undefined;
-}
-
-function startPriceOf(chart: ChartPeriod, quote: Quote, firstPrice: string) {
-  return chart.period === "1D" ? dayBaseline(chart.day, quote) : firstPrice;
-}
-
 function measuredFrom(
-  chart: ChartPeriod,
+  chart: ChartPeriod & { startPrice: string },
   quote: Quote,
-  startPrice: string,
   isAfterClose: (regularClose: number) => boolean,
 ) {
   const session = quote.regularSession;
@@ -135,10 +117,10 @@ function measuredFrom(
     return session.close;
   }
 
-  return startPrice;
+  return chart.startPrice;
 }
 
-function namesSessions(period: Period) {
+function readoutNamesSessions(period: Period) {
   return period === "1D" || period === "1W";
 }
 
@@ -154,8 +136,9 @@ function sharedChart({ quote, name }: ViewSource, period: Period, startPrice: st
   };
 }
 
-function lineChart(source: ViewSource, history: LoadedHistory, startPrice: string): ChartView {
+function lineChart(source: ViewSource, history: LoadedHistory): ChartView {
   const { quote, isFrozen } = source;
+  const startPrice = history.startPrice;
   const period = history.period;
   const points = history.points;
   const axis = lineAxis(
@@ -173,13 +156,14 @@ function lineChart(source: ViewSource, history: LoadedHistory, startPrice: strin
 
     return {
       price: point.price,
-      from: measuredFrom(history, quote, startPrice, (regularClose) => point.time > regularClose),
-      session: namesSessions(period) ? point.session : undefined,
+      from: measuredFrom(history, quote, (regularClose) => point.time > regularClose),
+      session: readoutNamesSessions(period) ? point.session : undefined,
     };
   }
 
-  function when(point: HistoryPoint, session: string | undefined) {
+  function when(point: HistoryPoint) {
     const time = pointTime(period, point.time);
+    const session = sessionLabel(point.session);
 
     return session === undefined ? time : m.stock_chart_session_time({ session, time });
   }
@@ -193,7 +177,7 @@ function lineChart(source: ViewSource, history: LoadedHistory, startPrice: strin
     }
 
     return m.stock_chart_spoken_point({
-      time: when(point, sessionLabel(shown.session)),
+      time: when(point),
       price: priceText(point.price),
       change: spokenChange(changeBetween(shown.from, point.price)),
     });
@@ -202,11 +186,14 @@ function lineChart(source: ViewSource, history: LoadedHistory, startPrice: strin
   function timeTag(index: number) {
     const point = points[index];
 
-    return point === undefined ? "" : pointTime(period, point.time);
+    if (point === undefined) {
+      return "";
+    }
+
+    return readoutNamesSessions(period) ? pointTime(period, point.time) : when(point);
   }
 
   return {
-    startPrice,
     pointed,
     chart: {
       ...sharedChart(source, period, startPrice),
@@ -227,32 +214,17 @@ function lineChart(source: ViewSource, history: LoadedHistory, startPrice: strin
   };
 }
 
-function lineView(source: ViewSource, history: LoadedHistory): ChartContent {
-  const first = history.points[0];
-
-  if (first === undefined) {
-    return { kind: "empty" };
-  }
-
-  const startPrice = startPriceOf(history, source.quote, first.price);
-
-  if (startPrice === undefined) {
-    return { kind: "outdated" };
-  }
-
-  return { kind: "chart", view: lineChart(source, history, startPrice) };
-}
-
-function candlesChart(source: ViewSource, history: CandleHistory, startPrice: string): ChartView {
+function candlesChart(source: ViewSource, history: CandleHistory): ChartView {
   const { quote, isFrozen } = source;
   const candles = history.candles;
+  const startPrice = history.startPrice;
   const axis = candleAxis(
     history,
     candles.map((candle) => candle.time),
   );
 
   function fromOf(candle: Candle) {
-    return measuredFrom(history, quote, startPrice, (regularClose) => candle.time >= regularClose);
+    return measuredFrom(history, quote, (regularClose) => candle.time >= regularClose);
   }
 
   function timeOf(candle: Candle) {
@@ -289,7 +261,6 @@ function candlesChart(source: ViewSource, history: CandleHistory, startPrice: st
   }
 
   return {
-    startPrice,
     pointed,
     chart: {
       ...sharedChart(source, history.period, startPrice),
@@ -313,26 +284,20 @@ function candlesChart(source: ViewSource, history: CandleHistory, startPrice: st
   };
 }
 
-function candlesView(source: ViewSource, history: CandleHistory): ChartContent {
-  const first = history.candles[0];
-
-  if (first === undefined) {
-    return { kind: "empty" };
-  }
-
-  const startPrice = startPriceOf(history, source.quote, first.open);
-
-  if (startPrice === undefined) {
-    return { kind: "outdated" };
-  }
-
-  return { kind: "chart", view: candlesChart(source, history, startPrice) };
+export function startPriceOf(data: ChartData) {
+  return data.kind === "line" ? data.history.startPrice : data.candles.startPrice;
 }
 
 export function chartView(source: ViewSource): ChartContent {
-  if (source.data.kind === "line") {
-    return lineView(source, source.data.history);
+  const data = source.data;
+
+  if (data.kind === "line") {
+    return data.history.points.length === 0
+      ? { kind: "empty" }
+      : { kind: "chart", view: lineChart(source, data.history) };
   }
 
-  return candlesView(source, source.data.candles);
+  return data.candles.candles.length === 0
+    ? { kind: "empty" }
+    : { kind: "chart", view: candlesChart(source, data.candles) };
 }

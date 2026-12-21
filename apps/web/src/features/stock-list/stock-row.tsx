@@ -65,7 +65,7 @@ export function StockRow({
   const latest = useLatestQuote(stock.quote);
   const rowRef = useFollowWhileShown<HTMLLIElement>(stock.symbol);
   const change = {
-    from: parsePrice(latest.regularSession.previousClose),
+    from: parsePrice(stock.trend.startPrice),
     to: parsePrice(latest.price),
   };
   const tone = isFrozen ? "flat" : formatChange(change).direction;

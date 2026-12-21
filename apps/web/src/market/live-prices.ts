@@ -19,7 +19,7 @@ import {
 } from "./demo/demo-options.ts";
 import { followedSymbols, isFollowed, onFollowedChange } from "./followed-stocks.ts";
 import { type Connection, PriceStream } from "./price-stream.ts";
-import { STOCKS_KEY, useStock, useStockList } from "./stock-list.ts";
+import { STOCKS_KEY, useStock, useStockList, useStockTime } from "./stock-list.ts";
 
 type LivePrices = {
   choice: number;
@@ -270,13 +270,20 @@ function laterOf(first: number | undefined, second: number | undefined) {
   return Math.max(first, second);
 }
 
-export function useConnection(): Connection {
-  const connection = useLivePricesStore((state) => state.connection);
+function useShownTime(openSymbol: string | undefined) {
   const listTime = useStockList((list) => list.time).data;
+  const stockTime = useStockTime(openSymbol);
+
+  return openSymbol === undefined ? listTime : stockTime;
+}
+
+export function useConnection(openSymbol: string | undefined): Connection {
+  const connection = useLivePricesStore((state) => state.connection);
+  const shownTime = useShownTime(openSymbol);
 
   if (connection.kind === "live" || connection.kind === "back" || connection.kind === "late") {
     return connection;
   }
 
-  return { ...connection, asOf: laterOf(connection.asOf, listTime) };
+  return { ...connection, asOf: laterOf(connection.asOf, shownTime) };
 }

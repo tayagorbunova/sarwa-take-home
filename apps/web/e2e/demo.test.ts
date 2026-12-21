@@ -15,7 +15,7 @@ function stockRows(page: Page) {
 }
 
 async function listedPrices(page: Page) {
-  return stockRows(page).allInnerTexts();
+  return stockRows(page).allTextContents();
 }
 
 async function chooseHours(page: Page, hours: string, status: RegExp) {

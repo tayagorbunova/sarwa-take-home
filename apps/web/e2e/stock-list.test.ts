@@ -21,15 +21,12 @@ function withApplePrice(message: string | Buffer) {
   return JSON.stringify({ ...parsed, trades });
 }
 
-function withApplePreviousClose(list: StockList): StockList {
+function withAppleStartPrice(list: StockList): StockList {
   const stocks = list.stocks.map((stock) =>
     stock.symbol === "AAPL"
       ? {
           ...stock,
-          quote: {
-            ...stock.quote,
-            regularSession: { ...stock.quote.regularSession, previousClose: "100.00" },
-          },
+          trend: { ...stock.trend, startPrice: "100.00" },
         }
       : stock,
   );
@@ -55,7 +52,7 @@ test("the list shows live prices", async ({ page }) => {
       const response = await route.fetch();
       const list = (await response.json()) as StockList;
 
-      await route.fulfill({ response, json: withApplePreviousClose(list) });
+      await route.fulfill({ response, json: withAppleStartPrice(list) });
     },
   );
 

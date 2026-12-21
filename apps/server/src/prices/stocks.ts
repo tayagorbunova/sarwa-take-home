@@ -3,6 +3,11 @@ import { symbolSchema } from "@sarwa-take-home/contracts";
 import { parse } from "csv-parse/sync";
 import { z } from "zod";
 
+export type Benchmark = {
+  symbol: string;
+  correlation: number;
+};
+
 export type SimulatedStock = {
   symbol: string;
   name: string;
@@ -13,6 +18,7 @@ export type SimulatedStock = {
   volumeSpread: number;
   preMarketActivity: number;
   afterHoursActivity: number;
+  benchmark: Benchmark | undefined;
 };
 
 export const REAL_CLOSE_DATE = "2026-12-18";
@@ -36,11 +42,16 @@ const rowSchema = z
     volumeSpread: z.coerce.number().positive(),
     preMarketActivity: shareSchema,
     afterHoursActivity: shareSchema,
+    benchmark: z.union([symbolSchema, z.literal("")]),
+    correlation: z.coerce.number().min(-1).max(1),
   })
-  .transform(({ firstDate, firstOpen, firstClose, ...stock }): SimulatedStock => ({
-    ...stock,
-    firstSession: { date: firstDate, open: firstOpen, close: firstClose },
-  }));
+  .transform(
+    ({ firstDate, firstOpen, firstClose, benchmark, correlation, ...stock }): SimulatedStock => ({
+      ...stock,
+      firstSession: { date: firstDate, open: firstOpen, close: firstClose },
+      benchmark: benchmark === "" ? undefined : { symbol: benchmark, correlation },
+    }),
+  );
 
 export const STOCKS: readonly SimulatedStock[] = rowSchema
   .array()

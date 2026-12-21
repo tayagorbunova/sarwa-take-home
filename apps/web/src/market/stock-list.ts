@@ -11,6 +11,7 @@ import {
   infiniteQueryOptions,
   type QueryClient,
   queryOptions,
+  skipToken,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -108,8 +109,8 @@ function loadedStock(queryClient: QueryClient, choice: number, symbol: string) {
     .flatMap(([, list]) => list ?? []);
 
   return [...pages, ...starred]
-    .flatMap((list) => list.stocks)
-    .find((stock) => stock.symbol === symbol);
+    .flatMap((list) => list.stocks.map((stock): StockReply => ({ time: list.time, stock })))
+    .find((reply) => reply.stock.symbol === symbol);
 }
 
 export function useStockPages(query: string) {
@@ -154,16 +155,29 @@ async function fetchStock(symbol: string) {
     throw new NotFoundError(`${symbol} isn't a stock symbol`);
   }
 
-  return (await fetchTimed<StockReply>(stockPath(STOCK_PATH, symbol))).stock;
+  return fetchTimed<StockReply>(stockPath(STOCK_PATH, symbol));
+}
+
+function stockQuery(queryClient: QueryClient, choice: number, symbol: string | undefined) {
+  return queryOptions({
+    queryKey: [...STOCKS_KEY, choice, symbol],
+    queryFn: symbol === undefined ? skipToken : () => fetchStock(symbol),
+    initialData: () =>
+      symbol === undefined ? undefined : loadedStock(queryClient, choice, symbol),
+  });
 }
 
 export function useStock(symbol: string) {
-  const choice = useDemoChoice();
-  const queryClient = useQueryClient();
-
   return useQuery({
-    queryKey: [...STOCKS_KEY, choice, symbol],
-    queryFn: () => fetchStock(symbol),
-    initialData: () => loadedStock(queryClient, choice, symbol),
+    ...stockQuery(useQueryClient(), useDemoChoice(), symbol),
+    select: (reply) => reply.stock,
   });
+}
+
+export function useStockTime(symbol: string | undefined) {
+  return useQuery({
+    ...stockQuery(useQueryClient(), useDemoChoice(), symbol),
+    enabled: false,
+    select: (reply) => reply.time,
+  }).data;
 }

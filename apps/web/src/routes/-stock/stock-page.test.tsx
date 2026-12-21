@@ -81,13 +81,14 @@ const APPLE_LIST: StockList = {
       symbol: "AAPL",
       name: "Apple",
       quote: APPLE_QUOTE,
-      trend: { start: 0, step: 900_000, end: 0, prices: [] },
+      trend: { startPrice: "328.73", start: 0, step: 900_000, end: 0, prices: [] },
     },
   ],
 };
 
 const APPLE_DAY: PriceHistory = {
   symbol: "AAPL",
+  startPrice: "328.73",
   period: "1D",
   day: FRIDAY,
   points: [
@@ -100,6 +101,7 @@ const APPLE_DAY: PriceHistory = {
 
 const APPLE_YEAR: PriceHistory = {
   symbol: "AAPL",
+  startPrice: "250.00",
   period: "1Y",
   points: [
     { time: Date.UTC(2025, 11, 18, 21), price: "250.00", session: "regular" },
@@ -141,7 +143,7 @@ function serveLongList() {
       symbol,
       name: `Stock ${index}`,
       quote: { ...APPLE_QUOTE, symbol },
-      trend: { start: 0, step: 900_000, end: 0, prices: [] },
+      trend: { startPrice: "328.73", start: 0, step: 900_000, end: 0, prices: [] },
     };
   });
 

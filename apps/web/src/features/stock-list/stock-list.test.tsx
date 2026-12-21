@@ -60,7 +60,7 @@ function listed(symbol: string, name: string): Stock {
         volume: 1_000_000,
       },
     },
-    trend: { start: 0, step: 900_000, end: 0, prices: [] },
+    trend: { startPrice: "99.00", start: 0, step: 900_000, end: 0, prices: [] },
   };
 }
 
@@ -267,6 +267,24 @@ test("if the next stocks fail to load, the loaded rows stay, and Try again at th
   await screen.getByRole("button", { name: "Try again" }).click();
   await expect.element(screen.getByText("Zoetis")).toBeVisible();
   await expect.element(screen.getByRole("link", { name: /Zoetis/ })).toHaveFocus();
+});
+
+test("a row's change counts from the list's starting price, not from the close before the last session, so before the open it covers only the new trading day", async () => {
+  const apple = listed("AAPL", "Apple");
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
+      HttpResponse.json({
+        time: LISTED_AT,
+        stocks: [{ ...apple, trend: { ...apple.trend, startPrice: "102.00" } }],
+        total: 1,
+        nextCursor: null,
+      }),
+    ),
+  );
+
+  const screen = await renderList();
+
+  await expect.element(screen.getByText("-$2.00 (-1.96%)")).toBeInTheDocument();
 });
 
 test("search asks the server once typing pauses, not at every key", async () => {
