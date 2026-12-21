@@ -138,16 +138,16 @@ function newerQuote(listed: Quote, live: Quote | undefined) {
   return live !== undefined && live.time >= listed.time ? live : listed;
 }
 
-export function useLatestQuote(listed: Quote) {
-  return newerQuote(listed, useLiveQuote(listed.symbol));
-}
-
 export function useLiveQuote(symbol: string) {
   const choice = useDemoChoice();
 
   return useLivePricesStore((state) =>
     state.choice === choice ? state.quotes[symbol] : undefined,
   );
+}
+
+export function useLatestQuote(listed: Quote) {
+  return newerQuote(listed, useLiveQuote(listed.symbol));
 }
 
 export function useQuote(symbol: string) {

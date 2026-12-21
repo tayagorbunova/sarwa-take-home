@@ -4,7 +4,7 @@ import { useDemoChoice } from "@/market/demo/demo-options.ts";
 import { useQuote } from "@/market/live-prices.ts";
 import { statisticsQuery } from "@/market/stock-history.ts";
 import { useStockList } from "@/market/stock-list.ts";
-import { useCurrentMinute } from "@/shared/use-current-minute.ts";
+import { useCurrentMinute } from "@/market/use-current-minute.ts";
 import { keyNumbers } from "./key-numbers.ts";
 import { KeyStatistics, type KeyStatisticsStatus } from "./key-statistics.tsx";
 

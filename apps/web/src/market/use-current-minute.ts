@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { serverNow, watchServerClock } from "@/market/server-clock.ts";
+import { serverNow, watchServerClock } from "./server-clock.ts";
 
 const SECOND_MS = 1000;
 
