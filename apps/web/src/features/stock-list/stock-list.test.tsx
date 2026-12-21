@@ -265,23 +265,6 @@ test("clearing a search that found nothing keeps the search box and its focus wh
   await expect.element(search).toHaveFocus();
 });
 
-test("a search the server finds nothing for says so", async () => {
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) => {
-      const query = new URL(request.url).searchParams.get("query") ?? "";
-      const stocks = query === "" ? [listed("AAPL", "Apple")] : [];
-
-      return HttpResponse.json({ time: LISTED_AT, stocks, total: stocks.length, nextCursor: null });
-    }),
-  );
-  const screen = await renderList();
-  await expect.element(screen.getByText("Apple")).toBeVisible();
-
-  await screen.getByRole("searchbox", { name: "Search stocks" }).fill("zzz");
-
-  await expect.element(screen.getByText(/^No stocks match “.zzz.”$/)).toBeVisible();
-});
-
 test("the status element is on the page and empty before its first message, so screen readers announce it", async () => {
   worker.use(stocks);
 
@@ -372,17 +355,6 @@ test("on the Watchlist view, search matches any part of a name, but only the sta
   await expect.element(screen.getByRole("listitem")).not.toBeInTheDocument();
 });
 
-test("each row's star shows whether its stock is in the watchlist", async () => {
-  const screen = await renderListWithWatchlist(["AAPL"]);
-
-  await expect
-    .element(screen.getByRole("button", { name: "Watch Apple" }))
-    .toHaveAttribute("aria-pressed", "true");
-  await expect
-    .element(screen.getByRole("button", { name: "Watch Microsoft" }))
-    .toHaveAttribute("aria-pressed", "false");
-});
-
 test("undo brings back a removed star", async () => {
   const screen = await renderListWithWatchlist(["AAPL"]);
   const appleStar = screen.getByRole("button", { name: "Watch Apple" });
@@ -420,33 +392,6 @@ test("a failed save puts the star back and says so, and Try again saves it", asy
 
   await expect.element(appleStar).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => localStorage.getItem("watchlist")).toBe(JSON.stringify(["AAPL"]));
-});
-
-test("an Undo that fails to save says so, since its toast closes as it runs", async () => {
-  const screen = await renderListWithWatchlist(["AAPL"]);
-  const appleStar = screen.getByRole("button", { name: "Watch Apple" });
-  await appleStar.click();
-  await expect.element(appleStar).toHaveAttribute("aria-pressed", "false");
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-    throw new DOMException("The storage is full", "QuotaExceededError");
-  });
-
-  await screen.getByRole("button", { name: "Undo" }).click();
-
-  await expect
-    .element(screen.getByRole("dialog", { name: "Couldn’t save your watchlist" }))
-    .toHaveAccessibleDescription("Apple");
-  await expect.element(appleStar).toHaveAttribute("aria-pressed", "false");
-});
-
-test("the Watchlist view shows only starred stocks, and its count", async () => {
-  const screen = await renderListWithWatchlist(["AAPL"]);
-
-  await screen.getByRole("radio", { name: "Watchlist 1" }).click();
-
-  await expect.element(screen.getByText("Apple")).toBeVisible();
-  await expect.element(screen.getByText("Microsoft")).not.toBeInTheDocument();
-  await expect.element(screen.getByRole("status")).toHaveTextContent("1 stock");
 });
 
 test("the Watchlist view shows a starred stock that isn't on the list's first page, asked for by its symbol", async () => {

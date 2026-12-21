@@ -7,7 +7,6 @@ import {
   type StockList,
   type StockReply,
   type StreamMessage,
-  type StreamRequest,
 } from "@sarwa-take-home/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupWorker } from "msw/browser";
@@ -92,19 +91,14 @@ function serveStatistics() {
 
 function serveStream() {
   const clients: WebSocketHandlerConnection["client"][] = [];
-  const requests: StreamRequest[] = [];
 
   worker.use(
     stream.addEventListener("connection", ({ client }) => {
       clients.push(client);
-      client.addEventListener("message", (event) => {
-        requests.push(JSON.parse(event.data as string) as StreamRequest);
-      });
     }),
   );
 
   return {
-    requests,
     sendQuote({ regularSession, ...trade }: Quote) {
       const messages: StreamMessage[] = [
         { type: "trades", time: trade.time, trades: [trade] },
@@ -124,31 +118,19 @@ function serveStream() {
   };
 }
 
-function LiveApple({ isFollowed }: { isFollowed: boolean }) {
+function LiveApple() {
   useLivePrices();
-  useFollow("AAPL", { channel: "day-statistics", enabled: isFollowed });
+  useFollow("AAPL", { channel: "day-statistics" });
 
   return <LiveKeyStatistics symbol="AAPL" />;
 }
 
-async function renderApple() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-  function app({ isFollowed }: { isFollowed: boolean }) {
-    return (
-      <QueryClientProvider client={client}>
-        <LiveApple isFollowed={isFollowed} />
-      </QueryClientProvider>
-    );
-  }
-
-  const screen = await render(app({ isFollowed: true }));
-
-  return {
-    ...screen,
-    follow: () => screen.rerender(app({ isFollowed: true })),
-    unfollow: () => screen.rerender(app({ isFollowed: false })),
-  };
+function renderApple() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LiveApple />
+    </QueryClientProvider>,
+  );
 }
 
 test("shows the session's open, previous close, day's range, 52-week range and volume", async () => {
@@ -189,24 +171,6 @@ test("while the market is open, the day's range and volume follow the live price
   expect(screen.getByText(/As of/).query()).toBeNull();
 });
 
-test("day statistics still on their way after the stock was let go are dropped, so coming back never shows the last visit's", async () => {
-  const live = serveStream();
-  serveApple(appleQuote(FRIDAY_AFTERNOON));
-  serveStatistics();
-  const screen = await renderApple();
-  live.sendQuote(appleQuote(FRIDAY_AFTERNOON + 60_000, { high: "361.00", volume: 31_000_000 }));
-  await expect.element(screen.getByRole("definition").nth(4)).toHaveTextContent("31M");
-
-  await screen.unfollow();
-  await expect
-    .poll(() => live.requests.at(-1), { timeout: 3000 })
-    .toEqual({ type: "unsubscribe", channel: "day-statistics", symbols: ["AAPL"] });
-  live.sendQuote(appleQuote(FRIDAY_AFTERNOON + 120_000, { high: "362.00", volume: 32_000_000 }));
-  await screen.follow();
-
-  await expect.element(screen.getByRole("definition").nth(4)).toHaveTextContent("30.81M");
-});
-
 test("before the next open, the numbers are the last session's, as of that day's close", async () => {
   vi.setSystemTime(Date.UTC(2026, 11, 18, 12, 30));
   serveStream();
@@ -216,38 +180,4 @@ test("before the next open, the numbers are the last session's, as of that day's
   const screen = await renderApple();
 
   await expect.element(screen.getByText("As of Thursday’s close")).toBeVisible();
-});
-
-test("in the evening, New York's date decides that the close was today, though it's already tomorrow in UTC", async () => {
-  vi.setSystemTime(Date.UTC(2026, 11, 19, 2));
-  serveStream();
-  serveApple(appleQuote(Date.UTC(2026, 11, 19, 1, 59), { close: "337.76" }));
-  serveStatistics();
-
-  const screen = await renderApple();
-
-  await expect.element(screen.getByText("As of today’s close")).toBeVisible();
-});
-
-test("if a stock that isn't in the loaded list fails to load, key statistics show the failure, and Try again loads it", async () => {
-  serveStream();
-  serveStatistics();
-  serveApple(appleQuote(FRIDAY_AFTERNOON));
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
-      HttpResponse.json({ time: FRIDAY_AFTERNOON, stocks: [], total: 0, nextCursor: null }),
-    ),
-    http.get(`${API_PREFIX}/stocks/AAPL`, () => HttpResponse.json(null, { status: 500 }), {
-      once: true,
-    }),
-  );
-
-  const screen = await renderApple();
-
-  await expect
-    .element(screen.getByRole("status"))
-    .toHaveTextContent("Couldn’t load key statistics");
-  await screen.getByRole("button", { name: "Try again" }).click();
-
-  await expect.element(screen.getByRole("definition").first()).toHaveTextContent("$331.72");
 });

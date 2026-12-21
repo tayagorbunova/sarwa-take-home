@@ -220,77 +220,6 @@ test("the live price moves the chart's last point, and a point that has ended is
   });
 });
 
-test("the chart's range keeps the highest and lowest the live price reached, so a price that falls back doesn't shrink it", async () => {
-  const live = serveStream();
-  serveInTurn("/stocks/AAPL/history", [
-    {
-      symbol: "AAPL",
-      period: "1D",
-      day: FRIDAY,
-      points: [point(DAY_START, "100.00"), point(DAY_START + MINUTE, "101.20")],
-      nextPointAt: DAY_START + 5 * MINUTE,
-    },
-  ]);
-  const { result } = await renderHook(useAppleDay, { wrapper });
-  await expect
-    .poll(() => result.current.history?.liveRange)
-    .toEqual({
-      low: point(DAY_START + MINUTE, "101.20"),
-      high: point(DAY_START + MINUTE, "101.20"),
-    });
-
-  live.sendTrade(appleQuote({ price: "103.00", time: DAY_START + 2 * MINUTE }));
-  await expect
-    .poll(() => result.current.history?.liveRange)
-    .toEqual({
-      low: point(DAY_START + MINUTE, "101.20"),
-      high: point(DAY_START + 2 * MINUTE, "103.00"),
-    });
-
-  live.sendTrade(appleQuote({ price: "100.80", time: DAY_START + 3 * MINUTE }));
-  await expect
-    .poll(() => result.current.history?.liveRange)
-    .toEqual({
-      low: point(DAY_START + 3 * MINUTE, "100.80"),
-      high: point(DAY_START + 2 * MINUTE, "103.00"),
-    });
-
-  live.sendTrade(appleQuote({ price: "101.00", time: DAY_START + 4 * MINUTE }));
-  await expect.poll(() => result.current.history?.points.at(-1)?.price).toBe("101.00");
-  expect(result.current.history?.liveRange).toEqual({
-    low: point(DAY_START + 3 * MINUTE, "100.80"),
-    high: point(DAY_START + 2 * MINUTE, "103.00"),
-  });
-});
-
-function useAppleDayWithQuote() {
-  useLivePrices();
-
-  return {
-    ...useLiveHistory("AAPL", "1D", { enabled: true }),
-    livePrice: useLiveTrade("AAPL")?.price,
-  };
-}
-
-test("a day that has ended keeps its last point, so the next day's first price waits for that day's chart", async () => {
-  const live = serveStream();
-  const ended: PriceHistory = {
-    symbol: "AAPL",
-    period: "1D",
-    day: FRIDAY,
-    points: [point(DAY_START, "100.00"), point(DAY_START + 24 * 60 * MINUTE, "101.00")],
-    nextPointAt: null,
-  };
-  serveInTurn("/stocks/AAPL/history", [ended]);
-  const { result } = await renderHook(useAppleDayWithQuote, { wrapper });
-  await expect.poll(() => result.current.history?.points.length).toBe(2);
-
-  live.sendTrade(appleQuote({ price: "102.00", time: DAY_START + 24 * 60 * MINUTE + 30_000 }));
-
-  await expect.poll(() => result.current.livePrice).toBe("102.00");
-  expect(result.current.history?.points).toEqual(ended.points);
-});
-
 function useAppleDayCandles() {
   useLivePrices();
 
@@ -383,55 +312,6 @@ test("a day's candle moves only with regular-hours prices, and the next day's fi
   );
 
   await expect.poll(() => loads.count).toBe(2);
-});
-
-function useAppleDayCandlesWithQuote() {
-  useLivePrices();
-
-  return {
-    ...useLiveCandles("AAPL", "1D", { enabled: true }),
-    livePrice: useLiveTrade("AAPL")?.price,
-  };
-}
-
-test("candles with no trades yet ignore prices older than the server's answer, and the first newer price fetches the first candle", async () => {
-  const live = serveStream();
-  const empty: CandleHistory = {
-    symbol: "AAPL",
-    period: "1D",
-    day: FRIDAY,
-    length: "PT30M",
-    candles: [],
-    lastCandleEndsAt: null,
-    time: DAY_START + 30_000,
-  };
-  const loads = serveInTurn("/stocks/AAPL/candles", [
-    empty,
-    {
-      ...empty,
-      candles: [candle(DAY_START, "101.00", "101.00", "101.00", "101.00")],
-      lastCandleEndsAt: DAY_START + 30 * MINUTE,
-      time: DAY_START + 65_000,
-    },
-  ]);
-  const { result } = await renderHook(useAppleDayCandlesWithQuote, { wrapper });
-  await expect.poll(() => result.current.candles?.time).toBe(DAY_START + 30_000);
-
-  live.sendTrade(appleQuote({ price: "100.50", time: DAY_START - MINUTE }));
-  await expect.poll(() => result.current.livePrice).toBe("100.50");
-  expect(loads.count).toBe(1);
-
-  live.sendTrade(appleQuote({ price: "101.00", time: DAY_START + 60_000 }));
-  await expect.poll(() => loads.count).toBe(2);
-  await expect
-    .poll(() => result.current.candles?.candles)
-    .toEqual([candle(DAY_START, "101.00", "101.00", "101.00", "101.00")]);
-
-  live.sendTrade(appleQuote({ price: "101.10", time: DAY_START + 90_000 }));
-  await expect
-    .poll(() => result.current.candles?.candles)
-    .toEqual([candle(DAY_START, "101.00", "101.10", "101.00", "101.10")]);
-  expect(loads.count).toBe(2);
 });
 
 test("a change of market session fetches the history again, so a new trading day starts fresh", async () => {

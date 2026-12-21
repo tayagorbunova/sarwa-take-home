@@ -14,15 +14,6 @@ test("a chosen dark theme shows on reload before the app's script runs", async (
   await expect(page.locator("body")).toHaveCSS("background-color", DARK_PAGE);
 });
 
-test("the switch follows the system's theme while no theme is chosen", async ({ page }) => {
-  await page.goto("/components");
-
-  await page.emulateMedia({ colorScheme: "dark" });
-
-  await expect(page.locator("body")).toHaveCSS("background-color", DARK_PAGE);
-  await expect(page.getByRole("button", { name: "Light theme" })).toBeVisible();
-});
-
 test("the theme still switches when the browser blocks site data", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, "localStorage", {

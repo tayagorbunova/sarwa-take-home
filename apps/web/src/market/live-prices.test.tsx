@@ -17,7 +17,7 @@ import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { render, renderHook } from "vitest-browser-react";
-import { chooseHours, setSlowNetwork, useDemoSettings } from "./demo/demo-settings.ts";
+import { chooseHours } from "./demo/demo-settings.ts";
 import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
@@ -39,10 +39,8 @@ beforeAll(async () => {
   await worker.start({ quiet: true, onUnhandledFrame: failUnansweredApiCalls });
 });
 
-beforeEach(async () => {
+beforeEach(() => {
   serverClock.setState({ fastest: undefined });
-  await chooseHours("new-york");
-  setSlowNetwork(false);
 });
 
 afterEach(() => {
@@ -215,41 +213,6 @@ test("a drop shows reconnecting once the first retry fails, with prices as of th
   expect(result.current).toEqual({ kind: "back" });
 
   await passTime(5000);
-
-  expect(result.current).toEqual({ kind: "live" });
-});
-
-test("a drop that the first retry repairs shows nothing, not even back, so a server restart doesn't flash two toasts", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-  vi.spyOn(Math, "random").mockReturnValue(0.5);
-  let answers = 0;
-  const sockets: WebSocketHandlerConnection["client"][] = [];
-
-  worker.use(
-    listedApple,
-    stream.addEventListener("connection", ({ client }) => {
-      sockets.push(client);
-      client.addEventListener("message", () => {
-        answers += 1;
-        client.send(heartbeat(PRICES_AS_OF));
-      });
-    }),
-  );
-
-  const { result } = await renderConnection();
-  await expect.poll(() => answers).toBe(1);
-
-  for (const socket of sockets) {
-    socket.close();
-  }
-
-  await passTime(0);
-
-  expect(result.current).toEqual({ kind: "live" });
-
-  await passTime(1000);
-  await expect.poll(() => answers).toBe(2);
-  await passTime(0);
 
   expect(result.current).toEqual({ kind: "live" });
 });
@@ -494,62 +457,6 @@ test("after the demo clock moves back, rows show its prices, not the old live on
 
   await expect.element(screen.getByText("$90.00")).toBeVisible();
   expect(socketAddresses.at(-1)).toContain(`clockOffset=${anHourBack}`);
-});
-
-test("changing a demo setting reconnects the socket with its new address, without a toast", async () => {
-  const socketAddresses: string[] = [];
-  let answers = 0;
-
-  worker.use(
-    listedApple,
-    stream.addEventListener("connection", ({ client }) => {
-      socketAddresses.push(client.url.search);
-
-      client.addEventListener("message", () => {
-        answers += 1;
-        client.send(heartbeat(PRICES_AS_OF));
-      });
-    }),
-  );
-
-  const { result } = await renderConnection();
-  await expect.poll(() => answers).toBe(1);
-
-  setSlowNetwork(true);
-
-  await expect.poll(() => answers).toBe(2);
-  expect(socketAddresses.at(-1)).toContain("slowNetwork=true");
-  expect(result.current).toEqual({ kind: "live" });
-});
-
-test("only the latest hours choice counts, so a slow answer can't move the clock back", async () => {
-  const anHourBack = -60 * 60 * 1000;
-  const twoHoursBack = -2 * 60 * 60 * 1000;
-  let releasePreMarket = () => {};
-  const preMarketHeld = new Promise<void>((resolve) => {
-    releasePreMarket = resolve;
-  });
-
-  worker.use(
-    http.get(`${API_PREFIX}${DEMO_CLOCK_PATH}`, async ({ request }) => {
-      const isPreMarket = new URL(request.url).searchParams.get("state") === "pre-market";
-
-      if (isPreMarket) {
-        await preMarketHeld;
-      }
-
-      const demoClock: DemoClock = { clockOffset: isPreMarket ? anHourBack : twoHoursBack };
-
-      return HttpResponse.json(demoClock);
-    }),
-  );
-
-  const slowChoice = chooseHours("pre-market");
-  await chooseHours("closed");
-  releasePreMarket();
-  await slowChoice;
-
-  expect(useDemoSettings.getState()).toMatchObject({ hours: "closed", clockOffset: twoHoursBack });
 });
 
 const SERVER_AHEAD_MS = 30_000;

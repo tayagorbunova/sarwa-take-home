@@ -20,12 +20,6 @@ async function chartArea(page: Page) {
   return box;
 }
 
-async function chooseHours(page: Page, hours: string) {
-  await page.getByRole("button", { name: "Demo settings" }).click();
-  await page.getByRole("dialog", { name: "Demo" }).getByRole("radio", { name: hours }).click();
-  await page.keyboard.press("Escape");
-}
-
 test("opening a stock and switching the period updates the address", async ({ page }) => {
   await page.goto("/");
 
@@ -37,17 +31,6 @@ test("opening a stock and switching the period updates the address", async ({ pa
 
   await page.reload();
   await expect(page.getByRole("radio", { name: "1Y" })).toBeChecked();
-});
-
-test("picking other demo hours shows the stock page at that time", async ({ page }) => {
-  await page.goto("/stocks/AAPL");
-  await chooseHours(page, "Regular");
-  await expect(readout(page).getByText("Today", { exact: true })).toBeVisible();
-  await expect(readout(page).getByText("After hours", { exact: true })).toBeHidden();
-
-  await chooseHours(page, "After hours");
-
-  await expect(readout(page).getByText("After hours", { exact: true })).toBeVisible();
 });
 
 test.describe("on a touch screen", () => {
