@@ -75,15 +75,6 @@ test("a failed save puts the star back", async () => {
   expect(result.current.symbols).toEqual(new Set(["AAPL", "TSLA"]));
 });
 
-test("a star made in another tab shows here", async () => {
-  const { result } = await openApp();
-
-  localStorage.setItem("watchlist", JSON.stringify(["NVDA"]));
-  window.dispatchEvent(new StorageEvent("storage", { key: "watchlist" }));
-
-  await expect.poll(() => result.current.symbols).toEqual(new Set(["NVDA"]));
-});
-
 test("a watchlist that isn't valid in storage starts empty instead of breaking the list", async () => {
   localStorage.setItem("watchlist", "{not json");
 

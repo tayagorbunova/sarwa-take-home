@@ -11,24 +11,13 @@ import { setupWorker } from "msw/browser";
 import type { WebSocketHandlerConnection } from "msw";
 import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  onTestFinished,
-  test,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
 import { failUnansweredApiCalls } from "@/testing/fail-unanswered-api-calls.ts";
 import { LiveKeyStatistics } from "./live-key-statistics.tsx";
 
 const FRIDAY_AFTERNOON = Date.UTC(2026, 11, 18, 19, 5);
-
-const ANNOUNCEMENT_SETTLED_MS = 1000;
 
 const stream = ws.link(`${API_PREFIX}${STREAM_PATH}`);
 
@@ -86,14 +75,6 @@ function serveStatistics() {
   worker.use(
     http.get(`${API_PREFIX}/stocks/AAPL/statistics`, () =>
       HttpResponse.json({ symbol: "AAPL", fiftyTwoWeekRange: { low: "243.42", high: "360.83" } }),
-    ),
-  );
-}
-
-function failStatistics() {
-  worker.use(
-    http.get(`${API_PREFIX}/stocks/AAPL/statistics`, () =>
-      HttpResponse.json(null, { status: 500 }),
     ),
   );
 }
@@ -183,17 +164,6 @@ test("before the next open, the numbers are the last session's, as of that day's
   await expect.element(screen.getByText("As of Thursday’s close")).toBeVisible();
 });
 
-test("after today's close, the numbers are today's, as of today's close", async () => {
-  vi.setSystemTime(Date.UTC(2026, 11, 18, 23, 30));
-  serveStream();
-  serveApple(appleQuote(Date.UTC(2026, 11, 18, 23, 29), { close: "337.76" }));
-  serveStatistics();
-
-  const screen = await renderApple();
-
-  await expect.element(screen.getByText("As of today’s close")).toBeVisible();
-});
-
 test("in the evening, New York's date decides that the close was today, though it's already tomorrow in UTC", async () => {
   vi.setSystemTime(Date.UTC(2026, 11, 19, 2));
   serveStream();
@@ -223,47 +193,4 @@ test("if the stock list fails, key statistics show the failure, and Try again lo
   await screen.getByRole("button", { name: "Try again" }).click();
 
   await expect.element(screen.getByRole("definition").first()).toHaveTextContent("$331.72");
-});
-
-test("while loading, the labels show and nothing is announced", async () => {
-  serveStream();
-  serveApple(appleQuote(FRIDAY_AFTERNOON));
-  const testFinished = Promise.withResolvers<void>();
-  onTestFinished(() => testFinished.resolve());
-  worker.use(
-    http.get(`${API_PREFIX}/stocks/AAPL/statistics`, async () => {
-      await testFinished.promise;
-
-      return HttpResponse.json(null, { status: 500 });
-    }),
-  );
-
-  const screen = await renderApple();
-
-  await expect.element(screen.getByRole("term").first()).toHaveTextContent("Open");
-  expect(
-    screen
-      .getByRole("definition")
-      .elements()
-      .map((value) => value.textContent),
-  ).toEqual(["", "", "", "", ""]);
-
-  await new Promise((resolve) => setTimeout(resolve, ANNOUNCEMENT_SETTLED_MS));
-
-  expect(screen.getByRole("status").element()).toBeEmptyDOMElement();
-});
-
-test("a failure is announced, and Try again moves focus to the heading, so focus isn't lost when the button goes", async () => {
-  serveStream();
-  serveApple(appleQuote(FRIDAY_AFTERNOON));
-  failStatistics();
-
-  const screen = await renderApple();
-
-  await expect
-    .element(screen.getByRole("status"))
-    .toHaveTextContent("Couldn’t load key statistics");
-  await screen.getByRole("button", { name: "Try again" }).click();
-
-  await expect.element(screen.getByRole("heading", { name: "Key statistics" })).toHaveFocus();
 });

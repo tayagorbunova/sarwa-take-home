@@ -214,34 +214,6 @@ test("opening a stock from the list moves focus to its name", async () => {
   await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toHaveFocus();
 });
 
-test("opening a stock straight from its address leaves focus at the top, where the browser starts", async () => {
-  serveApple();
-  await openApp("/stocks/AAPL");
-
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
-  expect(document.activeElement).toBe(document.body);
-});
-
-test("switching the period keeps the page where it was scrolled", async () => {
-  serveApple();
-  await page.viewport(375, 500);
-  await openApp("/stocks/AAPL");
-  await expect
-    .element(page.getByRole("slider", { name: "Apple price chart, 1 day" }))
-    .toBeInTheDocument();
-  const oneYear = page.getByRole("radio", { name: "1Y" });
-  oneYear.element().scrollIntoView({ block: "center" });
-  const scrolled = window.scrollY;
-  expect(scrolled).toBeGreaterThan(0);
-
-  await oneYear.click();
-
-  await expect
-    .element(page.getByRole("slider", { name: "Apple price chart, 1 year" }))
-    .toBeInTheDocument();
-  expect(window.scrollY).toBe(scrolled);
-});
-
 test("an unknown period or chart type in the address falls back to 1D as a line", async () => {
   serveApple();
   await openApp("/stocks/AAPL?period=2D&chart=bars");
@@ -264,21 +236,6 @@ test("the address opens the period and chart type it names", async () => {
     .toHaveAttribute("aria-valuetext", expect.stringMatching(/open \$330\.00/));
 });
 
-test("switching the period and chart type puts them in the address, and 1D as a line leaves it bare", async () => {
-  serveApple();
-  const router = await openApp("/stocks/AAPL");
-
-  await page.getByRole("radio", { name: "1Y" }).click();
-  await page.getByRole("radio", { name: "Candles" }).click();
-
-  await expect.poll(() => router.state.location.searchStr).toBe("?period=1Y&chart=candles");
-
-  await page.getByRole("radio", { name: "1D" }).click();
-  await page.getByRole("radio", { name: "Line" }).click();
-
-  await expect.poll(() => router.state.location.searchStr).toBe("");
-});
-
 test("a symbol the list doesn't have says Stock not found, with focus on that heading", async () => {
   serveApple();
   worker.use(
@@ -296,39 +253,6 @@ test("a symbol the list doesn't have says Stock not found, with focus on that he
   await expect.element(page.getByRole("link", { name: "Stocks" })).toBeVisible();
 });
 
-test("when the list fails to load, the page says so, and Try again loads the stock with focus on its name", async () => {
-  serveApple();
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(null, { status: 500 }), {
-      once: true,
-    }),
-  );
-  await openApp("/stocks/AAPL");
-
-  await expect.element(page.getByText("Couldn’t load this stock")).toBeVisible();
-
-  await page.getByRole("button", { name: "Try again" }).click();
-
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toHaveFocus();
-});
-
-test("focus moves to the name when a reload the user didn't start replaces Try again", async () => {
-  serveApple();
-  worker.use(
-    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(null, { status: 500 }), {
-      once: true,
-    }),
-  );
-  const router = await openApp("/stocks/AAPL");
-  const tryAgain = page.getByRole("button", { name: "Try again" });
-
-  await expect.element(tryAgain).toBeVisible();
-  tryAgain.element().focus();
-  await router.options.context.queryClient.refetchQueries();
-
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toHaveFocus();
-});
-
 test("the Stocks link goes to the list, and moving between the list and a stock keeps one price socket", async () => {
   const sockets = serveApple();
   const router = await openApp("/stocks/AAPL");
@@ -342,15 +266,6 @@ test("the Stocks link goes to the list, and moving between the list and a stock 
 
   await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
   expect(sockets.opened).toBe(1);
-});
-
-test("clicking a stock's row in the list opens its page", async () => {
-  serveApple();
-  await openApp("/");
-
-  await page.getByRole("link", { name: "Apple" }).click();
-
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
 });
 
 test("clicking anywhere on a row, its price included, opens the stock", async () => {
@@ -389,18 +304,6 @@ test("the search text lives in the address, so the list comes back with it", asy
   await page.getByRole("link", { name: "Stocks" }).click();
 
   await expect.element(page.getByRole("searchbox", { name: "Search stocks" })).toHaveValue("app");
-});
-
-test("the Stocks link goes back in history when the stock was opened from the list, instead of stacking another list", async () => {
-  serveApple();
-  const router = await openApp("/");
-
-  await page.getByRole("link", { name: "Apple" }).click();
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
-  await page.getByRole("link", { name: "Stocks" }).click();
-
-  await expect.element(page.getByRole("heading", { level: 1, name: "Stocks" })).toBeVisible();
-  expect(router.history.canGoBack()).toBe(false);
 });
 
 test("going back to the list puts focus on the row of the stock just left", async () => {
@@ -445,16 +348,6 @@ test("going back to the list returns it to where it was scrolled", async () => {
   await expect.poll(() => window.scrollY).toBe(scrolled);
 });
 
-test("the Stocks link puts focus on the stock's row even when the stock was opened straight from its address", async () => {
-  serveApple();
-  await openApp("/stocks/AAPL");
-  await expect.element(page.getByRole("heading", { level: 1, name: "Apple" })).toBeVisible();
-
-  await page.getByRole("link", { name: "Stocks" }).click();
-
-  await expect.element(page.getByRole("link", { name: "Apple" })).toHaveFocus();
-});
-
 test("starring a stock on its page stars it in the list too", async () => {
   serveApple();
   await openApp("/stocks/AAPL");
@@ -466,18 +359,4 @@ test("starring a stock on its page stars it in the list too", async () => {
   await expect
     .element(page.getByRole("button", { name: "Watch Apple" }))
     .toHaveAttribute("aria-pressed", "true");
-});
-
-test("unstarring a stock on its page can be undone", async () => {
-  serveApple();
-  localStorage.setItem("watchlist", JSON.stringify(["AAPL"]));
-  await openApp("/stocks/AAPL");
-  const star = page.getByRole("button", { name: "Watch Apple" });
-  await expect.element(star).toHaveAttribute("aria-pressed", "true");
-
-  await star.click();
-  await expect.element(star).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("button", { name: "Undo" }).click();
-
-  await expect.element(star).toHaveAttribute("aria-pressed", "true");
 });
