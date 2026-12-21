@@ -1,4 +1,5 @@
 import type { Session } from "@sarwa-take-home/contracts";
+import { LRUCache } from "lru-cache";
 import {
   latestTradingDay,
   sessionIn,
@@ -10,29 +11,27 @@ import {
 import { itemAt } from "./item-at.ts";
 import { gaussian, textSeed, uniform } from "./random.ts";
 import { REAL_CLOSE_DATE, type SimulatedStock } from "./stocks.ts";
-import { SESSION_VARIANCE_SHARES, sessionPaces, varianceRates } from "./trading-activity.ts";
+import { SESSION_VARIANCE_SHARES, sessionPaces } from "./trading-activity.ts";
 
 const PRICE_SEED = 20_261_218;
 
 const SALT = {
   dailyStep: 1,
   evening: 2,
-  open: 3,
-  high: 4,
-  low: 5,
-  highSecond: 6,
-  lowSecond: 7,
-  beforeOpen: 8,
-  regular: [9, 10, 11],
-  afterClose: 12,
-  trade: 13,
-  volume: 14,
-  tradeOffset: 15,
+  minute: 3,
+  second: 4,
+  trade: 5,
+  volume: 6,
+  tradeOffset: 7,
 } as const;
 
 const SECOND_MS = 1000;
 
+const MINUTE_MS = 60 * SECOND_MS;
+
 const CENTS_PER_DOLLAR = 100;
+
+const DAY_PATHS_CACHED = 8;
 
 export type StockModel = {
   stock: SimulatedStock;
@@ -41,8 +40,8 @@ export type StockModel = {
   logCloses: Float64Array;
   eveningSpread: number;
   paces: Record<Session, number>;
-  rates: Record<Session, number>;
   tradeOffset: number;
+  dayPaths: LRUCache<number, Float64Array, TradingDay>;
 };
 
 export type Trade = {
@@ -56,29 +55,6 @@ export type RegularPrices = {
   high: number;
   low: number;
   close: number;
-  highSecond: number;
-  lowSecond: number;
-};
-
-type Piece = {
-  end: number;
-  rate: number;
-};
-
-type Segment = {
-  salt: number;
-  from: number;
-  to: number;
-  startValue: number;
-  endValue: number;
-  pieces: readonly Piece[];
-  limit: (value: number) => number;
-  endIsTrade: boolean;
-};
-
-type Node = {
-  value: number;
-  variance: number;
 };
 
 function dayIndexOf(date: string) {
@@ -91,16 +67,12 @@ function dayIndexOf(date: string) {
   return day.index;
 }
 
-export function toCents(logPrice: number) {
+function toCents(logPrice: number) {
   return Math.round(Math.exp(logPrice) * CENTS_PER_DOLLAR);
 }
 
-function toLog(cents: number) {
-  return Math.log(cents / CENTS_PER_DOLLAR);
-}
-
 function wholeCents(logPrice: number) {
-  return toLog(toCents(logPrice));
+  return Math.log(toCents(logPrice) / CENTS_PER_DOLLAR);
 }
 
 function buildLogCloses(seed: number, stock: SimulatedStock, firstDay: number) {
@@ -124,42 +96,6 @@ function buildLogCloses(seed: number, stock: SimulatedStock, firstDay: number) {
   return logCloses;
 }
 
-export function buildStockModel(stock: SimulatedStock): StockModel {
-  const seed = textSeed(`${PRICE_SEED}:${stock.symbol}`);
-  const firstDay = dayIndexOf(stock.firstSession.date);
-
-  return {
-    stock,
-    seed,
-    firstDay,
-    logCloses: buildLogCloses(seed, stock, firstDay),
-    eveningSpread: stock.dailyVolatility * Math.sqrt(SESSION_VARIANCE_SHARES["after-hours"]),
-    paces: sessionPaces(stock),
-    rates: varianceRates(stock),
-    tradeOffset: 1 + Math.floor(uniform(seed, SALT.tradeOffset, 0, 0) * (SECOND_MS - 1)),
-  };
-}
-
-function seconds(time: number) {
-  return time / SECOND_MS;
-}
-
-function openingAuction(day: TradingDay) {
-  return seconds(day.regularOpen) + 1;
-}
-
-function closingAuction(day: TradingDay) {
-  return seconds(day.regularClose);
-}
-
-function firstSecond(model: StockModel, day: TradingDay) {
-  return day.index === model.firstDay ? openingAuction(day) : seconds(day.start) + 1;
-}
-
-function lastSecond(day: TradingDay) {
-  return seconds(day.end);
-}
-
 function logClose(model: StockModel, dayIndex: number) {
   return itemAt(model.logCloses, dayIndex);
 }
@@ -170,251 +106,126 @@ function logEvening(model: StockModel, dayIndex: number) {
   return logClose(model, dayIndex) + model.eveningSpread * noise;
 }
 
-function beforeOpenPieces(model: StockModel, day: TradingDay): Piece[] {
-  return [
-    { end: seconds(day.preMarketOpen), rate: model.rates.overnight },
-    { end: openingAuction(day), rate: model.rates["pre-market"] },
+function minuteOf(day: TradingDay, time: number) {
+  return (time - day.start) / MINUTE_MS;
+}
+
+function minuteVariances(stock: SimulatedStock, day: TradingDay) {
+  const variances = new Float64Array(minuteOf(day, day.end));
+  const sessions: { session: Session; from: number; to: number }[] = [
+    { session: "overnight", from: day.start, to: day.preMarketOpen },
+    { session: "pre-market", from: day.preMarketOpen, to: day.regularOpen },
+    { session: "regular", from: day.regularOpen, to: day.regularClose },
+    { session: "after-hours", from: day.regularClose, to: day.end },
   ];
-}
 
-function varianceUntil(from: number, pieces: readonly Piece[], second: number) {
-  let total = 0;
-  let pieceStart = from;
+  for (const { session, from, to } of sessions) {
+    const first = minuteOf(day, from);
+    const end = minuteOf(day, to);
+    const share = SESSION_VARIANCE_SHARES[session] / (end - first);
 
-  for (const piece of pieces) {
-    if (second <= piece.end) {
-      return total + (second - pieceStart) * piece.rate;
-    }
-
-    total += (piece.end - pieceStart) * piece.rate;
-    pieceStart = piece.end;
+    variances.fill(stock.dailyVolatility ** 2 * share, first, end);
   }
 
-  return total;
+  return variances;
 }
 
-function regularVariance(model: StockModel, day: TradingDay) {
-  return (closingAuction(day) - openingAuction(day)) * model.rates.regular;
-}
-
-function logOpen(model: StockModel, day: TradingDay) {
-  if (day.index === model.firstDay) {
-    return Math.log(model.stock.firstSession.open);
-  }
-
-  const before = varianceUntil(
-    seconds(day.start),
-    beforeOpenPieces(model, day),
-    openingAuction(day),
-  );
-  const after = regularVariance(model, day);
-  const from = logEvening(model, day.index - 1);
-  const to = logClose(model, day.index);
-  const mean = from + ((to - from) * before) / (before + after);
-  const spread = Math.sqrt((before * after) / (before + after));
-
-  return wholeCents(mean + spread * gaussian(model.seed, SALT.open, day.index, 0));
-}
-
-function bridgeExtreme(
-  start: number,
-  end: number,
-  variance: number,
-  chance: number,
-  side: "high" | "low",
+function bridge(
+  path: Float64Array,
+  variances: Float64Array,
+  span: { first: number; last: number },
+  noise: (minute: number) => number,
 ) {
-  const reach = Math.sqrt((start - end) ** 2 - 2 * variance * Math.log(chance));
-  const direction = side === "high" ? 1 : -1;
+  const start = itemAt(path, span.first);
+  const steps = span.last - span.first;
+  const walk = new Float64Array(steps + 1);
+  const elapsed = new Float64Array(steps + 1);
 
-  return (start + end + direction * reach) / 2;
-}
-
-function innerSecond(model: StockModel, day: TradingDay, salt: number) {
-  const first = openingAuction(day) + 1;
-  const count = closingAuction(day) - first;
-
-  return first + Math.floor(uniform(model.seed, salt, day.index, 0) * count);
-}
-
-function neighbourSecond(day: TradingDay, second: number) {
-  return second + 1 < closingAuction(day) ? second + 1 : second - 1;
-}
-
-export function regularPrices(model: StockModel, day: TradingDay): RegularPrices {
-  const open = logOpen(model, day);
-  const close = logClose(model, day.index);
-  const variance = regularVariance(model, day);
-  const highChance = 1 - uniform(model.seed, SALT.high, day.index, 0);
-  const lowChance = 1 - uniform(model.seed, SALT.low, day.index, 0);
-  const highSecond = innerSecond(model, day, SALT.highSecond);
-  const lowSecond = innerSecond(model, day, SALT.lowSecond);
-
-  return {
-    open,
-    high: wholeCents(bridgeExtreme(open, close, variance, highChance, "high")),
-    low: wholeCents(bridgeExtreme(open, close, variance, lowChance, "low")),
-    close,
-    highSecond,
-    lowSecond: lowSecond === highSecond ? neighbourSecond(day, highSecond) : lowSecond,
-  };
-}
-
-function foldInto(low: number, high: number) {
-  const width = high - low;
-
-  return (value: number) => {
-    if (width === 0) {
-      return low;
-    }
-
-    const shifted = (((value - low) % (2 * width)) + 2 * width) % (2 * width);
-
-    return low + (shifted > width ? 2 * width - shifted : shifted);
-  };
-}
-
-function unlimited(value: number) {
-  return value;
-}
-
-function regularSegments(model: StockModel, day: TradingDay): Segment[] {
-  const prices = regularPrices(model, day);
-  const pins = [
-    { second: openingAuction(day), value: prices.open },
-    { second: prices.highSecond, value: prices.high },
-    { second: prices.lowSecond, value: prices.low },
-    { second: closingAuction(day), value: prices.close },
-  ].sort((first, second) => first.second - second.second);
-  const limit = foldInto(prices.low, prices.high);
-
-  return pins.slice(1).map((pin, index) => {
-    const previous = itemAt(pins, index);
-
-    return {
-      salt: itemAt(SALT.regular, index),
-      from: previous.second,
-      to: pin.second,
-      startValue: previous.value,
-      endValue: pin.value,
-      pieces: [{ end: pin.second, rate: model.rates.regular }],
-      limit,
-      endIsTrade: true,
-    };
-  });
-}
-
-function beforeOpenSegment(model: StockModel, day: TradingDay, open: number): Segment {
-  const common = {
-    salt: SALT.beforeOpen,
-    to: openingAuction(day),
-    endValue: open,
-    limit: unlimited,
-    endIsTrade: true,
-  };
-
-  if (day.index === model.firstDay) {
-    return {
-      ...common,
-      from: openingAuction(day) - 1,
-      startValue: open,
-      pieces: [{ end: openingAuction(day), rate: 0 }],
-    };
+  for (let step = 1; step <= steps; step += 1) {
+    const minute = span.first + step - 1;
+    const variance = itemAt(variances, minute);
+    walk[step] = itemAt(walk, step - 1) + Math.sqrt(variance) * noise(minute);
+    elapsed[step] = itemAt(elapsed, step - 1) + variance;
   }
 
-  return {
-    ...common,
-    from: seconds(day.start),
-    startValue: logEvening(model, day.index - 1),
-    pieces: beforeOpenPieces(model, day),
-  };
-}
+  const miss = itemAt(walk, steps) - (itemAt(path, span.last) - start);
 
-function daySegments(model: StockModel, day: TradingDay): Segment[] {
-  const regular = regularSegments(model, day);
-  const afterClose: Segment = {
-    salt: SALT.afterClose,
-    from: closingAuction(day),
-    to: lastSecond(day),
-    startValue: logClose(model, day.index),
-    endValue: logEvening(model, day.index),
-    pieces: [{ end: lastSecond(day), rate: model.rates["after-hours"] }],
-    limit: unlimited,
-    endIsTrade: false,
-  };
-
-  return [beforeOpenSegment(model, day, itemAt(regular, 0).startValue), ...regular, afterClose];
-}
-
-function bridgeMiddle(
-  model: StockModel,
-  day: TradingDay,
-  segment: Segment,
-  middle: number,
-  ends: { start: Node; end: Node },
-): Node {
-  const variance = varianceUntil(segment.from, segment.pieces, segment.from + middle);
-  const span = ends.end.variance - ends.start.variance;
-  const weight = (variance - ends.start.variance) / span;
-  const spread = Math.sqrt(
-    ((variance - ends.start.variance) * (ends.end.variance - variance)) / span,
-  );
-  const noise = gaussian(model.seed, segment.salt, day.index, middle);
-  const value = ends.start.value + weight * (ends.end.value - ends.start.value) + spread * noise;
-
-  return { value, variance };
-}
-
-function segmentEnds(segment: Segment) {
-  const length = segment.to - segment.from;
-
-  return {
-    length,
-    start: { value: segment.startValue, variance: 0 },
-    end: {
-      value: segment.endValue,
-      variance: varianceUntil(segment.from, segment.pieces, segment.to),
-    },
-  };
-}
-
-function valuesBetween(
-  model: StockModel,
-  day: TradingDay,
-  segment: Segment,
-  range: { first: number; last: number },
-) {
-  const ends = segmentEnds(segment);
-  const values = new Float64Array(range.last - range.first + 1);
-  const pending = [{ low: 0, high: ends.length, start: ends.start, end: ends.end }];
-
-  for (let span = pending.pop(); span; span = pending.pop()) {
-    if (span.low >= range.first && span.low <= range.last) {
-      values[span.low - range.first] = segment.limit(span.start.value);
-    }
-
-    if (span.high >= range.first && span.high <= range.last) {
-      values[span.high - range.first] = segment.limit(span.end.value);
-    }
-
-    if (span.high - span.low < 2 || span.high <= range.first || span.low >= range.last) {
-      continue;
-    }
-
-    const middle = (span.low + span.high) >>> 1;
-    const node = bridgeMiddle(model, day, segment, middle, span);
-    pending.push({ low: span.low, high: middle, start: span.start, end: node });
-    pending.push({ low: middle, high: span.high, start: node, end: span.end });
+  for (let step = 1; step < steps; step += 1) {
+    const share = itemAt(elapsed, step) / itemAt(elapsed, steps);
+    path[span.first + step] = start + itemAt(walk, step) - share * miss;
   }
+}
 
-  return values;
+function buildDayPath(model: StockModel, day: TradingDay) {
+  const open = minuteOf(day, day.regularOpen);
+  const close = minuteOf(day, day.regularClose);
+  const last = minuteOf(day, day.end);
+  const path = new Float64Array(last + 1);
+  const variances = minuteVariances(model.stock, day);
+  const noise = (minute: number) => gaussian(model.seed, SALT.minute, day.index, minute);
+  const isListingDay = day.index === model.firstDay;
+  const first = isListingDay ? open : 0;
+
+  path[first] = isListingDay
+    ? wholeCents(Math.log(model.stock.firstSession.open))
+    : logEvening(model, day.index - 1);
+  path[close] = logClose(model, day.index);
+  path[last] = logEvening(model, day.index);
+  bridge(path, variances, { first, last: close }, noise);
+  bridge(path, variances, { first: close, last }, noise);
+
+  return path;
+}
+
+export function buildStockModel(stock: SimulatedStock): StockModel {
+  const seed = textSeed(`${PRICE_SEED}:${stock.symbol}`);
+  const firstDay = dayIndexOf(stock.firstSession.date);
+
+  const model: StockModel = {
+    stock,
+    seed,
+    firstDay,
+    logCloses: buildLogCloses(seed, stock, firstDay),
+    eveningSpread: stock.dailyVolatility * Math.sqrt(SESSION_VARIANCE_SHARES["after-hours"]),
+    paces: sessionPaces(stock),
+    tradeOffset: 1 + Math.floor(uniform(seed, SALT.tradeOffset, 0, 0) * (SECOND_MS - 1)),
+    dayPaths: new LRUCache({
+      max: DAY_PATHS_CACHED,
+      memoMethod: (_index, _stale, { context }) => buildDayPath(model, context),
+    }),
+  };
+
+  return model;
+}
+
+function dayPath(model: StockModel, day: TradingDay) {
+  return model.dayPaths.memo(day.index, { context: day });
+}
+
+function openingAuction(day: TradingDay) {
+  return day.regularOpen / SECOND_MS + 1;
+}
+
+function closingAuction(day: TradingDay) {
+  return day.regularClose / SECOND_MS;
+}
+
+function firstSecond(model: StockModel, day: TradingDay) {
+  return day.index === model.firstDay ? openingAuction(day) : day.start / SECOND_MS + 1;
 }
 
 function tradeTime(model: StockModel, second: number) {
   return second * SECOND_MS - model.tradeOffset;
 }
 
-function isTrade(model: StockModel, day: TradingDay, second: number, segment: Segment) {
-  if (second === segment.to && segment.endIsTrade) {
+function isRegularMinute(day: TradingDay, second: number) {
+  const time = second * SECOND_MS;
+
+  return time > day.regularOpen && time <= day.regularClose && time % MINUTE_MS === 0;
+}
+
+function isTrade(model: StockModel, day: TradingDay, second: number) {
+  if (second === openingAuction(day) || isRegularMinute(day, second)) {
     return true;
   }
 
@@ -423,10 +234,34 @@ function isTrade(model: StockModel, day: TradingDay, second: number, segment: Se
   return uniform(model.seed, SALT.trade, second, 0) < model.paces[session];
 }
 
-function tradeAt(model: StockModel, day: TradingDay, second: number, logPrice: number): Trade {
+function logPriceAt(model: StockModel, day: TradingDay, second: number) {
+  if (second === closingAuction(day)) {
+    return logClose(model, day.index);
+  }
+
+  const path = dayPath(model, day);
+  const time = second === openingAuction(day) ? day.regularOpen : second * SECOND_MS;
+  const position = minuteOf(day, time);
+  const minute = Math.floor(position);
+  const before = itemAt(path, minute);
+
+  if (position === minute) {
+    return before;
+  }
+
+  const after = itemAt(path, minute + 1);
+
+  return before + uniform(model.seed, SALT.second, day.index, second) * (after - before);
+}
+
+function tradeAt(model: StockModel, day: TradingDay, second: number): Trade {
   const time = tradeTime(model, second);
 
-  return { time, cents: toCents(logPrice), session: sessionIn(day, time) };
+  return {
+    time,
+    cents: toCents(logPriceAt(model, day, second)),
+    session: sessionIn(day, time),
+  };
 }
 
 function secondsBetween(model: StockModel, day: TradingDay, from: number, to: number) {
@@ -435,7 +270,7 @@ function secondsBetween(model: StockModel, day: TradingDay, from: number, to: nu
       firstSecond(model, day),
       Math.floor((from + model.tradeOffset) / SECOND_MS) + 1,
     ),
-    last: Math.min(lastSecond(day), Math.floor((to + model.tradeOffset) / SECOND_MS)),
+    last: Math.min(day.end / SECOND_MS, Math.floor((to + model.tradeOffset) / SECOND_MS)),
   };
 }
 
@@ -451,39 +286,19 @@ export function forEachTrade(
 
   const range = secondsBetween(model, day, window.from, window.to);
 
-  for (const segment of daySegments(model, day)) {
-    const first = Math.max(range.first, segment.from + 1);
-    const last = Math.min(range.last, segment.to);
-
-    if (first > last) {
-      continue;
-    }
-
-    const offsets = { first: first - segment.from, last: last - segment.from };
-    const values = valuesBetween(model, day, segment, offsets);
-
-    for (let second = first; second <= last; second += 1) {
-      if (isTrade(model, day, second, segment)) {
-        visit(tradeAt(model, day, second, itemAt(values, second - first)));
-      }
+  for (let second = range.first; second <= range.last; second += 1) {
+    if (isTrade(model, day, second)) {
+      visit(tradeAt(model, day, second));
     }
   }
 }
 
 function lastTradeInDay(model: StockModel, day: TradingDay, from: number, to: number) {
   const range = secondsBetween(model, day, from, to);
-  const segments = daySegments(model, day).reverse();
 
-  for (const segment of segments) {
-    const first = Math.max(range.first, segment.from + 1);
-
-    for (let second = Math.min(range.last, segment.to); second >= first; second -= 1) {
-      if (isTrade(model, day, second, segment)) {
-        const offset = second - segment.from;
-        const values = valuesBetween(model, day, segment, { first: offset, last: offset });
-
-        return tradeAt(model, day, second, itemAt(values, 0));
-      }
+  for (let second = range.last; second >= range.first; second -= 1) {
+    if (isTrade(model, day, second)) {
+      return tradeAt(model, day, second);
     }
   }
 
@@ -506,6 +321,29 @@ export function lastTrade(model: StockModel, time: number, after = -Infinity) {
   }
 
   return undefined;
+}
+
+export function regularPrices(model: StockModel, day: TradingDay, time: number): RegularPrices {
+  const path = dayPath(model, day);
+  const open = minuteOf(day, day.regularOpen);
+  const until = Math.min(time, day.regularClose);
+  const lastMinute = Math.floor(minuteOf(day, until + model.tradeOffset));
+  const minutes = path.subarray(open, lastMinute + 1);
+  const prices = {
+    open: toCents(itemAt(minutes, 0)),
+    high: toCents(Math.max(...minutes)),
+    low: toCents(Math.min(...minutes)),
+    close: toCents(itemAt(minutes, minutes.length - 1)),
+  };
+  const lastMinuteTrade = tradeTime(model, (day.start + lastMinute * MINUTE_MS) / SECOND_MS);
+
+  forEachTrade(model, day, { from: lastMinuteTrade, to: until }, (trade) => {
+    prices.high = Math.max(prices.high, trade.cents);
+    prices.low = Math.min(prices.low, trade.cents);
+    prices.close = trade.cents;
+  });
+
+  return prices;
 }
 
 export function openingAuctionTime(model: StockModel, day: TradingDay) {

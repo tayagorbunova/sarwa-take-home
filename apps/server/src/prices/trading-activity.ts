@@ -9,20 +9,15 @@ export const SESSION_VARIANCE_SHARES: Readonly<Record<Session, number>> = {
   "after-hours": 0.07,
 };
 
-const SESSION_SECONDS: Readonly<Record<Session, number>> = {
-  overnight: 8 * 3600,
-  "pre-market": 5.5 * 3600,
-  regular: 6.5 * 3600,
-  "after-hours": 4 * 3600,
-};
-
 const REGULAR_PACE = 18 / 35;
 
 const SECONDS_PER_MINUTE = 60;
 
-const OVERNIGHT_SHARES_PER_MINUTE = 144_600_000 / (8 * SECONDS_PER_MINUTE);
+const MINUTES_PER_HOUR = 60;
 
-const PRE_MARKET_SHARES_PER_MINUTE = 1_100_000_000 / (5.5 * SECONDS_PER_MINUTE);
+const OVERNIGHT_SHARES_PER_MINUTE = 144_600_000 / (8 * MINUTES_PER_HOUR);
+
+const PRE_MARKET_SHARES_PER_MINUTE = 1_100_000_000 / (5.5 * MINUTES_PER_HOUR);
 
 const OVERNIGHT_TRADING_RATIO = OVERNIGHT_SHARES_PER_MINUTE / PRE_MARKET_SHARES_PER_MINUTE;
 
@@ -57,17 +52,5 @@ export function sessionPaces(stock: SimulatedStock): Record<Session, number> {
     "pre-market": tradeChancePerSecond(preMarket),
     regular: REGULAR_PACE,
     "after-hours": tradeChancePerSecond(tradesPerMinute(stock.afterHoursActivity)),
-  };
-}
-
-export function varianceRates(stock: SimulatedStock): Record<Session, number> {
-  const daily = stock.dailyVolatility ** 2;
-
-  return {
-    overnight: (daily * SESSION_VARIANCE_SHARES.overnight) / SESSION_SECONDS.overnight,
-    "pre-market": (daily * SESSION_VARIANCE_SHARES["pre-market"]) / SESSION_SECONDS["pre-market"],
-    regular: (daily * SESSION_VARIANCE_SHARES.regular) / SESSION_SECONDS.regular,
-    "after-hours":
-      (daily * SESSION_VARIANCE_SHARES["after-hours"]) / SESSION_SECONDS["after-hours"],
   };
 }

@@ -72,7 +72,7 @@ function intradayCandles(model: StockModel, day: TradingDay, step: number, until
   const candles = new Map<number, CandleCents>();
 
   forEachTrade(model, day, { from: day.start, to: Math.min(until, day.end) }, (trade) => {
-    const time = day.start + (Math.ceil((trade.time - day.start) / step) - 1) * step;
+    const time = day.start + Math.floor((trade.time - day.start) / step) * step;
     addToCandle(candles, time, {
       time,
       end: Math.min(time + step, day.end),
