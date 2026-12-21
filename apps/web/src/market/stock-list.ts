@@ -1,6 +1,7 @@
 import { API_PREFIX, STOCKS_PATH, type StockList } from "@sarwa-take-home/contracts";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { type DemoSettings, useDemoSettings } from "./demo-settings.ts";
+import { recordServerTime, serverNow } from "./server-clock.ts";
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
 
@@ -13,17 +14,24 @@ async function fetchStocks(settings: ListSettings): Promise<StockList> {
     clockOffset: String(settings.clockOffset),
     slowNetwork: String(settings.slowNetwork),
   });
+  const sentAt = performance.now();
   const response = await fetch(`${API_PREFIX}${STOCKS_PATH}?${query}`);
+  const roundTrip = performance.now() - sentAt;
+  const receivedAt = Date.now();
 
   if (!response.ok) {
     throw new Error(`The stock list failed to load with status ${response.status}`);
   }
 
-  return response.json() as Promise<StockList>;
+  const list = (await response.json()) as StockList;
+
+  recordServerTime({ serverTime: list.time - settings.clockOffset, roundTrip, receivedAt });
+
+  return list;
 }
 
 function untilNextQuarterHour() {
-  return QUARTER_HOUR_MS - (Date.now() % QUARTER_HOUR_MS);
+  return QUARTER_HOUR_MS - (serverNow() % QUARTER_HOUR_MS);
 }
 
 function stockListQuery(settings: ListSettings) {
