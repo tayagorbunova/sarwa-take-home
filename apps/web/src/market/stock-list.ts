@@ -42,10 +42,24 @@ function stockListQuery(settings: ListSettings) {
   });
 }
 
-export function useStockList<Selected>(select: (list: StockList) => Selected) {
+function useListSettings(): ListSettings {
   const choice = useDemoSettings((settings) => settings.choice);
   const clockOffset = useDemoSettings((settings) => settings.clockOffset);
   const slowNetwork = useDemoSettings((settings) => settings.slowNetwork);
 
-  return useQuery({ ...stockListQuery({ choice, clockOffset, slowNetwork }), select });
+  return { choice, clockOffset, slowNetwork };
+}
+
+export function useStockList<Selected>(select: (list: StockList) => Selected) {
+  return useQuery({ ...stockListQuery(useListSettings()), select });
+}
+
+export function useHasStockList() {
+  const loaded = useQuery({
+    ...stockListQuery(useListSettings()),
+    enabled: false,
+    select: () => true,
+  });
+
+  return loaded.data === true;
 }

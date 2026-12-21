@@ -1,11 +1,11 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { type ComponentProps, type RefObject, useRef } from "react";
+import { type ComponentProps, type RefObject, useRef, useState } from "react";
 import { SCREEN_EDGE_GAP } from "@/ui/popover/placement.ts";
 import styles from "./tip.module.css";
 
 type Positioner = ComponentProps<typeof BasePopover.Positioner>;
 
-type CloseReason = "dismiss" | "elsewhere";
+export type CloseReason = "dismiss" | "elsewhere";
 
 type TipProps = {
   anchor: RefObject<HTMLElement | null>;
@@ -22,6 +22,11 @@ const ANCHOR_GAP = 10;
 export function Tip({ anchor, open, onClose, text, dismissLabel, side, align }: TipProps) {
   const popup = useRef<HTMLDivElement>(null);
   const returnsFocus = useRef(false);
+  const [shownText, setShownText] = useState(text);
+
+  if (open && text !== shownText) {
+    setShownText(text);
+  }
 
   function focusAfterClose() {
     return returnsFocus.current ? anchor.current : false;
@@ -57,7 +62,7 @@ export function Tip({ anchor, open, onClose, text, dismissLabel, side, align }: 
             className={styles.popup}
           >
             <BasePopover.Arrow className={styles.arrow} />
-            <BasePopover.Title render={<p />}>{text}</BasePopover.Title>
+            <BasePopover.Title render={<p />}>{shownText}</BasePopover.Title>
             <BasePopover.Close className={styles.dismiss}>{dismissLabel}</BasePopover.Close>
           </BasePopover.Popup>
         </BasePopover.Positioner>

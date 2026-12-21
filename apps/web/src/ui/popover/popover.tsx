@@ -14,6 +14,7 @@ type PopoverProps = {
   closeLabel: string;
   side: NonNullable<Positioner["side"]>;
   align: NonNullable<Positioner["align"]>;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 };
 
@@ -26,10 +27,11 @@ export function Popover({
   closeLabel,
   side,
   align,
+  onOpenChange,
   children,
 }: PopoverProps) {
   return (
-    <BasePopover.Root>
+    <BasePopover.Root onOpenChange={(open) => onOpenChange?.(open)}>
       <BasePopover.Trigger render={trigger} />
       <BasePopover.Portal>
         <BasePopover.Positioner
