@@ -3,7 +3,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { useIsDisconnected } from "@/market/live-prices.ts";
 import { useStockList } from "@/market/stock-list.ts";
-import { useStarActions } from "@/market/watchlist/star-actions.ts";
+import { useStarActions } from "@/market/watchlist/star-actions.tsx";
 import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { type ListStatus, type ListView, StockList } from "./stock-list.tsx";
 import type { RowLink } from "./stock-row.tsx";

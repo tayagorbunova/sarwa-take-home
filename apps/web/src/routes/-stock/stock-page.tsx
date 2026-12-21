@@ -6,7 +6,7 @@ import { type ChartKind, LiveStockChart } from "@/features/stock-chart";
 import { useStockList } from "@/market/stock-list.ts";
 import { LogoPlaceholder, StockLogo } from "@/market/stock-logo/stock-logo.tsx";
 import { stockMoveName } from "@/market/stock-move.ts";
-import { useStarActions } from "@/market/watchlist/star-actions.ts";
+import { useStarActions } from "@/market/watchlist/star-actions.tsx";
 import { useWatchlist, type WatchedStock } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
@@ -88,7 +88,7 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
           <span className={styles.name}>
             <Skeleton width="8rem" />
           </span>
-          <span translate="no" className={styles.symbol}>
+          <span lang="en" translate="no" className={styles.symbol}>
             {symbol}
           </span>
         </div>
@@ -101,12 +101,19 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
       <StockLogo symbol={symbol} name={listing.name} />
       <div className={styles.names}>
         <div className={styles.nameLine}>
-          <h1 ref={headingRef} tabIndex={-1} dir="auto" translate="no" className={styles.name}>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            dir="auto"
+            lang="en"
+            translate="no"
+            className={styles.name}
+          >
             {listing.name}
           </h1>
           <Star symbol={symbol} name={listing.name} />
         </div>
-        <span translate="no" className={styles.symbol}>
+        <span lang="en" translate="no" className={styles.symbol}>
           {symbol}
         </span>
       </div>

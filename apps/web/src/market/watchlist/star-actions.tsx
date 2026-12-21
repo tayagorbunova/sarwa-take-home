@@ -10,7 +10,11 @@ export function useStarActions() {
     showActionToast({
       icon: WarningCircleIcon,
       title: m.watchlist_save_failed(),
-      description: stock.name,
+      description: (
+        <span lang="en" translate="no">
+          {stock.name}
+        </span>
+      ),
       actionLabel: m.try_again(),
       onAction: () => retry(stock),
     });
@@ -24,7 +28,11 @@ export function useStarActions() {
     showActionToast({
       icon: StarIcon,
       title: m.watchlist_removed(),
-      description: stock.name,
+      description: (
+        <span lang="en" translate="no">
+          {stock.name}
+        </span>
+      ),
       actionLabel: m.watchlist_undo(),
       onAction: () => star(stock),
     });

@@ -134,3 +134,33 @@ test("an Arabic candle box puts each name to the right of its price", async ({ p
 
   expect(nameBox.x).toBeGreaterThan(priceBox.x);
 });
+
+test("an Arabic page marks stock names and symbols as English, so screen readers say them in English", async ({
+  page,
+}) => {
+  await page.goto("/ar");
+  const row = page.getByRole("listitem").filter({ hasText: "Apple" });
+  const languageOf = (element: Element) => element.closest("[lang]")?.getAttribute("lang");
+
+  expect(await row.getByText("Apple", { exact: true }).evaluate(languageOf)).toBe("en");
+  expect(await row.getByText("AAPL", { exact: true }).evaluate(languageOf)).toBe("en");
+
+  await page.getByRole("link", { name: "Apple" }).click();
+
+  expect(await page.getByRole("heading", { name: "Apple", level: 1 }).evaluate(languageOf)).toBe(
+    "en",
+  );
+  expect(await page.getByText("AAPL", { exact: true }).evaluate(languageOf)).toBe("en");
+});
+
+test("an Arabic watchlist toast marks the stock's name as English", async ({ page }) => {
+  await page.goto("/ar");
+  const star = page.getByRole("button", { name: "مراقبة Apple" });
+  const languageOf = (element: Element) => element.closest("[lang]")?.getAttribute("lang");
+
+  await star.click();
+  await star.click();
+  const toast = page.getByRole("region").filter({ hasText: "أُزيل من قائمة المراقبة" });
+
+  expect(await toast.getByText("Apple", { exact: true }).evaluate(languageOf)).toBe("en");
+});
