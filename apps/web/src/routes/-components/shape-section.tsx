@@ -14,13 +14,14 @@ const SPACES = [
   "--space-16",
 ];
 
-const RADII = ["--radius-sm", "--radius-md", "--radius-full"];
+const RADII = ["--radius-sm", "--radius-md", "--radius-lg", "--radius-full"];
 
 const ICON_SIZES = ["--icon-size", "--icon-size-small"];
 
 const LAYERS = [
   { name: "--z-navigation", use: "the phone navigation floats above the page" },
-  { name: "--z-toast", use: "toasts float above the navigation" },
+  { name: "--z-popover", use: "popovers float above the navigation" },
+  { name: "--z-toast", use: "toasts float above popovers" },
 ];
 
 export function ShapeSection() {

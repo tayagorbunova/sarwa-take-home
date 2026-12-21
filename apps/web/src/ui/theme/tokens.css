@@ -64,6 +64,7 @@
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
+  --radius-lg: 1rem;
   --radius-full: 999rem;
 
   --control-size: 2.75rem;
@@ -76,7 +77,8 @@
   --icon-size-small: 1rem;
 
   --z-navigation: 1;
-  --z-toast: 2;
+  --z-popover: 2;
+  --z-toast: 3;
 
   --duration-fast: 150ms;
   --duration-normal: 200ms;

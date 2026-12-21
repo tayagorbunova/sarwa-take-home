@@ -8,6 +8,7 @@ import { IconButtonSection } from "./icon-button-section.tsx";
 import { MarketStatusSection } from "./market-status-section.tsx";
 import { MotionSection } from "./motion-section.tsx";
 import { NavigationSection } from "./navigation-section.tsx";
+import { PopoverSection } from "./popover-section.tsx";
 import { RadioGroupSection } from "./radio-group-section.tsx";
 import { SearchFieldSection } from "./search-field-section.tsx";
 import { SegmentedControlSection } from "./segmented-control-section.tsx";
@@ -43,6 +44,7 @@ export function ComponentsPage() {
       <SearchFieldSection />
       <SwitchSection />
       <RadioGroupSection />
+      <PopoverSection />
       <VisuallyHiddenSection />
       <SkeletonSection />
       <ToastSection />

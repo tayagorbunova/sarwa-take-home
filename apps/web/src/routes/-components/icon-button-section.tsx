@@ -13,8 +13,6 @@ const EXAMPLES: readonly Example[] = [
   { caption: "Small, as in the search field", label: "Small example", icon: XIcon, size: "small" },
 ];
 
-function doNothing() {}
-
 export function IconButtonSection() {
   return (
     <GallerySection
@@ -24,12 +22,7 @@ export function IconButtonSection() {
       <GalleryExamples layout="row">
         {EXAMPLES.map((example) => (
           <GalleryExample key={example.caption} caption={example.caption}>
-            <IconButton
-              label={example.label}
-              icon={example.icon}
-              size={example.size}
-              onClick={doNothing}
-            />
+            <IconButton label={example.label} icon={example.icon} size={example.size} />
           </GalleryExample>
         ))}
       </GalleryExamples>

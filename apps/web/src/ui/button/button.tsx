@@ -1,17 +1,21 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import type { ComponentProps } from "react";
 import styles from "./button.module.css";
 
-type ButtonProps = {
+type BaseProps = Omit<
+  ComponentProps<typeof BaseButton>,
+  "className" | "style" | "render" | "children" | "disabled" | "focusableWhenDisabled"
+>;
+
+type ButtonProps = BaseProps & {
   children: string;
-  onClick: () => void;
 };
 
-type IconButtonProps = {
+type IconButtonProps = BaseProps & {
   label: string;
   icon: PhosphorIcon;
   size?: "medium" | "small";
-  onClick: () => void;
 };
 
 const ICON_WEIGHTS = {
@@ -19,21 +23,21 @@ const ICON_WEIGHTS = {
   small: "bold",
 } as const;
 
-export function Button({ children, onClick }: ButtonProps) {
+export function Button({ children, ...props }: ButtonProps) {
   return (
-    <BaseButton className={`${styles.button} ${styles.text}`} onClick={onClick}>
+    <BaseButton {...props} className={`${styles.button} ${styles.text}`}>
       {children}
     </BaseButton>
   );
 }
 
-export function IconButton({ label, icon: Icon, size = "medium", onClick }: IconButtonProps) {
+export function IconButton({ label, icon: Icon, size = "medium", ...props }: IconButtonProps) {
   return (
     <BaseButton
+      {...props}
       aria-label={label}
       data-size={size}
       className={`${styles.button} ${styles.round}`}
-      onClick={onClick}
     >
       <Icon aria-hidden="true" weight={ICON_WEIGHTS[size]} className={styles.icon} />
     </BaseButton>
