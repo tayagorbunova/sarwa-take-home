@@ -40,6 +40,7 @@
   font: inherit;
   letter-spacing: inherit;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
 
   &::-webkit-search-cancel-button {
     appearance: none;

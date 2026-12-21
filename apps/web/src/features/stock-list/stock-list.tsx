@@ -1,6 +1,7 @@
 import type { Stock } from "@sarwa-take-home/contracts";
 import { type RefObject, useEffect, useRef } from "react";
 import { m } from "@/paraglide/messages.js";
+import { isolate } from "@/shared/bidi-isolate.ts";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { useRefocusAfterFailure } from "@/shared/use-refocus-after-failure.ts";
 import { Button } from "@/ui/button/button.tsx";
@@ -56,10 +57,6 @@ type BodyProps = Stars &
     onFailureFocus: () => void;
   };
 
-const FIRST_STRONG_ISOLATE = "\u2068";
-
-const POP_DIRECTIONAL_ISOLATE = "\u2069";
-
 function matchesSearch(stock: Stock, query: string) {
   const text = query.toLowerCase();
 
@@ -102,7 +99,7 @@ function shownFor(status: ListStatus, listed: Stock[], view: ListView, query: st
 }
 
 function noMatchText(query: string) {
-  return m.stocks_no_match({ query: `${FIRST_STRONG_ISOLATE}${query}${POP_DIRECTIONAL_ISOLATE}` });
+  return m.stocks_no_match({ query: isolate(query) });
 }
 
 function announcementFor(shown: Shown) {

@@ -9,6 +9,7 @@ import { stockMoveName } from "@/market/stock-move.ts";
 import { useStarActions, type WatchedStock } from "@/market/watchlist/star-actions.tsx";
 import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
+import { isolate } from "@/shared/bidi-isolate.ts";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { useHeadingFocus } from "@/shared/use-heading-focus.ts";
 import { BackLink } from "@/ui/back-link/back-link.tsx";
@@ -178,7 +179,7 @@ function Content({ symbol, listing, headingRef, onRetry, onFailureFocus }: Conte
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
           {m.stock_not_found()}
         </h1>
-        <p className={styles.detail}>{m.stock_not_found_detail({ symbol })}</p>
+        <p className={styles.detail}>{m.stock_not_found_detail({ symbol: isolate(symbol) })}</p>
       </div>
     );
   }

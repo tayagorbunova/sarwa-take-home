@@ -261,7 +261,9 @@ test("a symbol the list doesn't have says Stock not found, with focus on that he
   await expect
     .element(page.getByRole("heading", { level: 1, name: "Stock not found" }))
     .toHaveFocus();
-  await expect.element(page.getByText("There’s no stock with the symbol “ZZZZ”.")).toBeVisible();
+  await expect
+    .element(page.getByText("There’s no stock with the symbol “\u2068ZZZZ\u2069”."))
+    .toBeVisible();
   await expect.element(page.getByRole("link", { name: "Stocks" })).toBeVisible();
 });
 

@@ -164,3 +164,35 @@ test("an Arabic watchlist toast marks the stock's name as English", async ({ pag
 
   expect(await toast.getByText("Apple", { exact: true }).evaluate(languageOf)).toBe("en");
 });
+
+function periodIsAfterWord(element: Element) {
+  const text = element.firstChild as Text;
+  const start = text.data.indexOf("NOPE.");
+  const letter = document.createRange();
+  const period = document.createRange();
+  letter.setStart(text, start);
+  letter.setEnd(text, start + 1);
+  period.setStart(text, start + 4);
+  period.setEnd(text, start + 5);
+  return period.getBoundingClientRect().left > letter.getBoundingClientRect().left;
+}
+
+test("an unknown symbol on an Arabic page keeps its period after it, as it was typed", async ({
+  page,
+}) => {
+  await page.goto("/ar/stocks/NOPE.");
+  const detail = page.getByRole("paragraph").filter({ hasText: "NOPE." });
+
+  expect(await detail.evaluate(periodIsAfterWord)).toBe(true);
+});
+
+test("an Arabic search with no match keeps the query's period after it, as it was typed", async ({
+  page,
+}) => {
+  await page.goto("/ar");
+
+  await page.getByRole("searchbox").fill("NOPE.");
+  const message = page.getByRole("paragraph").filter({ hasText: "NOPE." });
+
+  expect(await message.evaluate(periodIsAfterWord)).toBe(true);
+});
