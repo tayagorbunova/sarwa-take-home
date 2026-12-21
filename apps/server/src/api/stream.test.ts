@@ -45,6 +45,7 @@ async function startServer() {
 
 async function openStream(server: Awaited<ReturnType<typeof startServer>>, query = "") {
   const messages: StreamMessage[] = [];
+  const closeCodes: number[] = [];
   const socket = await server.injectWS(
     `/api/stream${query}`,
     {},
@@ -52,6 +53,9 @@ async function openStream(server: Awaited<ReturnType<typeof startServer>>, query
       onInit(client) {
         client.on("message", (data) => {
           messages.push(streamMessageSchema.parse(JSON.parse(textDecoder.decode(data as Buffer))));
+        });
+        client.on("close", (code) => {
+          closeCodes.push(code);
         });
       },
     },
@@ -64,7 +68,7 @@ async function openStream(server: Awaited<ReturnType<typeof startServer>>, query
 
   await settle();
 
-  return { messages, send };
+  return { messages, send, closeCodes };
 }
 
 function tradesIn(messages: StreamMessage[]) {
@@ -272,4 +276,19 @@ test("holds every socket message for 8 seconds on a slow network", async () => {
   await vi.advanceTimersByTimeAsync(1);
   await settle();
   expect(messages).toMatchObject([{ type: "market" }]);
+});
+
+test("closes a socket that sends a message over 16 KB, while a subscription to every stock still fits", async () => {
+  const server = await startServer();
+  const flooder = await openStream(server);
+  const viewer = await openStream(server);
+  const everyStock = Array.from({ length: 600 }, () => "ABCDE.F");
+
+  viewer.send({ type: "subscribe", channel: "trades", symbols: everyStock });
+  flooder.send("x".repeat(16 * 1024 + 1));
+  await settle();
+
+  expect(flooder.closeCodes).toEqual([1009]);
+  expect(viewer.closeCodes).toEqual([]);
+  expect(viewer.messages.at(-1)).toMatchObject({ type: "error" });
 });
