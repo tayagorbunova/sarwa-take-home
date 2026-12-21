@@ -10,12 +10,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupWorker } from "msw/browser";
 import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
+import { useState } from "react";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useLivePrices } from "@/market/live-prices.ts";
 import { ToastRegion } from "@/ui/toast/toast.tsx";
 import { LiveStockList } from "./live-stock-list.tsx";
+import type { ListView } from "./stock-list.tsx";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 
@@ -70,12 +72,18 @@ const failingStocks = http.get(`${API_PREFIX}${STOCKS_PATH}`, () =>
   HttpResponse.json(null, { status: 500 }),
 );
 
+function ListWithView() {
+  const [view, setView] = useState<ListView>("all");
+
+  return <LiveStockList view={view} onViewChange={setView} />;
+}
+
 function LivePage() {
   useLivePrices();
 
   return (
     <ToastRegion label="Notifications">
-      <LiveStockList />
+      <ListWithView />
     </ToastRegion>
   );
 }
@@ -86,7 +94,7 @@ test("search matches any part of a name, but only the start of a symbol", async 
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );
@@ -136,7 +144,7 @@ test("under 26rem wide, a row shows its change as a percent only", async () => {
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );
@@ -152,7 +160,7 @@ test("the status element is on the page and empty before its first message, so s
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );
@@ -170,7 +178,7 @@ test("screen readers hear how many stocks show once the list loads", async () =>
   const screen = await render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );
@@ -186,7 +194,7 @@ test("a second failure in a row changes the status text, so VoiceOver reads it a
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );
@@ -206,7 +214,7 @@ test("Try again moves focus to the heading, so focus isn't lost when the button 
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );
@@ -223,7 +231,7 @@ test("focus moves to the heading when a reload the user didn't start replaces Tr
   const screen = await render(
     <QueryClientProvider client={queryClient}>
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );
@@ -243,7 +251,7 @@ async function renderListWithWatchlist(symbols: string[]) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastRegion label="Notifications">
-        <LiveStockList />
+        <ListWithView />
       </ToastRegion>
     </QueryClientProvider>,
   );

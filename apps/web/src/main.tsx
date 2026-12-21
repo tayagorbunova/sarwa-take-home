@@ -21,6 +21,7 @@ const queryClient = new QueryClient();
 
 const router = createRouter({
   routeTree,
+  context: { queryClient },
   scrollRestoration: true,
   defaultViewTransition: {
     types: ({ fromLocation, toLocation }) =>

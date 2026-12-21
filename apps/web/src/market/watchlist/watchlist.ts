@@ -23,7 +23,7 @@ type WatchlistChange = SaveFailure & {
 
 const WATCHLIST_KEY = ["watchlist"];
 
-const watchlistQuery = queryOptions({
+export const watchlistQuery = queryOptions({
   queryKey: WATCHLIST_KEY,
   queryFn: fetchWatchlist,
   staleTime: Infinity,

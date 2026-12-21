@@ -23,11 +23,15 @@ function statusOf(stocks: UseQueryResult<Stock[]>, isDisconnected: boolean): Lis
   return { kind: "loading" };
 }
 
-export function LiveStockList() {
+type LiveStockListProps = {
+  view: ListView;
+  onViewChange: (view: ListView) => void;
+};
+
+export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
   const stocks = useQuery({ ...stockListQuery, select: (list) => list.stocks });
   const watchlist = useWatchlist();
   const isDisconnected = useIsDisconnected();
-  const [view, setView] = useState<ListView>("all");
   const [query, setQuery] = useState("");
   const showActionToast = useActionToast();
 
@@ -63,7 +67,7 @@ export function LiveStockList() {
     <StockList
       status={statusOf(stocks, isDisconnected)}
       view={view}
-      onViewChange={setView}
+      onViewChange={onViewChange}
       watchlist={watchlist.data ?? NO_STARS}
       onStar={(stock) => star(stock.symbol)}
       onUnstar={unstarWithUndo}
