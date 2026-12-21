@@ -1,11 +1,18 @@
+import { API_PREFIX } from "@sarwa-take-home/contracts";
 import type { z } from "zod";
-import { demoRequest } from "./demo/demo-options.ts";
+import { demoParams } from "./demo/demo-options.ts";
 
 const NOT_FOUND = 404;
 
 const MOST_FAILURES = 3;
 
+type RequestParams = Readonly<Record<string, string>>;
+
 export class NotFoundError extends Error {}
+
+export function apiAddress(path: string, params: RequestParams = {}) {
+  return `${API_PREFIX}${path}?${new URLSearchParams({ ...params, ...demoParams() })}`;
+}
 
 export function stockPath(path: string, symbol: string) {
   return path.replace(":symbol", encodeURIComponent(symbol));
@@ -34,9 +41,9 @@ export async function readReply<Reply>(path: string, response: Response, schema:
 export async function getReply<Reply>(
   path: string,
   schema: z.ZodType<Reply>,
-  params: Readonly<Record<string, string>> = {},
+  params: RequestParams = {},
 ) {
-  const response = await fetch(demoRequest(path, params).address);
+  const response = await fetch(apiAddress(path, params));
 
   return readReply(path, response, schema);
 }

@@ -11,7 +11,7 @@ import {
   openingAuctionTime,
   previousCloseCents,
   type StockModel,
-  type Trade,
+  type SimulatedTrade,
 } from "./price-path.ts";
 import { priceText } from "./price-text.ts";
 
@@ -108,7 +108,10 @@ function untilNow(marks: number[], now: number) {
 
 function samplePoints(model: StockModel, marks: number[]) {
   const points: HistoryPoint[] = [];
-  let previous: { time: number; trade: Trade | undefined } = { time: -Infinity, trade: undefined };
+  let previous: { time: number; trade: SimulatedTrade | undefined } = {
+    time: -Infinity,
+    trade: undefined,
+  };
 
   for (const mark of marks) {
     const trade = lastTrade(model, mark, previous.time) ?? previous.trade;

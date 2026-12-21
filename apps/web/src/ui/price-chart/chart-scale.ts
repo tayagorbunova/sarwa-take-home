@@ -60,6 +60,6 @@ export function pathThrough(points: readonly (readonly [number, number])[]) {
     .join("");
 }
 
-export function labelWidth(text: string, scale: number) {
-  return text.length * CHARACTER_WIDTH * scale;
+export function labelWidth(text: string, textScale: number) {
+  return text.length * CHARACTER_WIDTH * textScale;
 }

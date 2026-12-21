@@ -1,7 +1,7 @@
 import type { Period, Quote } from "@sarwa-take-home/contracts";
 import { ChangeText } from "@/market/change-text/change-text.tsx";
 import { FlashingPrice } from "@/market/flashing-price/flashing-price.tsx";
-import { formatPrice, parsePrice } from "@/market/price.ts";
+import { formatPrice, toCents } from "@/market/price.ts";
 import { Skeleton } from "@/ui/skeleton/skeleton.tsx";
 import {
   type ChangeLine,
@@ -84,7 +84,7 @@ function Price({ shown, isFrozen }: PriceProps) {
     return <Skeleton width={PRICE_PLACEHOLDER} />;
   }
 
-  const price = parsePrice(shown.price);
+  const price = toCents(shown.price);
 
   if (shown.kind === "pointed") {
     return (

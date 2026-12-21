@@ -2,7 +2,7 @@ import type { Period } from "@sarwa-take-home/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useIsDisconnected, useQuote } from "@/market/live-prices.ts";
 import { useLiveCandles, useLiveHistory } from "@/market/stock-history.ts";
-import { useStock } from "@/market/stock-list.ts";
+import { useStock } from "@/market/stocks.ts";
 import { useCurrentMinute } from "@/market/use-current-minute.ts";
 import type { ChartData } from "./chart-view.tsx";
 import { type ChartKind, type ChartStatus, StockChart } from "./stock-chart.tsx";
@@ -43,7 +43,7 @@ function useChartData(symbol: string, period: Period, kind: ChartKind): Loaded {
 
   return {
     status: candles.status,
-    data: candles.candles && { kind: "candles", candles: candles.candles },
+    data: candles.history && { kind: "candles", history: candles.history },
     refetch: candles.refetch,
   };
 }

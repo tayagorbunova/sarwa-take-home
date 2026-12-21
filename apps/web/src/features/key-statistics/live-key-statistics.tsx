@@ -1,9 +1,7 @@
 import type { Quote, Statistics, Stock } from "@sarwa-take-home/contracts";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { useDemoChoice } from "@/market/demo/demo-options.ts";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useQuote } from "@/market/live-prices.ts";
-import { statisticsQuery } from "@/market/stock-history.ts";
-import { useStock } from "@/market/stock-list.ts";
+import { useStatistics, useStock } from "@/market/stocks.ts";
 import { useCurrentMinute } from "@/market/use-current-minute.ts";
 import { keyNumbers } from "./key-numbers.ts";
 import { KeyStatistics, type KeyStatisticsStatus } from "./key-statistics.tsx";
@@ -33,7 +31,7 @@ function statusOf(
 }
 
 export function LiveKeyStatistics({ symbol }: LiveKeyStatisticsProps) {
-  const statistics = useQuery(statisticsQuery(useDemoChoice(), symbol));
+  const statistics = useStatistics(symbol);
   const stock = useStock(symbol);
   const quote = useQuote(symbol);
   const now = useCurrentMinute();

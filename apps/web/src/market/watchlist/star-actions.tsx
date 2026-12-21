@@ -4,13 +4,13 @@ import { m } from "@/paraglide/messages.js";
 import { useActionToast } from "@/ui/toast/toast.tsx";
 import { star, unstar } from "./watchlist.ts";
 
-export type WatchedStock = Pick<Stock, "symbol" | "name">;
+export type WatchlistStock = Pick<Stock, "symbol" | "name">;
 
 type ShowActionToast = ReturnType<typeof useActionToast>;
 
-function save(
+function saveOrOfferRetry(
   change: (symbol: string) => void,
-  stock: WatchedStock,
+  stock: WatchlistStock,
   showActionToast: ShowActionToast,
 ) {
   try {
@@ -31,7 +31,7 @@ function save(
         </span>
       ),
       actionLabel: m.try_again(),
-      onAction: () => save(change, stock, showActionToast),
+      onAction: () => saveOrOfferRetry(change, stock, showActionToast),
     });
 
     return false;
@@ -41,12 +41,12 @@ function save(
 export function useStarActions() {
   const showActionToast = useActionToast();
 
-  function starStock(stock: WatchedStock) {
-    save(star, stock, showActionToast);
+  function starStock(stock: WatchlistStock) {
+    saveOrOfferRetry(star, stock, showActionToast);
   }
 
-  function unstarWithUndo(stock: WatchedStock) {
-    if (!save(unstar, stock, showActionToast)) {
+  function unstarWithUndo(stock: WatchlistStock) {
+    if (!saveOrOfferRetry(unstar, stock, showActionToast)) {
       return false;
     }
 

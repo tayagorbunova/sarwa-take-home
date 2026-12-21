@@ -3,7 +3,7 @@ import { clockTime, NEW_YORK, sharesNewYorkClock } from "@/market/clock-time.ts"
 import { stateText } from "@/market/state-text.ts";
 import { m } from "@/paraglide/messages.js";
 import { Skeleton } from "@/ui/skeleton/skeleton.tsx";
-import { timeLeftText } from "./clock-format.ts";
+import { timeLeftText } from "./time-left.ts";
 import styles from "./clocks.module.css";
 
 type ClocksProps = {

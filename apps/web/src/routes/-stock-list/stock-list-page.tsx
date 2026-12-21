@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MarketStatus } from "@/features/market-status";
 import { type ListView, LiveStockList, type RowLinkProps } from "@/features/stock-list";
 import { OPENED_FROM_LIST, stockSymbolOf } from "@/stock-navigation.ts";
-import styles from "./app-page.module.css";
+import styles from "./stock-list-page.module.css";
 
 const route = getRouteApi("/_frame/_live/");
 
@@ -22,7 +22,7 @@ function useReturnedFrom() {
   return returnedFrom;
 }
 
-export function AppPage() {
+export function StockListPage() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const returnedFrom = useReturnedFrom();

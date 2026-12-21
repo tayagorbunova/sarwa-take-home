@@ -10,7 +10,7 @@ export type DemoHours = "new-york" | MarketState;
 
 export type DemoSettings = {
   hours: DemoHours;
-  choice: number;
+  clockVersion: number;
   clockOffset: number;
   dropConnection: boolean;
   slowNetwork: boolean;
@@ -18,13 +18,13 @@ export type DemoSettings = {
 
 export const useDemoSettings = create<DemoSettings>()(() => ({
   hours: "new-york",
-  choice: 0,
+  clockVersion: 0,
   clockOffset: 0,
   dropConnection: false,
   slowNetwork: false,
 }));
 
-let latestChoice = 0;
+let latestVersion = 0;
 
 async function fetchClockOffset(state: MarketState) {
   const response = await fetch(`${API_PREFIX}${DEMO_CLOCK_PATH}?${new URLSearchParams({ state })}`);
@@ -37,8 +37,8 @@ async function fetchClockOffset(state: MarketState) {
 }
 
 export async function chooseHours(hours: DemoHours) {
-  latestChoice += 1;
-  const choice = latestChoice;
+  latestVersion += 1;
+  const clockVersion = latestVersion;
 
   if (hours === "new-york" && useDemoSettings.getState().hours === "new-york") {
     return;
@@ -46,8 +46,8 @@ export async function chooseHours(hours: DemoHours) {
 
   const clockOffset = hours === "new-york" ? 0 : await fetchClockOffset(hours);
 
-  if (choice === latestChoice) {
-    useDemoSettings.setState({ hours, choice, clockOffset });
+  if (clockVersion === latestVersion) {
+    useDemoSettings.setState({ hours, clockVersion, clockOffset });
   }
 }
 

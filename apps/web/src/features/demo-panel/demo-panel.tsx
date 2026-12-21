@@ -7,13 +7,13 @@ import {
   setSlowNetwork,
   useDemoSettings,
 } from "@/market/demo/demo-settings.ts";
-import { newYorkStatusQuery } from "@/market/new-york-status.ts";
 import { stateText } from "@/market/state-text.ts";
 import { m } from "@/paraglide/messages.js";
 import { Popover } from "@/ui/popover/popover.tsx";
 import { ChoiceList } from "@/ui/choice-list/choice-list.tsx";
 import { Switch } from "@/ui/switch/switch.tsx";
 import { dismissHint } from "./hint-dismissal.ts";
+import { newYorkStatusQuery } from "./new-york-status.ts";
 import styles from "./demo-panel.module.css";
 
 type DemoPanelProps = Pick<

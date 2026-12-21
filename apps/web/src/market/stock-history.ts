@@ -6,8 +6,6 @@ import {
   periodSchema,
   priceHistorySchema,
   type Trade,
-  STATISTICS_PATH,
-  statisticsSchema,
 } from "@sarwa-take-home/contracts";
 import {
   noop,
@@ -26,16 +24,16 @@ import {
   type LoadedHistory,
   loadedHistory,
   withLiveCandle,
-  withLiveTip,
-} from "./live-tip.ts";
-import { useDemoChoice } from "./demo/demo-options.ts";
-import { STOCKS_KEY } from "./stock-list.ts";
+  withLivePoint,
+} from "./live-history.ts";
+import { useClockVersion } from "./demo/demo-options.ts";
+import { STOCKS_KEY } from "./stocks.ts";
 
 const AHEAD: Boundary = { kind: "ahead" };
 
-function historyQuery(choice: number, symbol: string, period: Period) {
+function historyQuery(clockVersion: number, symbol: string, period: Period) {
   return queryOptions({
-    queryKey: [...STOCKS_KEY, choice, symbol, "history", period],
+    queryKey: [...STOCKS_KEY, clockVersion, symbol, "history", period],
     queryFn: async ({ client, queryKey }) => {
       const fresh = await getReply(stockPath(HISTORY_PATH, symbol), priceHistorySchema, {
         period,
@@ -46,17 +44,10 @@ function historyQuery(choice: number, symbol: string, period: Period) {
   });
 }
 
-function candlesQuery(choice: number, symbol: string, period: Period) {
+function candlesQuery(clockVersion: number, symbol: string, period: Period) {
   return queryOptions({
-    queryKey: [...STOCKS_KEY, choice, symbol, "candles", period],
+    queryKey: [...STOCKS_KEY, clockVersion, symbol, "candles", period],
     queryFn: () => getReply(stockPath(CANDLES_PATH, symbol), candleHistorySchema, { period }),
-  });
-}
-
-export function statisticsQuery(choice: number, symbol: string) {
-  return queryOptions({
-    queryKey: [...STOCKS_KEY, choice, symbol, "statistics"],
-    queryFn: () => getReply(stockPath(STATISTICS_PATH, symbol), statisticsSchema),
   });
 }
 
@@ -105,7 +96,7 @@ type ChartQueryOptions = {
 };
 
 type PeriodQuery<Data> = (
-  choice: number,
+  clockVersion: number,
   symbol: string,
   period: Period,
 ) => QueryExecuteOptions<Data, Error, Data, Data, (string | number)[]>;
@@ -116,7 +107,7 @@ function usePrefetchPeriods<Data>(
   { enabled }: ChartQueryOptions,
 ) {
   const queryClient = useQueryClient();
-  const choice = useDemoChoice();
+  const clockVersion = useClockVersion();
 
   useEffect(() => {
     if (!enabled) {
@@ -124,16 +115,18 @@ function usePrefetchPeriods<Data>(
     }
 
     for (const period of periodSchema.options) {
-      queryClient.query({ ...queryFor(choice, symbol, period), staleTime: "static" }).catch(noop);
+      queryClient
+        .query({ ...queryFor(clockVersion, symbol, period), staleTime: "static" })
+        .catch(noop);
     }
-  }, [queryClient, queryFor, choice, symbol, enabled]);
+  }, [queryClient, queryFor, clockVersion, symbol, enabled]);
 }
 
 export function useLiveHistory(symbol: string, period: Period, { enabled }: ChartQueryOptions) {
-  const options = historyQuery(useDemoChoice(), symbol, period);
+  const options = historyQuery(useClockVersion(), symbol, period);
   const query = useQuery({ ...options, enabled });
   const trade = useLiveTrade(symbol);
-  useLiveUpdates({ queryKey: options.queryKey, data: query.data, trade, update: withLiveTip });
+  useLiveUpdates({ queryKey: options.queryKey, data: query.data, trade, update: withLivePoint });
   useFetchOncePast(enabled && query.data ? historyBoundary(query.data) : AHEAD, query.refetch);
   usePrefetchPeriods(historyQuery, symbol, { enabled: enabled && query.data !== undefined });
 
@@ -141,7 +134,7 @@ export function useLiveHistory(symbol: string, period: Period, { enabled }: Char
 }
 
 export function useLiveCandles(symbol: string, period: Period, { enabled }: ChartQueryOptions) {
-  const options = candlesQuery(useDemoChoice(), symbol, period);
+  const options = candlesQuery(useClockVersion(), symbol, period);
   const query = useQuery({ ...options, enabled });
   const trade = useLiveTrade(symbol);
 
@@ -152,5 +145,5 @@ export function useLiveCandles(symbol: string, period: Period, { enabled }: Char
   );
   usePrefetchPeriods(candlesQuery, symbol, { enabled: enabled && query.data !== undefined });
 
-  return { status: query.status, candles: query.data, refetch: query.refetch };
+  return { status: query.status, history: query.data, refetch: query.refetch };
 }

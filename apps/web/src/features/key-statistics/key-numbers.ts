@@ -1,6 +1,6 @@
 import type { PriceRange, Quote, Statistics } from "@sarwa-take-home/contracts";
 import { newYorkDate, weekdayName } from "@/market/clock-time.ts";
-import { formatPrice, higherPrice, lowerPrice, parsePrice } from "@/market/price.ts";
+import { formatPrice, higherPrice, lowerPrice, toCents } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
 import { INTL_LOCALE } from "@/shared/intl-locale.ts";
 
@@ -36,8 +36,8 @@ function formatVolume(volume: number) {
 }
 
 function formatRange(range: PriceRange) {
-  const low = formatPrice(parsePrice(range.low));
-  const high = formatPrice(parsePrice(range.high));
+  const low = formatPrice(toCents(range.low));
+  const high = formatPrice(toCents(range.high));
 
   return low === high ? low : m.key_statistics_range({ low, high });
 }
@@ -60,9 +60,9 @@ export function keyNumberValue(name: KeyNumberName, numbers: KeyNumbers) {
 
   switch (name) {
     case "open":
-      return formatPrice(parsePrice(session.open));
+      return formatPrice(toCents(session.open));
     case "previousClose":
-      return formatPrice(parsePrice(session.previousClose));
+      return formatPrice(toCents(session.previousClose));
     case "dayRange":
       return formatRange({ low: session.low, high: session.high });
     case "yearRange":

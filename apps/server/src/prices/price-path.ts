@@ -51,7 +51,7 @@ export type StockModel = {
   dayPaths: LRUCache<number, Float64Array, TradingDay>;
 };
 
-export type Trade = {
+export type SimulatedTrade = {
   time: number;
   cents: number;
   session: Session;
@@ -114,7 +114,7 @@ function minuteVariances(stock: SimulatedStock, day: TradingDay) {
   return variances;
 }
 
-function bridge(
+function brownianBridge(
   path: Float64Array,
   variances: Float64Array,
   span: { first: number; last: number },
@@ -168,7 +168,7 @@ function buildLogCloses(stock: SimulatedStock, noise: Noise, firstDay: number) {
 
   closes[firstDay] = Math.log(stock.firstSession.close);
   closes[pinnedDay] = Math.log(stock.pinnedClose);
-  bridge(closes, variances, { first: firstDay, last: pinnedDay }, stepAfter);
+  brownianBridge(closes, variances, { first: firstDay, last: pinnedDay }, stepAfter);
 
   for (let day = pinnedDay + 1; day < TRADING_DAY_COUNT; day += 1) {
     closes[day] = itemAt(closes, day - 1) + stock.dailyVolatility * stepAfter(day - 1);
@@ -192,8 +192,8 @@ function buildDayPath(model: StockModel, day: TradingDay) {
     : logEvening(model, day.index - 1);
   path[close] = logClose(model, day.index);
   path[last] = logEvening(model, day.index);
-  bridge(path, variances, { first, last: close }, noise);
-  bridge(path, variances, { first: close, last }, noise);
+  brownianBridge(path, variances, { first, last: close }, noise);
+  brownianBridge(path, variances, { first: close, last }, noise);
 
   return path;
 }
@@ -276,7 +276,7 @@ function logPriceAt(model: StockModel, day: TradingDay, second: number) {
   return before + uniform(model.seed, SALT.second, day.index, second) * (after - before);
 }
 
-function tradeAt(model: StockModel, day: TradingDay, second: number): Trade {
+function tradeAt(model: StockModel, day: TradingDay, second: number): SimulatedTrade {
   const time = tradeTime(second);
 
   return {
@@ -297,7 +297,7 @@ export function forEachTrade(
   model: StockModel,
   day: TradingDay,
   window: { from: number; to: number },
-  visit: (trade: Trade) => void,
+  visit: (trade: SimulatedTrade) => void,
 ) {
   if (day.index < model.firstDay) {
     return;

@@ -32,20 +32,20 @@ const PERCENT = new Intl.NumberFormat(PRICE_LOCALE, {
 
 const SIGNS: Record<Direction, string> = { gain: "+", loss: "-", flat: "" };
 
-export function parsePrice(text: string) {
+export function toCents(text: string) {
   return Math.round(Number(text) * CENTS_PER_DOLLAR);
 }
 
 export function lowerPrice(first: string, second: string) {
-  return parsePrice(second) < parsePrice(first) ? second : first;
+  return toCents(second) < toCents(first) ? second : first;
 }
 
 export function higherPrice(first: string, second: string) {
-  return parsePrice(second) > parsePrice(first) ? second : first;
+  return toCents(second) > toCents(first) ? second : first;
 }
 
 export function changeBetween(from: string, to: string): PriceChange {
-  return { from: parsePrice(from), to: parsePrice(to) };
+  return { from: toCents(from), to: toCents(to) };
 }
 
 function directionOf(cents: number): Direction {
@@ -56,12 +56,12 @@ function directionOf(cents: number): Direction {
   return cents < 0 ? "loss" : "flat";
 }
 
-export function formatPrice(price: number) {
-  return PRICE.format(price / CENTS_PER_DOLLAR);
+export function formatPrice(cents: number) {
+  return PRICE.format(cents / CENTS_PER_DOLLAR);
 }
 
-export function formatWholeDollars(price: number) {
-  return WHOLE_DOLLARS.format(price / CENTS_PER_DOLLAR);
+export function formatWholeDollars(cents: number) {
+  return WHOLE_DOLLARS.format(cents / CENTS_PER_DOLLAR);
 }
 
 export function formatUnsignedPercent(change: PriceChange) {

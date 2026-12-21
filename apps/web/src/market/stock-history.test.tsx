@@ -22,7 +22,7 @@ import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import { useLivePrices, useLiveTrade } from "./live-prices.ts";
+import { usePriceStream, useLiveTrade } from "./live-prices.ts";
 import { useLiveCandles, useLiveHistory } from "./stock-history.ts";
 
 const MINUTE = 60_000;
@@ -168,7 +168,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function useAppleDay() {
-  useLivePrices();
+  usePriceStream();
 
   return useLiveHistory("AAPL", "1D", { enabled: true });
 }
@@ -230,7 +230,7 @@ test("the live price moves the chart's last point, and a point that has ended is
 });
 
 function useAppleMonthCandles() {
-  useLivePrices();
+  usePriceStream();
 
   return {
     ...useLiveCandles("AAPL", "1M", { enabled: true }),
@@ -253,12 +253,12 @@ test("a day's candle moves only with regular-hours prices, and the next day's fi
     },
   ]);
   const { result } = await renderHook(useAppleMonthCandles, { wrapper });
-  await expect.poll(() => result.current.candles?.candles).toEqual([today]);
+  await expect.poll(() => result.current.history?.candles).toEqual([today]);
 
   live.sendTrade(appleQuote({ price: "104.00", time: LISTED_AT }));
 
   await expect
-    .poll(() => result.current.candles?.candles)
+    .poll(() => result.current.history?.candles)
     .toEqual([candle(REGULAR_OPEN, "99.00", "104.00", "98.00", "104.00")]);
 
   live.sendTrade(
@@ -266,7 +266,7 @@ test("a day's candle moves only with regular-hours prices, and the next day's fi
   );
 
   await expect.poll(() => result.current.livePrice).toBe("110.00");
-  expect(result.current.candles?.candles).toEqual([
+  expect(result.current.history?.candles).toEqual([
     candle(REGULAR_OPEN, "99.00", "104.00", "98.00", "104.00"),
   ]);
   expect(loads.count).toBe(1);

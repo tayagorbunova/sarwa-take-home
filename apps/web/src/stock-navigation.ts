@@ -11,7 +11,7 @@ type RouteId = RouteIds<RegisteredRouter["routeTree"]>;
 
 export const OPENED_FROM_LIST = { openedFromList: true } as const;
 
-export const STOCK_MOVE = "stock-move";
+export const STOCK_TRANSITION = "stock-transition";
 
 const LIST_ROUTE: RouteId = "/_frame/_live/";
 
@@ -29,7 +29,7 @@ export function stockSymbolOf(router: RegisteredRouter, pathname: string) {
   return isRoute(router, pathname, STOCK_ROUTE) ? params.symbol : undefined;
 }
 
-export function isStockMove(router: RegisteredRouter, from: string, to: string) {
+export function isStockTransition(router: RegisteredRouter, from: string, to: string) {
   return (
     (isRoute(router, from, LIST_ROUTE) && isRoute(router, to, STOCK_ROUTE)) ||
     (isRoute(router, from, STOCK_ROUTE) && isRoute(router, to, LIST_ROUTE))

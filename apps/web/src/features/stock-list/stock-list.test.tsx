@@ -15,7 +15,7 @@ import { useState } from "react";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { useLivePrices } from "@/market/live-prices.ts";
+import { usePriceStream } from "@/market/live-prices.ts";
 import { ToastRegion } from "@/ui/toast/toast.tsx";
 import { LiveStockList } from "./live-stock-list.tsx";
 import type { ListView } from "./stock-list.tsx";
@@ -142,7 +142,7 @@ test("loads the next stocks as the end of the list comes near, and counts every 
 });
 
 function ListWithPrices() {
-  useLivePrices();
+  usePriceStream();
 
   return <ListWithView />;
 }
@@ -159,7 +159,7 @@ function tick(time: number) {
   return JSON.stringify(message);
 }
 
-test("the price socket follows the rows on screen: rows scrolled in are subscribed, rows scrolled away are unsubscribed, and a price change sends nothing", async () => {
+test("the price socket subscribes to the rows on screen: rows scrolled in are subscribed, rows scrolled away are unsubscribed, and a price change sends nothing", async () => {
   const requests: StreamRequest[] = [];
   let socket: WebSocketHandlerConnection["client"] | undefined;
   worker.use(

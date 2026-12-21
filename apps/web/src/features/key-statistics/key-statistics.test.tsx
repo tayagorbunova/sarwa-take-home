@@ -15,8 +15,8 @@ import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { useFollow } from "@/market/followed-stocks.ts";
-import { useLivePrices } from "@/market/live-prices.ts";
+import { usePriceStream } from "@/market/live-prices.ts";
+import { useSubscription } from "@/market/stream-subscriptions.ts";
 import { LiveKeyStatistics } from "./live-key-statistics.tsx";
 
 const FRIDAY_AFTERNOON = Date.UTC(2026, 11, 18, 19, 5);
@@ -118,8 +118,8 @@ function serveStream() {
 }
 
 function LiveApple() {
-  useLivePrices();
-  useFollow("AAPL", { channel: "day-statistics" });
+  usePriceStream();
+  useSubscription("AAPL", { channel: "day-statistics" });
 
   return <LiveKeyStatistics symbol="AAPL" />;
 }

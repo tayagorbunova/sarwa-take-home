@@ -5,7 +5,7 @@ import {
   marketStatusSchema,
 } from "@sarwa-take-home/contracts";
 import { type Query, queryOptions } from "@tanstack/react-query";
-import { readReply } from "./api.ts";
+import { readReply } from "@/market/api.ts";
 
 async function fetchNewYorkStatus() {
   const response = await fetch(`${API_PREFIX}${MARKET_STATUS_PATH}`);

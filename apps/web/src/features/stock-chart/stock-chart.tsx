@@ -1,6 +1,6 @@
 import { type Period, periodSchema, type Quote } from "@sarwa-take-home/contracts";
 import { useRef, useState } from "react";
-import { formatPrice, formatWholeDollars, parsePrice } from "@/market/price.ts";
+import { formatPrice, formatWholeDollars, toCents } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { useRefocusAfterFailure } from "@/shared/use-refocus-after-failure.ts";
@@ -9,7 +9,7 @@ import { type ChartSelection, NO_SELECTION } from "@/ui/price-chart/chart-select
 import { PriceChart } from "@/ui/price-chart/price-chart.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
 import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
-import { type ChartData, type ChartView, chartView, startPriceOf } from "./chart-view.tsx";
+import { type ChartData, type ChartView, chartView } from "./chart-view.tsx";
 import { PriceReadout, type PriceReadoutProps } from "./price-readout.tsx";
 import styles from "./stock-chart.module.css";
 
@@ -34,7 +34,7 @@ type StockChartProps = {
 };
 
 type Shown = {
-  view: string;
+  chartKey: string;
   fadesIn: boolean;
   selection: ChartSelection;
 };
@@ -55,9 +55,9 @@ type PlotProps = {
   onFailureFocus: () => void;
 };
 
-const DOLLAR = parsePrice("1.00");
+const DOLLAR = toCents("1.00");
 
-const CENT = parsePrice("0.01");
+const CENT = toCents("0.01");
 
 const PERIOD_OPTIONS = periodSchema.options.map((period) => ({ value: period, label: period }));
 
@@ -99,7 +99,7 @@ function baselineOf(status: ChartStatus): PriceReadoutProps["baseline"] {
     case "failed":
       return { kind: "unavailable" };
     case "ready":
-      return { kind: "ready", price: startPriceOf(status.data) };
+      return { kind: "ready", price: status.data.history.startPrice };
   }
 }
 
@@ -152,16 +152,16 @@ function Plot({
 
 export function StockChart(props: StockChartProps) {
   const { quote, period, onPeriodChange, kind, onKindChange, now, isFrozen, onRetry } = props;
-  const view = `${period} ${kind}`;
-  const [shown, setShown] = useState<Shown>({ view, fadesIn: false, selection: NO_SELECTION });
+  const chartKey = `${period} ${kind}`;
+  const [shown, setShown] = useState<Shown>({ chartKey, fadesIn: false, selection: NO_SELECTION });
   const plotRef = useRef<HTMLDivElement>(null);
   const area = areaOf(props);
   const isFailed = area.kind === "failed";
   const announcement = useAnnouncement(isFailed ? m.stock_chart_failed() : "");
   const rememberFailureFocus = useRefocusAfterFailure(plotRef, isFailed);
 
-  if (shown.view !== view) {
-    setShown({ view, fadesIn: true, selection: NO_SELECTION });
+  if (shown.chartKey !== chartKey) {
+    setShown({ chartKey, fadesIn: true, selection: NO_SELECTION });
   }
 
   const pointedIndex = shown.selection.hovered ?? shown.selection.pinned;
@@ -189,7 +189,7 @@ export function StockChart(props: StockChartProps) {
       <VisuallyHidden>
         <span role="status">{announcement}</span>
       </VisuallyHidden>
-      <div key={view} ref={plotRef} tabIndex={-1} className={styles.plot}>
+      <div key={chartKey} ref={plotRef} tabIndex={-1} className={styles.plot}>
         <Plot
           area={area}
           fadesIn={shown.fadesIn}
