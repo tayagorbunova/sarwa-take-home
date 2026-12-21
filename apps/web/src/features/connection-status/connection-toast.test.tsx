@@ -124,3 +124,14 @@ test("with no prices loaded yet, the toast says Prices show once connected", asy
     .element(page.getByRole("dialog", { name: "You’re offline" }))
     .toHaveAccessibleDescription("Prices show once connected");
 });
+
+test("late prices say how far behind they are", async () => {
+  await render(
+    <ToastRegion label="Notifications">
+      <ConnectionToast connection={{ kind: "late", secondsBehind: 8 }} />
+    </ToastRegion>,
+  );
+
+  await expect.element(page.getByText("Prices are running late")).toBeVisible();
+  await expect.element(page.getByText("About 8 sec behind")).toBeVisible();
+});

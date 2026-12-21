@@ -1,4 +1,5 @@
 import type { MarketStatus, Quote, StreamMessage, StreamRequest } from "@sarwa-take-home/contracts";
+import { timeBehindServer } from "./server-clock.ts";
 
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16_000];
 
@@ -10,13 +11,18 @@ const WATCHDOG_MS = 5000;
 
 const BACK_MS = 5000;
 
+const LATE_MS = 3000;
+
+const SECOND_MS = 1000;
+
 export type Retry = { kind: "trying" } | { kind: "waiting"; at: number };
 
 export type Connection =
   | { kind: "live" }
   | { kind: "reconnecting"; asOf: number | undefined; retry: Retry }
   | { kind: "offline"; asOf: number | undefined }
-  | { kind: "back" };
+  | { kind: "back" }
+  | { kind: "late"; secondsBehind: number };
 
 type PriceStreamOptions = {
   address: string;
@@ -42,6 +48,7 @@ export class PriceStream {
   #hasOpened = false;
   #phase: "live" | "down" | "back" = "live";
   #asOf: number | undefined;
+  #behind = 0;
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #watchdogTimer: ReturnType<typeof setTimeout> | undefined;
   #backTimer: ReturnType<typeof setTimeout> | undefined;
@@ -118,6 +125,7 @@ export class PriceStream {
     }
 
     this.#socket = undefined;
+    this.#behind = 0;
     clearTimeout(this.#watchdogTimer);
     socket.removeEventListener("open", this.#handleOpen);
     socket.removeEventListener("message", this.#handleMessage);
@@ -157,6 +165,12 @@ export class PriceStream {
   }
 
   #connection(): Connection {
+    const secondsBehind = this.#secondsBehind();
+
+    if (secondsBehind !== undefined) {
+      return { kind: "late", secondsBehind };
+    }
+
     if (this.#phase !== "down") {
       return { kind: this.#phase };
     }
@@ -196,11 +210,11 @@ export class PriceStream {
 
     switch (message.type) {
       case "quotes":
-        this.#asOf = message.time;
+        this.#arrive(message.time);
         this.#listeners.onQuotes(message.quotes);
         break;
       case "heartbeat":
-        this.#asOf = message.time;
+        this.#arrive(message.time);
         break;
       case "market":
         this.#listeners.onMarket(message.market);
@@ -209,6 +223,25 @@ export class PriceStream {
         throw new Error(`The price server refused a request: ${message.message}`);
     }
   };
+
+  #arrive(time: number) {
+    const wasBehind = this.#secondsBehind();
+
+    this.#asOf = time;
+    this.#behind = timeBehindServer(time) ?? 0;
+
+    if (this.#secondsBehind() !== wasBehind) {
+      this.#report();
+    }
+  }
+
+  #secondsBehind() {
+    if (this.#phase !== "live" || this.#behind < LATE_MS) {
+      return undefined;
+    }
+
+    return Math.round(this.#behind / SECOND_MS);
+  }
 
   #handleLoss = () => {
     this.#closeSocket();

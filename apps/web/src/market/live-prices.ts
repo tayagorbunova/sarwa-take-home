@@ -165,7 +165,7 @@ export function useConnection(): Connection {
   const connection = useLivePricesStore((state) => state.connection);
   const listTime = useStockList((list) => list.time).data;
 
-  if (connection.kind === "live" || connection.kind === "back") {
+  if (connection.kind === "live" || connection.kind === "back" || connection.kind === "late") {
     return connection;
   }
 

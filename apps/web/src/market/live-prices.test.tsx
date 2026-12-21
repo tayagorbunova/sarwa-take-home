@@ -25,6 +25,7 @@ import {
 } from "./demo-settings.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
+import { serverClock } from "./server-clock.ts";
 import { STOCK_LIST_KEY, useStockList } from "./stock-list.ts";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
@@ -44,6 +45,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  serverClock.setState({ fastest: undefined });
   await chooseHours("new-york");
   setDropConnection(false);
   setSlowNetwork(false);
@@ -806,4 +808,112 @@ test("setting a demo setting to the value it already has keeps the socket", asyn
   await new Promise((resolve) => setTimeout(resolve, 100));
 
   expect(connections).toBe(1);
+});
+
+const SERVER_AHEAD_MS = 30_000;
+
+const SERVER_NOW = PRICES_AS_OF + SERVER_AHEAD_MS;
+
+async function passTimeUntil(isDone: () => boolean) {
+  while (!isDone()) {
+    await passTime(0);
+  }
+}
+
+function lateHandlers(onSocket: (client: WebSocketHandlerConnection["client"]) => void) {
+  return [
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(appleList(SERVER_NOW))),
+    stream.addEventListener("connection", ({ client }) => onSocket(client)),
+  ];
+}
+
+test("a message 3 or more seconds behind the server's clock shows prices running late, until messages come on time again", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "Date", "performance"],
+    now: PRICES_AS_OF,
+  });
+  let socket: WebSocketHandlerConnection["client"] | undefined;
+
+  worker.use(
+    ...lateHandlers((client) => {
+      socket = client;
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await passTimeUntil(() => socket !== undefined && serverClock.getState().fastest !== undefined);
+
+  socket?.send(heartbeat(SERVER_NOW - 8000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "late", secondsBehind: 8 });
+
+  socket?.send(heartbeat(SERVER_NOW - 2000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
+
+  socket?.send(heartbeat(SERVER_NOW - 3000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "late", secondsBehind: 3 });
+
+  socket?.send(heartbeat(SERVER_NOW));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
+});
+
+test("lateness waits for the first reading of the server's clock, so a device clock running fast can't show late prices", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: PRICES_AS_OF });
+  let socket: WebSocketHandlerConnection["client"] | undefined;
+  let releaseList = () => {};
+  const listHeld = new Promise<void>((resolve) => {
+    releaseList = resolve;
+  });
+
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, async () => {
+      await listHeld;
+
+      return HttpResponse.json(appleList(PRICES_AS_OF));
+    }),
+    stream.addEventListener("connection", ({ client }) => {
+      socket = client;
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await passTimeUntil(() => socket !== undefined);
+
+  socket?.send(heartbeat(PRICES_AS_OF - 8000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
+
+  releaseList();
+});
+
+test("a lost socket stops showing late prices, since nothing is arriving late any more", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "Date", "performance"],
+    now: PRICES_AS_OF,
+  });
+  let socket: WebSocketHandlerConnection["client"] | undefined;
+
+  worker.use(
+    ...lateHandlers((client) => {
+      socket = client;
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await passTimeUntil(() => socket !== undefined && serverClock.getState().fastest !== undefined);
+  socket?.send(heartbeat(SERVER_NOW - 8000));
+  await passTime(0);
+
+  socket?.close();
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
 });

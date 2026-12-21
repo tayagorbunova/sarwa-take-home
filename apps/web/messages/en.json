@@ -18,6 +18,8 @@
   "connection_up_to_date": "Prices are up to date",
   "connection_prices_as_of": "Prices as of {time} ET",
   "connection_prices_once_connected": "Prices show once connected",
+  "connection_running_late": "Prices are running late",
+  "connection_behind": "About {duration} behind",
   "market_session_overnight": "Overnight",
   "market_session_pre_market": "Pre-market",
   "market_session_regular": "Market open",
