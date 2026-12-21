@@ -80,3 +80,57 @@ test.describe("on a phone", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   });
 });
+
+test("an Arabic page shows a change's sign in front of its number, as Google Finance does", async ({
+  page,
+}) => {
+  await page.goto("/ar");
+  const change = page
+    .getByText(/^[+-]\$?[\d,]+\.\d{2}/)
+    .filter({ visible: true })
+    .first();
+
+  const signIsBeforeNumber = await change.evaluate((element) => {
+    const text = element.firstChild as Text;
+    const sign = document.createRange();
+    const digit = document.createRange();
+    sign.setStart(text, 0);
+    sign.setEnd(text, 1);
+    digit.setStart(text, 1);
+    digit.setEnd(text, 2);
+    return sign.getBoundingClientRect().left < digit.getBoundingClientRect().left;
+  });
+
+  expect(signIsBeforeNumber).toBe(true);
+});
+
+test("an Arabic chart writes its dates day first, reading right to left", async ({ page }) => {
+  await page.goto("/ar/stocks/AAPL?period=1M");
+  const date = page
+    .locator("svg text")
+    .filter({ hasText: /\d{1,2} \p{Script=Arabic}+/u })
+    .first();
+
+  const dayIsOnTheRight = await date.evaluate((element) => {
+    const text = element as SVGTextElement;
+    const label = text.textContent ?? "";
+    const day = label.search(/\d/);
+    const month = label.search(/\p{Script=Arabic}/u);
+    return text.getExtentOfChar(day).x > text.getExtentOfChar(month).x;
+  });
+
+  expect(dayIsOnTheRight).toBe(true);
+});
+
+test("an Arabic candle box puts each name to the right of its price", async ({ page }) => {
+  await page.goto("/ar/stocks/AAPL?period=1M&chart=candles");
+  const chart = page.getByRole("slider");
+  const box = (await chart.locator("..").boundingBox())!;
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const open = page.getByText("الافتتاح", { exact: true });
+  const nameBox = (await open.boundingBox())!;
+  const priceBox = (await open.locator("xpath=following-sibling::*[1]").boundingBox())!;
+
+  expect(nameBox.x).toBeGreaterThan(priceBox.x);
+});

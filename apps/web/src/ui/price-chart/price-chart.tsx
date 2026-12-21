@@ -1,3 +1,4 @@
+import { useDirection } from "@base-ui/react/direction-provider";
 import {
   type ChangeEvent,
   type PointerEvent,
@@ -187,6 +188,7 @@ type TimeTagProps = {
 function TimeTag({ text, cursorX, chartWidth, labelRow, scale }: TimeTagProps) {
   const width = (text.length * CHARACTER_WIDTH + 2 * TAG_PADDING) * scale;
   const height = TAG_HEIGHT * scale;
+  const direction = useDirection();
   const center = Math.min(chartWidth - width / 2, Math.max(width / 2, cursorX));
 
   return (
@@ -204,6 +206,7 @@ function TimeTag({ text, cursorX, chartWidth, labelRow, scale }: TimeTagProps) {
         y={labelRow / 2}
         textAnchor="middle"
         dominantBaseline="middle"
+        direction={direction}
         className={styles.tagText}
       >
         {text}
@@ -285,6 +288,7 @@ function PointBox({
 }: PointBoxProps) {
   const ref = useRef<HTMLDivElement>(null);
   const size = useElementSize(ref);
+  const direction = useDirection();
   const gap = BOX_GAP * scale;
   const before = cursorX - gap - size.width;
   const after = cursorX + gap;
@@ -293,14 +297,15 @@ function PointBox({
   const towardMiddle = cursorX > (plotStart + plotEnd) / 2 ? before : after;
   const fitting = fitsBefore ? before : after;
   const wanted = fitsBefore === fitsAfter ? towardMiddle : fitting;
-  const start = Math.max(0, Math.min(wanted, chartWidth - size.width));
+  const left = Math.max(0, Math.min(wanted, chartWidth - size.width));
 
   return (
     <div
       ref={ref}
       aria-hidden="true"
+      dir={direction}
       className={styles.box}
-      style={{ insetBlockStart: plotTop, insetInlineStart: start }}
+      style={{ insetBlockStart: plotTop, left }}
     >
       {children}
     </div>
@@ -323,6 +328,7 @@ export function PriceChart({
   const containerRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const summaryId = useId();
+  const direction = useDirection();
   const [spoken, setSpoken] = useState<string | null>(null);
   const size = useElementSize(containerRef);
   const places = seriesPlaces(series);
@@ -504,6 +510,7 @@ export function PriceChart({
               y={size.height - labelRow / 2}
               textAnchor="middle"
               dominantBaseline="middle"
+              direction={direction}
               className={styles.label}
             >
               {mark.label}

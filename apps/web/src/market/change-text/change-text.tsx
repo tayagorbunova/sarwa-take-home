@@ -12,7 +12,12 @@ export function ChangeText({ change, format, isFrozen = false }: ChangeTextProps
   const shown = format === "percent" ? text.percent : `${text.amount} (${text.percent})`;
 
   return (
-    <span className={styles.change} data-direction={text.direction} data-frozen={isFrozen}>
+    <span
+      dir="ltr"
+      className={styles.change}
+      data-direction={text.direction}
+      data-frozen={isFrozen}
+    >
       {shown}
     </span>
   );
