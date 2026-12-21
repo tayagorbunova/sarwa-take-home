@@ -23,6 +23,7 @@ export function SiteFrame() {
               {m.section_app()}
             </SectionLink>
             <SectionLink to="/components">{m.section_components()}</SectionLink>
+            <SectionLink to="/docs">{m.section_docs()}</SectionLink>
           </Navigation>
         </div>
         <div className={styles.end}>

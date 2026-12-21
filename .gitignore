@@ -13,6 +13,8 @@ apps/web/project.inlang/cache/
 
 docs/
 *.md
+!apps/web/src/routes/-docs/*.md
+!/README.md
 .checks/
 .claude/settings.local.json
 .claude/launch.json
