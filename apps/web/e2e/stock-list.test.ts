@@ -22,13 +22,16 @@ function withApplePrice(message: string | Buffer) {
 }
 
 test("the list shows live prices", async ({ page }) => {
-  await page.routeWebSocket(`**${API_PREFIX}${STREAM_PATH}`, (socket) => {
-    const server = socket.connectToServer();
+  await page.routeWebSocket(
+    (url) => url.pathname === `${API_PREFIX}${STREAM_PATH}`,
+    (socket) => {
+      const server = socket.connectToServer();
 
-    server.onMessage((message) => {
-      socket.send(withApplePrice(message));
-    });
-  });
+      server.onMessage((message) => {
+        socket.send(withApplePrice(message));
+      });
+    },
+  );
 
   await page.goto("/");
   const apple = page.getByRole("listitem").filter({ hasText: "Apple" });

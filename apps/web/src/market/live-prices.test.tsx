@@ -1,5 +1,7 @@
 import {
   API_PREFIX,
+  DEMO_CLOCK_PATH,
+  type DemoClock,
   type Quote,
   STOCKS_PATH,
   STREAM_PATH,
@@ -7,17 +9,24 @@ import {
   type StockList,
   type StreamMessage,
 } from "@sarwa-take-home/contracts";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { setupWorker } from "msw/browser";
 import type { WebSocketHandlerConnection } from "msw";
 import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
-import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { render, renderHook } from "vitest-browser-react";
+import {
+  chooseHours,
+  setDropConnection,
+  setSlowNetwork,
+  useDemoSettings,
+} from "./demo/demo-settings.ts";
 import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
 import { formatPrice, parsePrice } from "./price.ts";
-import { stockListQuery } from "./stock-list.ts";
+import { serverClock } from "./server-clock.ts";
+import { STOCK_LIST_KEY, useStockList } from "./stock-list.ts";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 
@@ -33,6 +42,13 @@ const worker = setupWorker();
 
 beforeAll(async () => {
   await worker.start({ quiet: true, onUnhandledFrame: "error" });
+});
+
+beforeEach(async () => {
+  serverClock.setState({ fastest: undefined });
+  await chooseHours("new-york");
+  setDropConnection(false);
+  setSlowNetwork(false);
 });
 
 afterEach(() => {
@@ -110,7 +126,7 @@ function LatestPrice({ quote }: { quote: Quote }) {
 }
 
 function ListedPrices() {
-  const stocks = useQuery({ ...stockListQuery, select: (list) => list.stocks });
+  const stocks = useStockList((list) => list.stocks);
   useLivePrices();
 
   return stocks.data?.map((stock) => <LatestPrice key={stock.symbol} quote={stock.quote} />);
@@ -249,7 +265,7 @@ test("while down, prices are as of the list's reload when it came after the last
 
   expect(result.current).toMatchObject({ kind: "reconnecting", asOf: PRICES_AS_OF });
 
-  await queryClient.refetchQueries({ queryKey: stockListQuery.queryKey });
+  await queryClient.refetchQueries({ queryKey: STOCK_LIST_KEY });
   await passTime(0);
 
   expect(result.current).toMatchObject({ kind: "reconnecting", asOf: RELOADED_AT });
@@ -493,4 +509,411 @@ test("leaving for the back/forward cache during a retry's wait cancels the retry
   await passTime(5000);
 
   expect(connections).toBe(1);
+});
+
+test("after the demo clock moves back, rows show its prices, not the old live ones", async () => {
+  const anHourBack = -60 * 60 * 1000;
+  const socketAddresses: string[] = [];
+
+  worker.use(
+    http.get(`${API_PREFIX}${DEMO_CLOCK_PATH}`, ({ request }) => {
+      const demoClock: DemoClock = { clockOffset: anHourBack };
+
+      return new URL(request.url).searchParams.get("state") === "pre-market"
+        ? HttpResponse.json(demoClock)
+        : HttpResponse.error();
+    }),
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) => {
+      const clockOffset = Number(new URL(request.url).searchParams.get("clockOffset"));
+      const list: StockList = {
+        time: LISTED_AT + clockOffset,
+        stocks: [
+          {
+            ...APPLE,
+            quote: appleQuote(clockOffset === 0 ? "100.00" : "90.00", LISTED_AT + clockOffset),
+          },
+        ],
+      };
+
+      return HttpResponse.json(list);
+    }),
+    stream.addEventListener("connection", ({ client }) => {
+      socketAddresses.push(client.url.search);
+
+      client.addEventListener("message", () => {
+        if (socketAddresses.length === 1) {
+          const quote = appleQuote("101.00", PRICES_AS_OF);
+          const message: StreamMessage = { type: "quotes", time: quote.time, quotes: [quote] };
+          client.send(JSON.stringify(message));
+        }
+      });
+    }),
+  );
+
+  const screen = await render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ListedPrices />
+    </QueryClientProvider>,
+  );
+  await expect.element(screen.getByText("$101.00")).toBeVisible();
+
+  await chooseHours("pre-market");
+
+  await expect.element(screen.getByText("$90.00")).toBeVisible();
+  expect(socketAddresses.at(-1)).toContain(`clockOffset=${anHourBack}`);
+});
+
+test("changing a demo setting reconnects the socket with its new address, without a toast", async () => {
+  const socketAddresses: string[] = [];
+  let answers = 0;
+
+  worker.use(
+    listedApple,
+    stream.addEventListener("connection", ({ client }) => {
+      socketAddresses.push(client.url.search);
+
+      client.addEventListener("message", () => {
+        answers += 1;
+        client.send(heartbeat(PRICES_AS_OF));
+      });
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await expect.poll(() => answers).toBe(1);
+
+  setSlowNetwork(true);
+
+  await expect.poll(() => answers).toBe(2);
+  expect(socketAddresses.at(-1)).toContain("slowNetwork=true");
+  expect(result.current).toEqual({ kind: "live" });
+});
+
+test("turning off Drop connection reconnects at once, rather than at the next retry, and shows Back online", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+  let answers = 0;
+
+  worker.use(
+    listedApple,
+    stream.addEventListener("connection", ({ client }) => {
+      if (client.url.searchParams.get("dropConnection") === "true") {
+        client.close();
+      }
+
+      client.addEventListener("message", () => {
+        answers += 1;
+        client.send(heartbeat(PRICES_AS_OF));
+      });
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await expect.poll(() => answers).toBe(1);
+
+  setDropConnection(true);
+  await passTime(1000);
+
+  expect(result.current).toMatchObject({ kind: "reconnecting" });
+
+  setDropConnection(false);
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "back" });
+});
+
+test("only the latest hours choice counts, so a slow answer can't move the clock back", async () => {
+  const anHourBack = -60 * 60 * 1000;
+  const twoHoursBack = -2 * 60 * 60 * 1000;
+  let releasePreMarket = () => {};
+  const preMarketHeld = new Promise<void>((resolve) => {
+    releasePreMarket = resolve;
+  });
+
+  worker.use(
+    http.get(`${API_PREFIX}${DEMO_CLOCK_PATH}`, async ({ request }) => {
+      const isPreMarket = new URL(request.url).searchParams.get("state") === "pre-market";
+
+      if (isPreMarket) {
+        await preMarketHeld;
+      }
+
+      const demoClock: DemoClock = { clockOffset: isPreMarket ? anHourBack : twoHoursBack };
+
+      return HttpResponse.json(demoClock);
+    }),
+  );
+
+  const slowChoice = chooseHours("pre-market");
+  await chooseHours("closed");
+  releasePreMarket();
+  await slowChoice;
+
+  expect(useDemoSettings.getState()).toMatchObject({ hours: "closed", clockOffset: twoHoursBack });
+});
+
+function listAt(price: string, time: number): StockList {
+  return { time, stocks: [{ ...APPLE, quote: appleQuote(price, time) }] };
+}
+
+test("live prices from before the clock moved stay hidden, even when it moved while the list was off screen", async () => {
+  const anHourBack = -60 * 60 * 1000;
+  let connections = 0;
+
+  worker.use(
+    http.get(`${API_PREFIX}${DEMO_CLOCK_PATH}`, () => {
+      const demoClock: DemoClock = { clockOffset: anHourBack };
+
+      return HttpResponse.json(demoClock);
+    }),
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, ({ request }) => {
+      const isNewYork = new URL(request.url).searchParams.get("clockOffset") === "0";
+
+      return HttpResponse.json(
+        isNewYork ? listAt("100.00", LISTED_AT) : listAt("90.00", LISTED_AT + anHourBack),
+      );
+    }),
+    stream.addEventListener("connection", ({ client }) => {
+      connections += 1;
+
+      client.addEventListener("message", () => {
+        if (connections === 1) {
+          const quote = appleQuote("101.00", PRICES_AS_OF);
+          const message: StreamMessage = { type: "quotes", time: quote.time, quotes: [quote] };
+          client.send(JSON.stringify(message));
+        }
+      });
+    }),
+  );
+
+  const queryClient = new QueryClient();
+  const firstVisit = await render(
+    <QueryClientProvider client={queryClient}>
+      <ListedPrices />
+    </QueryClientProvider>,
+  );
+  await expect.element(firstVisit.getByText("$101.00")).toBeVisible();
+  await firstVisit.unmount();
+
+  await chooseHours("pre-market");
+
+  const secondVisit = await render(
+    <QueryClientProvider client={queryClient}>
+      <ListedPrices />
+    </QueryClientProvider>,
+  );
+
+  await expect.element(secondVisit.getByText("$90.00")).toBeVisible();
+});
+
+test("returning to New York time loads the list afresh, rather than showing one cached earlier", async () => {
+  let newYorkLoads = 0;
+  let releaseSecondLoad = () => {};
+  const secondLoadHeld = new Promise<void>((resolve) => {
+    releaseSecondLoad = resolve;
+  });
+
+  worker.use(
+    http.get(`${API_PREFIX}${DEMO_CLOCK_PATH}`, () => {
+      const demoClock: DemoClock = { clockOffset: -60 * 60 * 1000 };
+
+      return HttpResponse.json(demoClock);
+    }),
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, async () => {
+      newYorkLoads += 1;
+
+      if (newYorkLoads === 2) {
+        await secondLoadHeld;
+      }
+
+      return HttpResponse.json(listAt(newYorkLoads === 1 ? "100.00" : "105.00", LISTED_AT));
+    }),
+    stream.addEventListener("connection", () => {}),
+  );
+
+  const queryClient = new QueryClient();
+  const firstVisit = await render(
+    <QueryClientProvider client={queryClient}>
+      <ListedPrices />
+    </QueryClientProvider>,
+  );
+  await expect.element(firstVisit.getByText("$100.00")).toBeVisible();
+  await firstVisit.unmount();
+
+  await chooseHours("pre-market");
+  await chooseHours("new-york");
+
+  const secondVisit = await render(
+    <QueryClientProvider client={queryClient}>
+      <ListedPrices />
+    </QueryClientProvider>,
+  );
+
+  await expect.element(secondVisit.getByText("$100.00")).not.toBeInTheDocument();
+  releaseSecondLoad();
+  await expect.element(secondVisit.getByText("$105.00")).toBeVisible();
+});
+
+test("changing another setting during an outage keeps Reconnecting showing", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+  let answers = 0;
+
+  worker.use(
+    listedApple,
+    stream.addEventListener("connection", ({ client }) => {
+      if (client.url.searchParams.get("dropConnection") === "true") {
+        client.close();
+      }
+
+      client.addEventListener("message", () => {
+        answers += 1;
+        client.send(heartbeat(PRICES_AS_OF));
+      });
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await expect.poll(() => answers).toBe(1);
+  setDropConnection(true);
+  await passTime(1000);
+
+  setSlowNetwork(true);
+  await passTime(0);
+
+  expect(result.current).toMatchObject({ kind: "reconnecting" });
+});
+
+test("setting a demo setting to the value it already has keeps the socket", async () => {
+  let connections = 0;
+  let answers = 0;
+
+  worker.use(
+    listedApple,
+    stream.addEventListener("connection", ({ client }) => {
+      connections += 1;
+
+      client.addEventListener("message", () => {
+        answers += 1;
+        client.send(heartbeat(PRICES_AS_OF));
+      });
+    }),
+  );
+
+  await renderConnection();
+  await expect.poll(() => answers).toBe(1);
+
+  setDropConnection(false);
+  await chooseHours("new-york");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  expect(connections).toBe(1);
+});
+
+const SERVER_AHEAD_MS = 30_000;
+
+const SERVER_NOW = PRICES_AS_OF + SERVER_AHEAD_MS;
+
+async function passTimeUntil(isDone: () => boolean) {
+  while (!isDone()) {
+    await passTime(0);
+  }
+}
+
+function lateHandlers(onSocket: (client: WebSocketHandlerConnection["client"]) => void) {
+  return [
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, () => HttpResponse.json(appleList(SERVER_NOW))),
+    stream.addEventListener("connection", ({ client }) => onSocket(client)),
+  ];
+}
+
+test("a message 3 or more seconds behind the server's clock shows prices running late, until messages come on time again", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "Date", "performance"],
+    now: PRICES_AS_OF,
+  });
+  let socket: WebSocketHandlerConnection["client"] | undefined;
+
+  worker.use(
+    ...lateHandlers((client) => {
+      socket = client;
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await passTimeUntil(() => socket !== undefined && serverClock.getState().fastest !== undefined);
+
+  socket?.send(heartbeat(SERVER_NOW - 8000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "late", secondsBehind: 8 });
+
+  socket?.send(heartbeat(SERVER_NOW - 2000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
+
+  socket?.send(heartbeat(SERVER_NOW - 3000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "late", secondsBehind: 3 });
+
+  socket?.send(heartbeat(SERVER_NOW));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
+});
+
+test("lateness waits for the first reading of the server's clock, so a device clock running fast can't show late prices", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: PRICES_AS_OF });
+  let socket: WebSocketHandlerConnection["client"] | undefined;
+  let releaseList = () => {};
+  const listHeld = new Promise<void>((resolve) => {
+    releaseList = resolve;
+  });
+
+  worker.use(
+    http.get(`${API_PREFIX}${STOCKS_PATH}`, async () => {
+      await listHeld;
+
+      return HttpResponse.json(appleList(PRICES_AS_OF));
+    }),
+    stream.addEventListener("connection", ({ client }) => {
+      socket = client;
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await passTimeUntil(() => socket !== undefined);
+
+  socket?.send(heartbeat(PRICES_AS_OF - 8000));
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
+
+  releaseList();
+});
+
+test("a lost socket stops showing late prices, since nothing is arriving late any more", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "Date", "performance"],
+    now: PRICES_AS_OF,
+  });
+  let socket: WebSocketHandlerConnection["client"] | undefined;
+
+  worker.use(
+    ...lateHandlers((client) => {
+      socket = client;
+    }),
+  );
+
+  const { result } = await renderConnection();
+  await passTimeUntil(() => socket !== undefined && serverClock.getState().fastest !== undefined);
+  socket?.send(heartbeat(SERVER_NOW - 8000));
+  await passTime(0);
+
+  socket?.close();
+  await passTime(0);
+
+  expect(result.current).toEqual({ kind: "live" });
 });

@@ -15,7 +15,8 @@
     outline-offset: var(--focus-ring-offset);
   }
 
-  &:active {
+  &:active,
+  &[data-popup-open] {
     background-color: var(--color-surface-soft);
   }
 

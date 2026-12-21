@@ -11,15 +11,18 @@ test("a dropped connection shows reconnecting with grey prices, then Back online
   let isDown = false;
   const connected: WebSocketRoute[] = [];
 
-  await page.routeWebSocket(`**${API_PREFIX}${STREAM_PATH}`, async (socket) => {
-    if (isDown) {
-      await socket.close();
-      return;
-    }
+  await page.routeWebSocket(
+    (url) => url.pathname === `${API_PREFIX}${STREAM_PATH}`,
+    async (socket) => {
+      if (isDown) {
+        await socket.close();
+        return;
+      }
 
-    socket.connectToServer();
-    connected.push(socket);
-  });
+      socket.connectToServer();
+      connected.push(socket);
+    },
+  );
 
   await page.goto("/");
   const applePrice = page

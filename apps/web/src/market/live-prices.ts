@@ -1,21 +1,42 @@
-import type { MarketStatus, Quote, StockList } from "@sarwa-take-home/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type MarketStatus,
+  type Quote,
+  STREAM_PATH,
+  type StockList,
+} from "@sarwa-take-home/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
+import {
+  currentDemoChoice,
+  demoRequest,
+  onDemoChange,
+  useDemoChoice,
+} from "./demo/demo-options.ts";
 import { type Connection, PriceStream } from "./price-stream.ts";
-import { stockListQuery } from "./stock-list.ts";
+import { STOCK_LIST_KEY, useStockList } from "./stock-list.ts";
 
 type LivePrices = {
+  choice: number;
   quotes: Partial<Record<string, Quote>>;
   market: MarketStatus | undefined;
   connection: Connection;
 };
 
 const useLivePricesStore = create<LivePrices>()(() => ({
+  choice: 0,
   quotes: {},
   market: undefined,
   connection: { kind: "live" },
 }));
+
+function streamAddress() {
+  return demoRequest(STREAM_PATH).address;
+}
+
+function startClock(choice: number) {
+  useLivePricesStore.setState({ choice, quotes: {}, market: undefined });
+}
 
 function listedSymbols(list: StockList) {
   return list.stocks.map((stock) => stock.symbol);
@@ -41,39 +62,60 @@ function createFrameQueue() {
     frame ??= requestAnimationFrame(apply);
   }
 
-  function cancel() {
+  function clear() {
     if (frame !== undefined) {
       cancelAnimationFrame(frame);
     }
+
+    queued = new Map();
+    frame = undefined;
   }
 
-  return { add, cancel };
+  return { add, clear };
 }
 
 export function useLivePrices() {
   const queryClient = useQueryClient();
-  const symbols = useQuery({ ...stockListQuery, select: listedSymbols }).data;
+  const symbols = useStockList(listedSymbols).data;
   const stream = useRef<PriceStream>(null);
 
   useEffect(() => {
     const queue = createFrameQueue();
+    const choice = currentDemoChoice();
+
+    if (useLivePricesStore.getState().choice !== choice) {
+      startClock(choice);
+    }
+
     const opened = new PriceStream({
+      address: streamAddress(),
       onQuotes: queue.add,
       onMarket: (market) => {
         useLivePricesStore.setState({ market });
       },
       onReconnect: () => {
-        void queryClient.invalidateQueries({ queryKey: stockListQuery.queryKey });
+        void queryClient.invalidateQueries({ queryKey: STOCK_LIST_KEY });
       },
       onConnection: (connection) => {
         useLivePricesStore.setState({ connection });
       },
     });
 
+    const stopFollowing = onDemoChange((change) => {
+      if (change.kind === "clock-moved") {
+        queue.clear();
+        startClock(change.choice);
+        opened.restart(streamAddress(), { clock: "moved" });
+      } else {
+        opened.restart(streamAddress(), { clock: "kept" });
+      }
+    });
+
     stream.current = opened;
 
     return () => {
-      queue.cancel();
+      stopFollowing();
+      queue.clear();
       opened.close();
       useLivePricesStore.setState({ connection: { kind: "live" } });
     };
@@ -87,13 +129,18 @@ export function useLivePrices() {
 }
 
 export function useLatestQuote(listed: Quote) {
-  const live = useLivePricesStore((state) => state.quotes[listed.symbol]);
+  const choice = useDemoChoice();
+  const live = useLivePricesStore((state) =>
+    state.choice === choice ? state.quotes[listed.symbol] : undefined,
+  );
 
   return live !== undefined && live.time >= listed.time ? live : listed;
 }
 
 export function useMarketStatus() {
-  return useLivePricesStore((state) => state.market);
+  const choice = useDemoChoice();
+
+  return useLivePricesStore((state) => (state.choice === choice ? state.market : undefined));
 }
 
 export function useIsDisconnected() {
@@ -112,9 +159,9 @@ function laterOf(first: number | undefined, second: number | undefined) {
 
 export function useConnection(): Connection {
   const connection = useLivePricesStore((state) => state.connection);
-  const listTime = useQuery({ ...stockListQuery, select: (list) => list.time }).data;
+  const listTime = useStockList((list) => list.time).data;
 
-  if (connection.kind === "live" || connection.kind === "back") {
+  if (connection.kind === "live" || connection.kind === "back" || connection.kind === "late") {
     return connection;
   }
 

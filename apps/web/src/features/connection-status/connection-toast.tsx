@@ -1,4 +1,4 @@
-import { ArrowsClockwiseIcon, CheckIcon, WifiSlashIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, CheckIcon, ClockIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { clockTime, NEW_YORK } from "@/market/clock-time.ts";
 import type { Connection } from "@/market/price-stream.ts";
 import { m } from "@/paraglide/messages.js";
@@ -59,6 +59,18 @@ export function ConnectionToast({ connection }: ConnectionToastProps) {
         icon={WifiSlashIcon}
         title={m.connection_offline()}
         description={asOfText(connection.asOf)}
+      />
+    );
+  }
+
+  if (connection.kind === "late") {
+    return (
+      <Toast
+        icon={ClockIcon}
+        title={m.connection_running_late()}
+        description={m.connection_behind({
+          duration: DURATION.format({ seconds: connection.secondsBehind }),
+        })}
       />
     );
   }

@@ -160,6 +160,9 @@ importers:
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
+      fastify-plugin:
+        specifier: ^6.0.1
+        version: 6.0.1
       lru-cache:
         specifier: ^11.6.3
         version: 11.6.3

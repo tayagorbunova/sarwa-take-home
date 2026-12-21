@@ -1,9 +1,9 @@
 import type { Stock } from "@sarwa-take-home/contracts";
 import { StarIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { useIsDisconnected } from "@/market/live-prices.ts";
-import { stockListQuery } from "@/market/stock-list.ts";
+import { useStockList } from "@/market/stock-list.ts";
 import { useStar, useUnstar, useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { useActionToast } from "@/ui/toast/toast.tsx";
@@ -29,7 +29,7 @@ type LiveStockListProps = {
 };
 
 export function LiveStockList({ view, onViewChange }: LiveStockListProps) {
-  const stocks = useQuery({ ...stockListQuery, select: (list) => list.stocks });
+  const stocks = useStockList((list) => list.stocks);
   const watchlist = useWatchlist();
   const isDisconnected = useIsDisconnected();
   const [query, setQuery] = useState("");

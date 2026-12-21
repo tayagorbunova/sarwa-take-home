@@ -13,9 +13,12 @@ import {
 import type { FastifyPluginCallback, FastifyRequest } from "fastify";
 import { CANDLE_LENGTHS } from "../prices/periods.ts";
 import type { PriceSource } from "../prices/price-source.ts";
-import { demoTime } from "./demo.ts";
 
 export class UnlistedStockError extends Error {}
+
+function clockTime(request: FastifyRequest) {
+  return Date.now() + request.clockOffset;
+}
 
 export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
   scope,
@@ -35,7 +38,7 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
   }
 
   scope.get(STOCKS_PATH, (request): StockList => {
-    const time = demoTime(request);
+    const time = clockTime(request);
     const stocks = options.prices.listings.map((listing) => ({
       ...listing,
       quote: options.prices.quote(listing.symbol, time),
@@ -49,7 +52,7 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
     const symbol = listedSymbol(request);
     const period = historyQuerySchema.parse(request.query).period;
 
-    return { symbol, period, points: options.prices.history(symbol, period, demoTime(request)) };
+    return { symbol, period, points: options.prices.history(symbol, period, clockTime(request)) };
   });
 
   scope.get(CANDLES_PATH, (request): CandleHistory => {
@@ -60,7 +63,7 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
       symbol,
       period,
       length: CANDLE_LENGTHS[period],
-      candles: options.prices.candles(symbol, period, demoTime(request)),
+      candles: options.prices.candles(symbol, period, clockTime(request)),
     };
   });
 
@@ -69,7 +72,7 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
 
     return {
       symbol,
-      fiftyTwoWeekRange: options.prices.fiftyTwoWeekRange(symbol, demoTime(request)),
+      fiftyTwoWeekRange: options.prices.fiftyTwoWeekRange(symbol, clockTime(request)),
     };
   });
 

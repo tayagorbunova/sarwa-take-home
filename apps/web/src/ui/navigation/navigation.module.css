@@ -55,6 +55,27 @@
   }
 }
 
+.button {
+  gap: var(--space-2);
+  padding-inline-start: var(--space-2);
+  border: 0;
+  outline: 1px solid transparent;
+  background: none;
+  font-family: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+
+  &[data-popup-open] {
+    background-color: var(--color-surface-soft);
+    color: var(--color-text);
+  }
+}
+
+.icon {
+  flex: none;
+  font-size: var(--icon-size);
+}
+
 @media (width >= 48rem) {
   .links {
     flex-direction: column;
@@ -81,6 +102,7 @@
 }
 
 @media (forced-colors: active) {
+  .button[data-popup-open],
   .link[aria-current="page"] {
     background-color: SelectedItem;
     color: SelectedItemText;

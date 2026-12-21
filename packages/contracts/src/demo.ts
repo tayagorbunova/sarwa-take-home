@@ -15,9 +15,6 @@ export const clockOffsetSchema = z.coerce
 export const demoQuerySchema = z.object({
   clockOffset: clockOffsetSchema.default(0),
   slowNetwork: z.stringbool().default(false),
-});
-
-export const streamDemoQuerySchema = demoQuerySchema.extend({
   dropConnection: z.stringbool().default(false),
 });
 

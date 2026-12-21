@@ -1,11 +1,5 @@
-import {
-  API_PREFIX,
-  type MarketStatus,
-  type Quote,
-  STREAM_PATH,
-  type StreamMessage,
-  type StreamRequest,
-} from "@sarwa-take-home/contracts";
+import type { MarketStatus, Quote, StreamMessage, StreamRequest } from "@sarwa-take-home/contracts";
+import { timeBehindServer } from "./server-clock.ts";
 
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16_000];
 
@@ -17,15 +11,21 @@ const WATCHDOG_MS = 5000;
 
 const BACK_MS = 5000;
 
+const LATE_MS = 3000;
+
+const SECOND_MS = 1000;
+
 export type Retry = { kind: "trying" } | { kind: "waiting"; at: number };
 
 export type Connection =
   | { kind: "live" }
   | { kind: "reconnecting"; asOf: number | undefined; retry: Retry }
   | { kind: "offline"; asOf: number | undefined }
-  | { kind: "back" };
+  | { kind: "back" }
+  | { kind: "late"; secondsBehind: number };
 
-type PriceStreamListeners = {
+type PriceStreamOptions = {
+  address: string;
   onQuotes: (quotes: Quote[]) => void;
   onMarket: (market: MarketStatus) => void;
   onReconnect: () => void;
@@ -39,7 +39,8 @@ function retryDelay(attempt: number) {
 }
 
 export class PriceStream {
-  readonly #listeners: PriceStreamListeners;
+  readonly #listeners: Omit<PriceStreamOptions, "address">;
+  #address: string;
   readonly #watched = new Set<string>();
   #socket: WebSocket | undefined;
   #retry: Retry = { kind: "trying" };
@@ -47,11 +48,13 @@ export class PriceStream {
   #hasOpened = false;
   #phase: "live" | "down" | "back" = "live";
   #asOf: number | undefined;
+  #behind = 0;
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #watchdogTimer: ReturnType<typeof setTimeout> | undefined;
   #backTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(listeners: PriceStreamListeners) {
+  constructor({ address, ...listeners }: PriceStreamOptions) {
+    this.#address = address;
     this.#listeners = listeners;
     window.addEventListener("online", this.#handleOnline);
     window.addEventListener("offline", this.#handleOffline);
@@ -72,6 +75,22 @@ export class PriceStream {
     }
   }
 
+  restart(address: string, options: { clock: "moved" | "kept" }) {
+    this.#stop();
+    this.#address = address;
+    this.#attempt = 0;
+
+    if (options.clock === "moved") {
+      this.#hasOpened = false;
+      this.#asOf = undefined;
+      this.#phase = "live";
+    } else if (this.#phase === "back") {
+      this.#phase = "live";
+    }
+
+    this.#connect();
+  }
+
   close() {
     window.removeEventListener("online", this.#handleOnline);
     window.removeEventListener("offline", this.#handleOffline);
@@ -87,7 +106,7 @@ export class PriceStream {
   }
 
   #connect() {
-    const socket = new WebSocket(`${API_PREFIX}${STREAM_PATH}`);
+    const socket = new WebSocket(this.#address);
 
     socket.addEventListener("open", this.#handleOpen);
     socket.addEventListener("message", this.#handleMessage);
@@ -106,6 +125,7 @@ export class PriceStream {
     }
 
     this.#socket = undefined;
+    this.#behind = 0;
     clearTimeout(this.#watchdogTimer);
     socket.removeEventListener("open", this.#handleOpen);
     socket.removeEventListener("message", this.#handleMessage);
@@ -145,6 +165,12 @@ export class PriceStream {
   }
 
   #connection(): Connection {
+    const secondsBehind = this.#secondsBehind();
+
+    if (secondsBehind !== undefined) {
+      return { kind: "late", secondsBehind };
+    }
+
     if (this.#phase !== "down") {
       return { kind: this.#phase };
     }
@@ -184,11 +210,11 @@ export class PriceStream {
 
     switch (message.type) {
       case "quotes":
-        this.#asOf = message.time;
+        this.#arrive(message.time);
         this.#listeners.onQuotes(message.quotes);
         break;
       case "heartbeat":
-        this.#asOf = message.time;
+        this.#arrive(message.time);
         break;
       case "market":
         this.#listeners.onMarket(message.market);
@@ -198,10 +224,29 @@ export class PriceStream {
     }
   };
 
+  #arrive(time: number) {
+    const wasBehind = this.#secondsBehind();
+
+    this.#asOf = time;
+    this.#behind = timeBehindServer(time) ?? 0;
+
+    if (this.#secondsBehind() !== wasBehind) {
+      this.#report();
+    }
+  }
+
+  #secondsBehind() {
+    if (this.#phase !== "live" || this.#behind < LATE_MS) {
+      return undefined;
+    }
+
+    return Math.round(this.#behind / SECOND_MS);
+  }
+
   #handleLoss = () => {
     this.#closeSocket();
     clearTimeout(this.#backTimer);
-    this.#phase = this.#attempt > 0 ? "down" : "live";
+    this.#phase = this.#phase === "down" || this.#attempt > 0 ? "down" : "live";
     this.#scheduleRetry();
   };
 
