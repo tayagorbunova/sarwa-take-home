@@ -52,18 +52,20 @@ export const stockRoutes: FastifyPluginCallback<{ prices: PriceSource }> = (
     const symbol = listedSymbol(request);
     const period = historyQuerySchema.parse(request.query).period;
 
-    return { symbol, period, points: options.prices.history(symbol, period, clockTime(request)) };
+    return { symbol, period, ...options.prices.history(symbol, period, clockTime(request)) };
   });
 
   scope.get(CANDLES_PATH, (request): CandleHistory => {
     const symbol = listedSymbol(request);
     const period = historyQuerySchema.parse(request.query).period;
+    const time = clockTime(request);
 
     return {
       symbol,
       period,
       length: CANDLE_LENGTHS[period],
-      candles: options.prices.candles(symbol, period, clockTime(request)),
+      ...options.prices.candles(symbol, period, time),
+      time,
     };
   });
 

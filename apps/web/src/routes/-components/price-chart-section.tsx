@@ -5,7 +5,6 @@ import {
   type ChartPoint,
   type ChartSelection,
   type ChartSeries,
-  type ChartTone,
   NO_SELECTION,
   PriceChart,
   type PriceChartProps,
@@ -14,8 +13,8 @@ import { GalleryExample, GalleryExamples, GallerySection } from "./gallery-secti
 import styles from "./price-chart-section.module.css";
 
 type ExampleSeries =
-  | { kind: "line"; points: readonly ChartPoint[]; tone: ChartTone }
-  | { kind: "candles"; candles: readonly ChartCandle[]; slot: number };
+  | Omit<Extract<ChartSeries, { kind: "line" }>, "timeTag">
+  | Omit<Extract<ChartSeries, { kind: "candles" }>, "box">;
 
 type Example = Pick<PriceChartProps, "domain" | "timeMarks" | "baseline"> & {
   caption: string;
@@ -220,6 +219,20 @@ const EXAMPLES: readonly Example[] = [
     },
     domain: [0, 60],
     timeMarks: [],
+    width: "wide",
+    timeAt: dayTime,
+  },
+  {
+    caption: "Stress: the live price reached $340 and fell back, so the range keeps room for it",
+    series: {
+      kind: "line",
+      points: wavy(POINTS_BY_2_PM, 328.7, 0.04, 1.2),
+      liveRange: [336.1, 340],
+      tone: "gain",
+    },
+    domain: [0, FIVE_MINUTES_IN_A_DAY],
+    timeMarks: DAY_MARKS,
+    baseline: 328.73,
     width: "wide",
     timeAt: dayTime,
   },

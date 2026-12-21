@@ -39,6 +39,7 @@ export type ChartSeries =
   | {
       kind: "line";
       points: readonly ChartPoint[];
+      liveRange?: Range;
       tone: ChartTone;
       timeTag: (index: number) => string;
     }
@@ -151,7 +152,10 @@ function seriesPrices(series: ChartSeries) {
   if (series.kind === "line") {
     const prices = series.points.map((point) => point.price);
 
-    return { settled: prices.slice(0, -1), live: prices.slice(-1) };
+    return {
+      settled: prices.slice(0, -1),
+      live: [...prices.slice(-1), ...(series.liveRange ?? [])],
+    };
   }
 
   const extremes = series.candles.map((candle) => [candle.high, candle.low]);

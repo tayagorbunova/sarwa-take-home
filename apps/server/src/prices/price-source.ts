@@ -1,7 +1,8 @@
 import type {
-  Candle,
+  CandleHistory,
   HistoryPoint,
   Period,
+  PriceHistory,
   PriceRange,
   Quote,
   Stock,
@@ -14,7 +15,15 @@ export type PriceSource = {
   quote(symbol: string, time: number): Quote;
   hasTraded(symbol: string, after: number, time: number): boolean;
   trend(symbol: string, time: number): HistoryPoint[];
-  history(symbol: string, period: Period, time: number): HistoryPoint[];
-  candles(symbol: string, period: Period, time: number): Candle[];
+  history(
+    symbol: string,
+    period: Period,
+    time: number,
+  ): Pick<PriceHistory, "points" | "nextPointAt">;
+  candles(
+    symbol: string,
+    period: Period,
+    time: number,
+  ): Pick<CandleHistory, "candles" | "lastCandleEndsAt">;
   fiftyTwoWeekRange(symbol: string, time: number): PriceRange;
 };

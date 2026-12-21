@@ -91,7 +91,13 @@ export function useLivePrices() {
       address: streamAddress(),
       onQuotes: queue.add,
       onMarket: (market) => {
+        const previous = useLivePricesStore.getState().market;
+
         useLivePricesStore.setState({ market });
+
+        if (previous !== undefined && previous.state !== market.state) {
+          void queryClient.invalidateQueries({ queryKey: STOCK_LIST_KEY });
+        }
       },
       onReconnect: () => {
         void queryClient.invalidateQueries({ queryKey: STOCK_LIST_KEY });
@@ -135,6 +141,14 @@ export function useLatestQuote(listed: Quote) {
   );
 
   return live !== undefined && live.time >= listed.time ? live : listed;
+}
+
+export function useLiveQuote(symbol: string) {
+  const choice = useDemoChoice();
+
+  return useLivePricesStore((state) =>
+    state.choice === choice ? state.quotes[symbol] : undefined,
+  );
 }
 
 export function useMarketStatus() {

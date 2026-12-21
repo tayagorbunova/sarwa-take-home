@@ -18,13 +18,22 @@ export const priceHistorySchema = z.object({
   symbol: symbolSchema,
   period: periodSchema,
   points: z.array(historyPointSchema),
+  nextPointAt: timeSchema.nullable(),
 });
 
 export type PriceHistory = z.infer<typeof priceHistorySchema>;
 
-export const candleLengthSchema = z.enum(["PT30M", "PT2H", "P1D", "P1W", "P1M"]);
+export const REGULAR_HOURS_CANDLE_LENGTHS = ["P1D", "P1W", "P1M"] as const;
+
+export type RegularHoursCandleLength = (typeof REGULAR_HOURS_CANDLE_LENGTHS)[number];
+
+export const candleLengthSchema = z.enum(["PT30M", "PT2H", ...REGULAR_HOURS_CANDLE_LENGTHS]);
 
 export type CandleLength = z.infer<typeof candleLengthSchema>;
+
+export function coversRegularHoursOnly(length: CandleLength): length is RegularHoursCandleLength {
+  return REGULAR_HOURS_CANDLE_LENGTHS.some((regular) => regular === length);
+}
 
 export const candleSchema = z.object({
   time: timeSchema,
@@ -41,6 +50,8 @@ export const candleHistorySchema = z.object({
   period: periodSchema,
   length: candleLengthSchema,
   candles: z.array(candleSchema),
+  lastCandleEndsAt: timeSchema.nullable(),
+  time: timeSchema,
 });
 
 export type CandleHistory = z.infer<typeof candleHistorySchema>;
