@@ -1,118 +1,73 @@
-import type { Stock } from "@sarwa-take-home/contracts";
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import {
-  addToWatchlist,
-  fetchWatchlist,
-  removeFromWatchlist,
-  subscribeToOtherTabs,
-} from "./watchlist-storage.ts";
+import { symbolSchema } from "@sarwa-take-home/contracts";
+import { useSyncExternalStore } from "react";
 
-type Symbols = ReadonlySet<string>;
+const STORAGE_KEY = "watchlist";
 
-type Change = (symbols: Symbols, symbol: string) => Symbols;
+const storedSymbolsSchema = symbolSchema.array();
 
-export type WatchedStock = Pick<Stock, "symbol" | "name">;
+const NO_SYMBOLS: ReadonlySet<string> = new Set();
 
-type SaveFailure = {
-  onFailedSave: (stock: WatchedStock) => void;
-};
+const listeners = new Set<() => void>();
 
-type WatchlistChange = SaveFailure & {
-  save: (symbol: string) => Promise<void>;
-  change: Change;
-  undo: Change;
-};
+let shown = { stored: null as string | null, symbols: NO_SYMBOLS };
 
-const WATCHLIST_KEY = ["watchlist"];
-
-export const watchlistQuery = queryOptions({
-  queryKey: WATCHLIST_KEY,
-  queryFn: fetchWatchlist,
-  staleTime: Infinity,
-  networkMode: "always",
-});
-
-function withSymbol(symbols: Symbols, symbol: string) {
-  return new Set(symbols).add(symbol);
+function storedText() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
-function withoutSymbol(symbols: Symbols, symbol: string) {
-  const next = new Set(symbols);
+function parseSymbols(stored: string | null): ReadonlySet<string> {
+  try {
+    const parsed = storedSymbolsSchema.safeParse(JSON.parse(stored ?? "[]"));
 
-  next.delete(symbol);
-
-  return next;
+    return parsed.success ? new Set(parsed.data) : NO_SYMBOLS;
+  } catch {
+    return NO_SYMBOLS;
+  }
 }
 
-function useWatchlistChange({ save, change, undo, onFailedSave }: WatchlistChange) {
-  const queryClient = useQueryClient();
+function readSymbols() {
+  const stored = storedText();
 
-  function updateShown(update: Change, symbol: string) {
-    queryClient.setQueryData(watchlistQuery.queryKey, (symbols) =>
-      symbols === undefined ? undefined : update(symbols, symbol),
-    );
+  if (stored !== shown.stored) {
+    shown = { stored, symbols: parseSymbols(stored) };
   }
 
-  async function showAtOnce(symbol: string) {
-    await queryClient.cancelQueries({ queryKey: watchlistQuery.queryKey });
-    updateShown(change, symbol);
-  }
-
-  async function matchStorageOnceAllSaved() {
-    if (queryClient.isMutating({ mutationKey: WATCHLIST_KEY }) === 1) {
-      await queryClient.invalidateQueries({ queryKey: watchlistQuery.queryKey });
-    }
-  }
-
-  const { mutate } = useMutation({
-    mutationKey: WATCHLIST_KEY,
-    mutationFn: (stock: WatchedStock) => save(stock.symbol),
-    scope: { id: "watchlist" },
-    networkMode: "always",
-    onMutate: (stock) => showAtOnce(stock.symbol),
-    onError: (_error, stock) => {
-      updateShown(undo, stock.symbol);
-      onFailedSave(stock);
-    },
-    onSettled: matchStorageOnceAllSaved,
-  });
-
-  return mutate;
+  return shown.symbols;
 }
 
-export function useWatchlistSync() {
-  const queryClient = useQueryClient();
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  window.addEventListener("storage", onChange);
 
-  useEffect(() => {
-    function readAgainUnlessSaving() {
-      if (queryClient.isMutating({ mutationKey: WATCHLIST_KEY }) === 0) {
-        void queryClient.invalidateQueries({ queryKey: watchlistQuery.queryKey });
-      }
-    }
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
-    return subscribeToOtherTabs(readAgainUnlessSaving);
-  }, [queryClient]);
+function save(change: (symbols: Set<string>) => void) {
+  const symbols = new Set(readSymbols());
+
+  change(symbols);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...symbols]));
+
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+export function star(symbol: string) {
+  save((symbols) => symbols.add(symbol));
+}
+
+export function unstar(symbol: string) {
+  save((symbols) => symbols.delete(symbol));
 }
 
 export function useWatchlist() {
-  return useQuery(watchlistQuery);
-}
-
-export function useStar({ onFailedSave }: SaveFailure) {
-  return useWatchlistChange({
-    save: addToWatchlist,
-    change: withSymbol,
-    undo: withoutSymbol,
-    onFailedSave,
-  });
-}
-
-export function useUnstar({ onFailedSave }: SaveFailure) {
-  return useWatchlistChange({
-    save: removeFromWatchlist,
-    change: withoutSymbol,
-    undo: withSymbol,
-    onFailedSave,
-  });
+  return useSyncExternalStore(subscribe, readSymbols);
 }

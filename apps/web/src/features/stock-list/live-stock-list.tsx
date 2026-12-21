@@ -8,8 +8,6 @@ import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { type ListStatus, type ListView, StockList } from "./stock-list.tsx";
 import type { RowLink } from "./stock-row.tsx";
 
-const NO_STARS: ReadonlySet<string> = new Set();
-
 function statusOf(
   stocks: UseQueryResult<Stock[]>,
   isDisconnected: boolean,
@@ -66,7 +64,7 @@ export function LiveStockList({
       onViewChange={onViewChange}
       rowLink={rowLink}
       returnedFrom={returnedFrom}
-      watchlist={watchlist.data ?? NO_STARS}
+      watchlist={watchlist}
       onStar={stars.star}
       onUnstar={stars.unstar}
       query={query}

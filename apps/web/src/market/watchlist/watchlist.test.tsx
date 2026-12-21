@@ -1,84 +1,56 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import { useStar, useUnstar, useWatchlist, useWatchlistSync } from "./watchlist.ts";
+import { star, unstar, useWatchlist } from "./watchlist.ts";
 
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
 });
 
-const APPLE = { symbol: "AAPL", name: "Apple" };
-
-function ignoreFailedSave() {}
-
-function useWatchlistAndActions() {
-  useWatchlistSync();
-
-  return {
-    symbols: useWatchlist().data,
-    star: useStar({ onFailedSave: ignoreFailedSave }),
-    unstar: useUnstar({ onFailedSave: ignoreFailedSave }),
-  };
-}
-
-async function openApp() {
-  const queryClient = new QueryClient();
-  const rendered = await renderHook(useWatchlistAndActions, {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    ),
-  });
-  await expect.poll(() => rendered.result.current.symbols).toBeDefined();
-
-  return { ...rendered, queryClient };
-}
-
-async function savesFinished(queryClient: QueryClient) {
-  await expect.poll(() => queryClient.isMutating()).toBe(0);
-}
-
 test("a star stays after a reload", async () => {
-  const firstVisit = await openApp();
+  const firstVisit = await renderHook(useWatchlist);
 
-  firstVisit.result.current.star(APPLE);
-  await savesFinished(firstVisit.queryClient);
+  star("AAPL");
   await firstVisit.unmount();
-  const reload = await openApp();
+  const reload = await renderHook(useWatchlist);
 
-  expect(reload.result.current.symbols).toEqual(new Set(["AAPL"]));
+  expect(reload.result.current).toEqual(new Set(["AAPL"]));
 });
 
-test("a quick star and unstar stays unstarred after a reload", async () => {
-  const firstVisit = await openApp();
+test("a star keeps a stock that another tab added in the meantime", async () => {
+  const { result } = await renderHook(useWatchlist);
+  localStorage.setItem("watchlist", JSON.stringify(["TSLA"]));
 
-  firstVisit.result.current.star(APPLE);
-  firstVisit.result.current.unstar(APPLE);
-  await savesFinished(firstVisit.queryClient);
-  await firstVisit.unmount();
-  const reload = await openApp();
+  star("AAPL");
 
-  expect(reload.result.current.symbols).toEqual(new Set([]));
+  await expect.poll(() => result.current).toEqual(new Set(["TSLA", "AAPL"]));
 });
 
-test("a failed save puts the star back", async () => {
+test("a failed save throws and leaves the watchlist as it was", async () => {
   localStorage.setItem("watchlist", JSON.stringify(["AAPL", "TSLA"]));
-  const { result, queryClient } = await openApp();
+  const { result } = await renderHook(useWatchlist);
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("The storage is full", "QuotaExceededError");
   });
 
-  result.current.unstar(APPLE);
-  await savesFinished(queryClient);
-
-  expect(result.current.symbols).toEqual(new Set(["AAPL", "TSLA"]));
+  expect(() => unstar("AAPL")).toThrow("The storage is full");
+  expect(result.current).toEqual(new Set(["AAPL", "TSLA"]));
 });
 
 test("a watchlist that isn't valid in storage starts empty instead of breaking the list", async () => {
   localStorage.setItem("watchlist", "{not json");
 
-  const { result } = await openApp();
+  const { result } = await renderHook(useWatchlist);
 
-  expect(result.current.symbols).toEqual(new Set([]));
+  expect(result.current).toEqual(new Set([]));
+});
+
+test("a storage the browser blocks shows an empty watchlist instead of breaking the list", async () => {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new DOMException("Access is denied for this document", "SecurityError");
+  });
+
+  const { result } = await renderHook(useWatchlist);
+
+  expect(result.current).toEqual(new Set([]));
 });

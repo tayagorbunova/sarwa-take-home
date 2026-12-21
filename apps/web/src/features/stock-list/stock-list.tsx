@@ -23,7 +23,7 @@ export type ListStatus =
 type Stars = {
   watchlist: ReadonlySet<string>;
   onStar: (stock: Stock) => void;
-  onUnstar: (stock: Stock) => void;
+  onUnstar: (stock: Stock) => boolean;
 };
 
 type Rows = {
@@ -222,11 +222,15 @@ export function StockList({
   }, [watchlist]);
 
   function unstarAndKeepFocus(stock: Stock) {
-    if (view === "watchlist" && shown.kind === "rows") {
-      removedRowIndex.current = shown.stocks.indexOf(stock);
+    const index = shown.kind === "rows" ? shown.stocks.indexOf(stock) : -1;
+
+    const isSaved = onUnstar(stock);
+
+    if (isSaved && view === "watchlist" && index !== -1) {
+      removedRowIndex.current = index;
     }
 
-    onUnstar(stock);
+    return isSaved;
   }
 
   return (
