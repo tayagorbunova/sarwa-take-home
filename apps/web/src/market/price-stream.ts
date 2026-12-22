@@ -52,7 +52,7 @@ function retryDelay(attempt: number) {
 export class PriceStream {
   readonly #listeners: Omit<PriceStreamOptions, "address">;
   #address: string;
-  readonly #watched: Record<StreamChannel, Set<string>> = {
+  readonly #subscribed: Record<StreamChannel, Set<string>> = {
     trades: new Set(),
     "day-statistics": new Set(),
   };
@@ -82,11 +82,11 @@ export class PriceStream {
   }
 
   subscribe(channel: StreamChannel, symbols: string[]) {
-    const watched = this.#watched[channel];
-    const added = symbols.filter((symbol) => !watched.has(symbol));
+    const subscribed = this.#subscribed[channel];
+    const added = symbols.filter((symbol) => !subscribed.has(symbol));
 
     for (const symbol of added) {
-      watched.add(symbol);
+      subscribed.add(symbol);
     }
 
     if (added.length > 0) {
@@ -95,7 +95,7 @@ export class PriceStream {
   }
 
   unsubscribe(channel: StreamChannel, symbols: string[]) {
-    const removed = symbols.filter((symbol) => this.#watched[channel].delete(symbol));
+    const removed = symbols.filter((symbol) => this.#subscribed[channel].delete(symbol));
 
     if (removed.length > 0) {
       this.#send({ type: "unsubscribe", channel, symbols: removed });
@@ -229,10 +229,10 @@ export class PriceStream {
     clearTimeout(this.#watchdogTimer);
 
     for (const channel of STREAM_CHANNELS) {
-      const watched = this.#watched[channel];
+      const subscribed = this.#subscribed[channel];
 
-      if (watched.size > 0) {
-        this.#send({ type: "subscribe", channel, symbols: [...watched] });
+      if (subscribed.size > 0) {
+        this.#send({ type: "subscribe", channel, symbols: [...subscribed] });
       }
     }
 

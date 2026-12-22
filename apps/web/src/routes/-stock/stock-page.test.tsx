@@ -177,7 +177,7 @@ test("opening a stock shows its name, symbol, price and 1D chart", async () => {
   await expect.element(page.getByText("$241.30 – $338.80")).toBeVisible();
 });
 
-test("a stock page follows its stock's prices and day statistics on the price socket, even for a stock that isn't in the loaded list", async () => {
+test("a stock page subscribes to its stock's prices and day statistics on the price socket, even for a stock that isn't in the loaded list", async () => {
   const requests: StreamRequest[] = [];
   serveApple();
   worker.use(

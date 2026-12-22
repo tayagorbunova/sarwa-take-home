@@ -4,15 +4,15 @@ import { createStore } from "zustand/vanilla";
 
 type Counts = ReadonlyMap<string, number>;
 
-type FollowedStocks = Record<StreamChannel, Counts>;
+type Subscriptions = Record<StreamChannel, Counts>;
 
-type FollowedChange = {
+type SubscriptionChange = {
   channel: StreamChannel;
   added: string[];
   removed: string[];
 };
 
-const followedStocks = createStore<FollowedStocks>()(() => ({
+const subscriptions = createStore<Subscriptions>()(() => ({
   trades: new Map(),
   "day-statistics": new Map(),
 }));
@@ -28,7 +28,7 @@ function changeCounts(channel: StreamChannel, symbols: string[], { by }: { by: 1
     return;
   }
 
-  followedStocks.setState((state) => {
+  subscriptions.setState((state) => {
     const counts = new Map(state[channel]);
 
     for (const symbol of symbols) {
@@ -45,11 +45,11 @@ function changeCounts(channel: StreamChannel, symbols: string[], { by }: { by: 1
   });
 }
 
-function follow(channel: StreamChannel, symbols: string[]) {
+function subscribe(channel: StreamChannel, symbols: string[]) {
   changeCounts(channel, symbols, { by: 1 });
 }
 
-function unfollow(channel: StreamChannel, symbols: string[]) {
+function unsubscribe(channel: StreamChannel, symbols: string[]) {
   changeCounts(channel, symbols, { by: -1 });
 }
 
@@ -72,11 +72,11 @@ function handleRows(entries: IntersectionObserverEntry[]) {
     }
   }
 
-  follow("trades", shown);
-  unfollow("trades", hidden);
+  subscribe("trades", shown);
+  unsubscribe("trades", hidden);
 }
 
-function changeIn(channel: StreamChannel, next: Counts, previous: Counts): FollowedChange {
+function changeIn(channel: StreamChannel, next: Counts, previous: Counts): SubscriptionChange {
   return {
     channel,
     added: [...next.keys()].filter((symbol) => !previous.has(symbol)),
@@ -84,16 +84,16 @@ function changeIn(channel: StreamChannel, next: Counts, previous: Counts): Follo
   };
 }
 
-export function followedSymbols(channel: StreamChannel) {
-  return [...followedStocks.getState()[channel].keys()];
+export function subscribedSymbols(channel: StreamChannel) {
+  return [...subscriptions.getState()[channel].keys()];
 }
 
-export function isFollowed(channel: StreamChannel, symbol: string) {
-  return followedStocks.getState()[channel].has(symbol);
+export function isSubscribed(channel: StreamChannel, symbol: string) {
+  return subscriptions.getState()[channel].has(symbol);
 }
 
-export function onFollowedChange(listener: (change: FollowedChange) => void) {
-  return followedStocks.subscribe((next, previous) => {
+export function onSubscriptionChange(listener: (change: SubscriptionChange) => void) {
+  return subscriptions.subscribe((next, previous) => {
     for (const channel of STREAM_CHANNELS) {
       if (next[channel] !== previous[channel]) {
         listener(changeIn(channel, next[channel], previous[channel]));
@@ -102,24 +102,24 @@ export function onFollowedChange(listener: (change: FollowedChange) => void) {
   });
 }
 
-type FollowOptions = {
+type SubscriptionOptions = {
   channel: StreamChannel;
   enabled?: boolean;
 };
 
-export function useFollow(symbol: string, { channel, enabled = true }: FollowOptions) {
+export function useSubscription(symbol: string, { channel, enabled = true }: SubscriptionOptions) {
   useEffect(() => {
     if (!enabled) {
       return undefined;
     }
 
-    follow(channel, [symbol]);
+    subscribe(channel, [symbol]);
 
-    return () => unfollow(channel, [symbol]);
+    return () => unsubscribe(channel, [symbol]);
   }, [symbol, channel, enabled]);
 }
 
-function followWhileShown(row: Element, symbol: string) {
+function subscribeWhileShown(row: Element, symbol: string) {
   const observer = (rowObserver ??= new IntersectionObserver(handleRows));
 
   symbolOfRow.set(row, symbol);
@@ -130,16 +130,16 @@ function followWhileShown(row: Element, symbol: string) {
     symbolOfRow.delete(row);
 
     if (shownRows.delete(row)) {
-      unfollow("trades", [symbol]);
+      unsubscribe("trades", [symbol]);
     }
   };
 }
 
-export function useFollowWhileShown<Row extends Element>(symbol: string) {
+export function useSubscriptionWhileShown<Row extends Element>(symbol: string) {
   const rowRef = useRef<Row>(null);
 
   useEffect(
-    () => (rowRef.current === null ? undefined : followWhileShown(rowRef.current, symbol)),
+    () => (rowRef.current === null ? undefined : subscribeWhileShown(rowRef.current, symbol)),
     [symbol],
   );
 

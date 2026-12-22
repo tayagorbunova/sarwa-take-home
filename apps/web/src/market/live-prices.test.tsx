@@ -14,11 +14,11 @@ import { HttpResponse, http } from "msw/http";
 import { ws } from "msw/ws";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { render, renderHook } from "vitest-browser-react";
-import { useConnection, useLatestQuote, useLivePrices } from "./live-prices.ts";
-import { formatPrice, parsePrice } from "./price.ts";
+import { useConnection, useLatestQuote, usePriceStream } from "./live-prices.ts";
+import { formatPrice, toCents } from "./price.ts";
 import { useServerClock } from "./server-clock.ts";
-import { useFollow } from "./followed-stocks.ts";
-import { useStockPages } from "./stock-list.ts";
+import { useStockPages } from "./stocks.ts";
+import { useSubscription } from "./stream-subscriptions.ts";
 
 const LISTED_AT = Date.UTC(2026, 11, 18, 15, 0);
 
@@ -88,8 +88,8 @@ function heartbeat(time: number) {
 
 function useLiveConnection() {
   useStockPages("");
-  useLivePrices();
-  useFollow("AAPL", { channel: "trades" });
+  usePriceStream();
+  useSubscription("AAPL", { channel: "trades" });
 
   return useConnection({ openSymbol: undefined, query: "" });
 }
@@ -110,15 +110,15 @@ async function renderConnection() {
 }
 
 function LatestPrice({ quote }: { quote: Quote }) {
-  useFollow(quote.symbol, { channel: "trades" });
+  useSubscription(quote.symbol, { channel: "trades" });
   const latest = useLatestQuote(quote);
 
-  return <p>{formatPrice(parsePrice(latest.price))}</p>;
+  return <p>{formatPrice(toCents(latest.price))}</p>;
 }
 
 function ListedPrices() {
   const list = useStockPages("").data;
-  useLivePrices();
+  usePriceStream();
 
   return list?.stocks.map((stock) => <LatestPrice key={stock.symbol} quote={stock.quote} />);
 }

@@ -10,18 +10,14 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { create } from "zustand";
-import {
-  currentDemoChoice,
-  demoRequest,
-  onDemoChange,
-  useDemoChoice,
-} from "./demo/demo-options.ts";
-import { followedSymbols, isFollowed, onFollowedChange } from "./followed-stocks.ts";
+import { apiAddress } from "./api.ts";
+import { currentClockVersion, onDemoChange, useClockVersion } from "./demo/demo-options.ts";
 import { type Connection, PriceStream } from "./price-stream.ts";
-import { STOCKS_KEY, useStock, useStockListTime, useStockTime } from "./stock-list.ts";
+import { STOCKS_KEY, useStock, useStockListTime, useStockTime } from "./stocks.ts";
+import { isSubscribed, onSubscriptionChange, subscribedSymbols } from "./stream-subscriptions.ts";
 
 type LivePrices = {
-  choice: number;
+  clockVersion: number;
   trades: Partial<Record<string, Trade>>;
   dayStatistics: Partial<Record<string, RegularSession>>;
   market: MarketStatus | undefined;
@@ -29,25 +25,21 @@ type LivePrices = {
 };
 
 const useLivePricesStore = create<LivePrices>()(() => ({
-  choice: 0,
+  clockVersion: 0,
   trades: {},
   dayStatistics: {},
   market: undefined,
   connection: { kind: "live" },
 }));
 
-function streamAddress() {
-  return demoRequest(STREAM_PATH).address;
-}
-
-function startClock(choice: number) {
-  useLivePricesStore.setState({ choice, trades: {}, dayStatistics: {}, market: undefined });
+function clearPrices(clockVersion: number) {
+  useLivePricesStore.setState({ clockVersion, trades: {}, dayStatistics: {}, market: undefined });
 }
 
 function keepDayStatistics(statistics: DayStatistics[]) {
   const received = Object.fromEntries(
     statistics
-      .filter((item) => isFollowed("day-statistics", item.symbol))
+      .filter((item) => isSubscribed("day-statistics", item.symbol))
       .map((item) => [item.symbol, item.regularSession]),
   );
 
@@ -100,19 +92,19 @@ function createFrameQueue() {
   return { add, clear };
 }
 
-export function useLivePrices() {
+export function usePriceStream() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
     const queue = createFrameQueue();
-    const choice = currentDemoChoice();
+    const clockVersion = currentClockVersion();
 
-    if (useLivePricesStore.getState().choice !== choice) {
-      startClock(choice);
+    if (useLivePricesStore.getState().clockVersion !== clockVersion) {
+      clearPrices(clockVersion);
     }
 
     const opened = new PriceStream({
-      address: streamAddress(),
+      address: apiAddress(STREAM_PATH),
       onTrades: queue.add,
       onDayStatistics: keepDayStatistics,
       onMarket: (market) => {
@@ -133,10 +125,10 @@ export function useLivePrices() {
     });
 
     for (const channel of STREAM_CHANNELS) {
-      opened.subscribe(channel, followedSymbols(channel));
+      opened.subscribe(channel, subscribedSymbols(channel));
     }
 
-    const stopWatchingFollowed = onFollowedChange(({ channel, added, removed }) => {
+    const stopWatchingSubscriptions = onSubscriptionChange(({ channel, added, removed }) => {
       opened.subscribe(channel, added);
       opened.unsubscribe(channel, removed);
 
@@ -148,16 +140,16 @@ export function useLivePrices() {
     const stopWatchingDemo = onDemoChange((change) => {
       if (change.kind === "clock-moved") {
         queue.clear();
-        startClock(change.choice);
-        opened.restart(streamAddress(), { clock: "moved" });
+        clearPrices(change.clockVersion);
+        opened.restart(apiAddress(STREAM_PATH), { clock: "moved" });
       } else {
-        opened.restart(streamAddress(), { clock: "kept" });
+        opened.restart(apiAddress(STREAM_PATH), { clock: "kept" });
       }
     });
 
     return () => {
       stopWatchingDemo();
-      stopWatchingFollowed();
+      stopWatchingSubscriptions();
       queue.clear();
       opened.close();
       useLivePricesStore.setState({ connection: { kind: "live" } });
@@ -170,18 +162,18 @@ function withTrade(quote: Quote, trade: Trade | undefined): Quote {
 }
 
 export function useLiveTrade(symbol: string) {
-  const choice = useDemoChoice();
+  const clockVersion = useClockVersion();
 
   return useLivePricesStore((state) =>
-    state.choice === choice ? state.trades[symbol] : undefined,
+    state.clockVersion === clockVersion ? state.trades[symbol] : undefined,
   );
 }
 
 function useLiveDayStatistics(symbol: string) {
-  const choice = useDemoChoice();
+  const clockVersion = useClockVersion();
 
   return useLivePricesStore((state) =>
-    state.choice === choice ? state.dayStatistics[symbol] : undefined,
+    state.clockVersion === clockVersion ? state.dayStatistics[symbol] : undefined,
   );
 }
 
@@ -204,9 +196,11 @@ export function useQuote(symbol: string) {
 }
 
 export function useMarketStatus() {
-  const choice = useDemoChoice();
+  const clockVersion = useClockVersion();
 
-  return useLivePricesStore((state) => (state.choice === choice ? state.market : undefined));
+  return useLivePricesStore((state) =>
+    state.clockVersion === clockVersion ? state.market : undefined,
+  );
 }
 
 export function useIsDisconnected() {

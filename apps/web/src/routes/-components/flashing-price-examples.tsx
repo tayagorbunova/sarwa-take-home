@@ -1,10 +1,10 @@
 import { type ComponentProps, useEffect, useState } from "react";
 import { FlashingPrice } from "@/market/flashing-price/flashing-price.tsx";
-import { parsePrice } from "@/market/price.ts";
+import { toCents } from "@/market/price.ts";
 import { GalleryExample, GalleryExamples } from "./gallery.tsx";
 
-const START = parsePrice("326.65");
-const CENT = parsePrice("0.01");
+const START = toCents("326.65");
+const CENT = toCents("0.01");
 const TICK_MS = 2000;
 
 type TickingPriceProps = Pick<ComponentProps<typeof FlashingPrice>, "caretSide">;

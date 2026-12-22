@@ -4,11 +4,11 @@ import type { MouseEvent, RefCallback } from "react";
 import { LiveKeyStatistics } from "@/features/key-statistics";
 import { type ChartKind, LiveStockChart } from "@/features/stock-chart";
 import { NotFoundError } from "@/market/api.ts";
-import { useFollow } from "@/market/followed-stocks.ts";
-import { useStock } from "@/market/stock-list.ts";
+import { useStock } from "@/market/stocks.ts";
 import { LogoPlaceholder, StockLogo } from "@/market/stock-logo/stock-logo.tsx";
-import { stockMoveName } from "@/market/stock-move.ts";
-import { useStarActions, type WatchedStock } from "@/market/watchlist/star-actions.tsx";
+import { stockTransitionName } from "@/market/stock-transition.ts";
+import { useSubscription } from "@/market/stream-subscriptions.ts";
+import { useStarActions, type WatchlistStock } from "@/market/watchlist/star-actions.tsx";
 import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { m } from "@/paraglide/messages.js";
 import { isolate } from "@/shared/bidi-isolate.ts";
@@ -21,7 +21,7 @@ import { STAR_AFTER_TEXT_CLASS, StarButton } from "@/ui/star-button/star-button.
 import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
 import styles from "./stock-page.module.css";
 
-type Listing =
+type StockStatus =
   { kind: "loading" } | { kind: "failed" } | { kind: "missing" } | { kind: "found"; name: string };
 
 type HeadingProps = {
@@ -30,12 +30,12 @@ type HeadingProps = {
 
 type NameBlockProps = HeadingProps & {
   symbol: string;
-  listing: Extract<Listing, { kind: "loading" | "found" }>;
+  status: Extract<StockStatus, { kind: "loading" | "found" }>;
 };
 
 type ContentProps = HeadingProps & {
   symbol: string;
-  listing: Listing;
+  status: StockStatus;
   onRetry: () => void;
   onFailureFocus: () => void;
 };
@@ -44,10 +44,10 @@ const route = getRouteApi("/_frame/_live/stocks/$symbol");
 
 const StocksLink = createLink(BackLink);
 
-function useListing(symbol: string) {
+function useStockStatus(symbol: string) {
   const loaded = useStock(symbol);
 
-  function listingOf(): Listing {
+  function statusOf(): StockStatus {
     if (loaded.status === "pending") {
       return { kind: "loading" };
     }
@@ -63,10 +63,10 @@ function useListing(symbol: string) {
     return { kind: "found", name: loaded.data.name };
   }
 
-  return { listing: listingOf(), retry: () => void loaded.refetch() };
+  return { status: statusOf(), retry: () => void loaded.refetch() };
 }
 
-function Star({ symbol, name }: WatchedStock) {
+function Star({ symbol, name }: WatchlistStock) {
   const watchlist = useWatchlist();
   const stars = useStarActions();
 
@@ -82,8 +82,8 @@ function Star({ symbol, name }: WatchedStock) {
   );
 }
 
-function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
-  if (listing.kind === "loading") {
+function NameBlock({ symbol, status, headingRef }: NameBlockProps) {
+  if (status.kind === "loading") {
     return (
       <div className={styles.identity}>
         <LogoPlaceholder />
@@ -100,8 +100,8 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
   }
 
   return (
-    <div className={styles.identity} style={{ viewTransitionName: stockMoveName(symbol) }}>
-      <StockLogo symbol={symbol} name={listing.name} />
+    <div className={styles.identity} style={{ viewTransitionName: stockTransitionName(symbol) }}>
+      <StockLogo symbol={symbol} name={status.name} />
       <div className={styles.names}>
         <div className={styles.nameLine}>
           <h1
@@ -112,9 +112,9 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
             translate="no"
             className={styles.name}
           >
-            {listing.name}
+            {status.name}
           </h1>
-          <Star symbol={symbol} name={listing.name} />
+          <Star symbol={symbol} name={status.name} />
         </div>
         <span lang="en" translate="no" className={styles.symbol}>
           {symbol}
@@ -124,7 +124,7 @@ function NameBlock({ symbol, listing, headingRef }: NameBlockProps) {
   );
 }
 
-function Stock({ symbol, listing, headingRef }: NameBlockProps) {
+function StockDetails({ symbol, status, headingRef }: NameBlockProps) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
 
@@ -149,7 +149,7 @@ function Stock({ symbol, listing, headingRef }: NameBlockProps) {
   return (
     <div className={styles.sections}>
       <div className={styles.top}>
-        <NameBlock symbol={symbol} listing={listing} headingRef={headingRef} />
+        <NameBlock symbol={symbol} status={status} headingRef={headingRef} />
         <LiveStockChart
           symbol={symbol}
           period={search.period}
@@ -163,8 +163,8 @@ function Stock({ symbol, listing, headingRef }: NameBlockProps) {
   );
 }
 
-function Content({ symbol, listing, headingRef, onRetry, onFailureFocus }: ContentProps) {
-  if (listing.kind === "failed") {
+function Content({ symbol, status, headingRef, onRetry, onFailureFocus }: ContentProps) {
+  if (status.kind === "failed") {
     return (
       <div className={styles.message} onFocus={onFailureFocus}>
         <p className={styles.detail}>{m.stock_failed()}</p>
@@ -173,7 +173,7 @@ function Content({ symbol, listing, headingRef, onRetry, onFailureFocus }: Conte
     );
   }
 
-  if (listing.kind === "missing") {
+  if (status.kind === "missing") {
     return (
       <div className={styles.message}>
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
@@ -184,7 +184,7 @@ function Content({ symbol, listing, headingRef, onRetry, onFailureFocus }: Conte
     );
   }
 
-  return <Stock symbol={symbol} listing={listing} headingRef={headingRef} />;
+  return <StockDetails symbol={symbol} status={status} headingRef={headingRef} />;
 }
 
 function isPlainClick(event: MouseEvent) {
@@ -213,12 +213,12 @@ function StocksBackLink() {
 
 export function StockPage() {
   const { symbol } = route.useParams();
-  const { listing, retry } = useListing(symbol);
-  const isListed = listing.kind === "found";
-  useFollow(symbol, { channel: "trades", enabled: isListed });
-  useFollow(symbol, { channel: "day-statistics", enabled: isListed });
+  const { status, retry } = useStockStatus(symbol);
+  const isFound = status.kind === "found";
+  useSubscription(symbol, { channel: "trades", enabled: isFound });
+  useSubscription(symbol, { channel: "day-statistics", enabled: isFound });
   const { headingRef, focusNextHeading } = useHeadingFocus();
-  const announcement = useAnnouncement(listing.kind === "failed" ? m.stock_failed() : "");
+  const announcement = useAnnouncement(status.kind === "failed" ? m.stock_failed() : "");
 
   return (
     <article className={styles.page}>
@@ -230,7 +230,7 @@ export function StockPage() {
       </VisuallyHidden>
       <Content
         symbol={symbol}
-        listing={listing}
+        status={status}
         headingRef={headingRef}
         onRetry={retry}
         onFailureFocus={focusNextHeading}

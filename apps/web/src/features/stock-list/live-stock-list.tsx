@@ -2,7 +2,7 @@ import { matchesSearch, type Stock } from "@sarwa-take-home/contracts";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useState } from "react";
 import { useIsDisconnected } from "@/market/live-prices.ts";
-import { useStarredStocks, useStockPages } from "@/market/stock-list.ts";
+import { useStarredStocks, useStockPages } from "@/market/stocks.ts";
 import { useStarActions } from "@/market/watchlist/star-actions.tsx";
 import { useWatchlist } from "@/market/watchlist/watchlist.ts";
 import { type ListStatus, type ListView, type MoreRows, StockList } from "./stock-list.tsx";
@@ -79,7 +79,7 @@ function useAllStocks(query: string): Loaded {
   };
 }
 
-function useWatchedStocks(watchlist: ReadonlySet<string>, query: string): Loaded {
+function useWatchlistStocks(watchlist: ReadonlySet<string>, query: string): Loaded {
   const starred = useStarredStocks(watchlist);
   const text = query.trim();
   const stocks = starred.data?.filter((stock) => matchesSearch(stock, text));
@@ -105,8 +105,8 @@ export function LiveStockList({
 }: LiveStockListProps) {
   const watchlist = useWatchlist();
   const all = useAllStocks(query);
-  const watched = useWatchedStocks(watchlist, query);
-  const loaded = view === "watchlist" ? watched : all;
+  const watchlistStocks = useWatchlistStocks(watchlist, query);
+  const loaded = view === "watchlist" ? watchlistStocks : all;
   const isDisconnected = useIsDisconnected();
   const [isRetrying, setIsRetrying] = useState(false);
   const stars = useStarActions();

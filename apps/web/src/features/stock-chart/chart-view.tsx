@@ -6,13 +6,13 @@ import type {
   Period,
   Quote,
 } from "@sarwa-take-home/contracts";
-import type { LoadedHistory } from "@/market/live-tip.ts";
+import type { LoadedHistory } from "@/market/live-history.ts";
 import {
   changeBetween,
   formatChange,
   formatPrice,
   formatUnsignedPercent,
-  parsePrice,
+  toCents,
   type PriceChange,
 } from "@/market/price.ts";
 import { m } from "@/paraglide/messages.js";
@@ -23,7 +23,7 @@ import styles from "./chart-view.module.css";
 import { type PointedPrice, sessionLabel } from "./change-lines.ts";
 
 export type ChartData =
-  { kind: "line"; history: LoadedHistory } | { kind: "candles"; candles: CandleHistory };
+  { kind: "line"; history: LoadedHistory } | { kind: "candles"; history: CandleHistory };
 
 export type ChartView = {
   chart: Pick<
@@ -64,7 +64,7 @@ const CANDLE_PARTS = [
 ] as const satisfies readonly { key: keyof Candle; label: () => string }[];
 
 function priceText(price: string) {
-  return formatPrice(parsePrice(price));
+  return formatPrice(toCents(price));
 }
 
 function CandleBox({ time, candle }: CandleBoxProps) {
@@ -129,7 +129,7 @@ function sharedChart({ quote, name }: ViewSource, period: Period, startPrice: st
       to: priceText(quote.price),
       change: spokenChange(changeBetween(startPrice, quote.price)),
     }),
-    baseline: period === "1D" ? parsePrice(startPrice) : undefined,
+    baseline: period === "1D" ? toCents(startPrice) : undefined,
   };
 }
 
@@ -199,9 +199,9 @@ function lineChart(source: ViewSource, history: LoadedHistory): ChartView {
         kind: "line",
         points: points.map((point, index) => ({
           at: axis.place(point.time, index),
-          price: parsePrice(point.price),
+          price: toCents(point.price),
         })),
-        liveRange: range && [parsePrice(range.low.price), parsePrice(range.high.price)],
+        liveRange: range && [toCents(range.low.price), toCents(range.high.price)],
         tone: toneOf(changeBetween(startPrice, quote.price), isFrozen),
         timeTag,
       },
@@ -266,10 +266,10 @@ function candlesChart(source: ViewSource, history: CandleHistory): ChartView {
         kind: "candles",
         candles: candles.map((candle, index) => ({
           start: axis.place(candle.time, index),
-          open: parsePrice(candle.open),
-          high: parsePrice(candle.high),
-          low: parsePrice(candle.low),
-          close: parsePrice(candle.close),
+          open: toCents(candle.open),
+          high: toCents(candle.high),
+          low: toCents(candle.low),
+          close: toCents(candle.close),
         })),
         colouring: isFrozen ? "grey" : "by direction",
         slot: axis.slot,
@@ -281,10 +281,6 @@ function candlesChart(source: ViewSource, history: CandleHistory): ChartView {
   };
 }
 
-export function startPriceOf(data: ChartData) {
-  return data.kind === "line" ? data.history.startPrice : data.candles.startPrice;
-}
-
 export function chartView(source: ViewSource): ChartContent {
   const data = source.data;
 
@@ -294,7 +290,7 @@ export function chartView(source: ViewSource): ChartContent {
       : { kind: "chart", view: lineChart(source, data.history) };
   }
 
-  return data.candles.candles.length === 0
+  return data.history.candles.length === 0
     ? { kind: "empty" }
-    : { kind: "chart", view: candlesChart(source, data.candles) };
+    : { kind: "chart", view: candlesChart(source, data.history) };
 }

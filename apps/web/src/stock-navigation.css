@@ -1,8 +1,8 @@
-:root:active-view-transition-type(stock-move) {
-  --stock-move-duration: 600ms;
+:root:active-view-transition-type(stock-transition) {
+  --stock-transition-duration: 600ms;
 
   &::view-transition-group(*) {
-    animation-duration: var(--stock-move-duration);
+    animation-duration: var(--stock-transition-duration);
     animation-timing-function: var(--easing-drawer);
   }
 

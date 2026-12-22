@@ -29,6 +29,16 @@ Then run formatting, lint, type checks and all the tests:
 pnpm check
 ```
 
+## Where things are
+
+- `apps/web/src`: the React app. Each folder only imports from the ones below it.
+  - `routes`: the pages and their addresses
+  - `features`: the parts of a page, such as the stock list and the chart
+  - `market`: stocks, live prices and the watchlist, shared by the features
+  - `ui` and `shared`: components and helpers that know nothing about stocks
+- `apps/server/src`: the API, the market calendar and the simulated prices
+- `packages/contracts`: the messages both sides share, checked with Zod
+
 ## Docs
 
 - [Product decisions](apps/web/src/routes/-docs/product.md): what the brief left open, and what I decided.

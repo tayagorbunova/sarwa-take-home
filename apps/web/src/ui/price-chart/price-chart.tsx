@@ -79,32 +79,33 @@ const PRICE_LABEL_SPACING = 64;
 
 const PRICE_LABEL_GAP = 12;
 
-function priceAxis(prices: Range, plotHeight: number, format: PriceFormat, scale: number) {
-  const count = Math.max(2, Math.round(plotHeight / (PRICE_LABEL_SPACING * scale)));
+function priceAxis(prices: Range, plotHeight: number, format: PriceFormat, textScale: number) {
+  const count = Math.max(2, Math.round(plotHeight / (PRICE_LABEL_SPACING * textScale)));
   const ticks = niceTicks(prices, count, format.smallestPriceStep);
   const marks: PriceMark[] = ticks.values.map((price) => ({
     price,
     label: format.formatPrice(price, ticks.step),
   }));
-  const widest = Math.max(0, ...marks.map((mark) => labelWidth(mark.label, scale)));
+  const widest = Math.max(0, ...marks.map((mark) => labelWidth(mark.label, textScale)));
 
-  return { marks, width: widest + PRICE_LABEL_GAP * scale };
+  return { marks, width: widest + PRICE_LABEL_GAP * textScale };
 }
 
 function spacedMarks(
   marks: readonly ChartMark[],
   at: (value: number) => number,
   width: number,
-  scale: number,
+  textScale: number,
 ) {
   const kept: ChartMark[] = [];
 
   for (const mark of marks) {
     const center = at(mark.at);
-    const halfWidth = labelWidth(mark.label, scale) / 2;
+    const halfWidth = labelWidth(mark.label, textScale) / 2;
     const previous = kept.at(-1);
     const fits = center - halfWidth >= 0 && center + halfWidth <= width;
-    const spaced = previous === undefined || center - at(previous.at) >= TIME_LABEL_SPACING * scale;
+    const spaced =
+      previous === undefined || center - at(previous.at) >= TIME_LABEL_SPACING * textScale;
 
     if (fits && spaced) {
       kept.push(mark);
@@ -163,8 +164,8 @@ export function PriceChart({
 
   usePinClearing(containerRef, selection.pinned !== null, () => onSelectionChange(NO_SELECTION));
 
-  const scale = size.fontSize / LABEL_FONT_SIZE;
-  const labelRow = LABEL_ROW * scale;
+  const textScale = size.fontSize / LABEL_FONT_SIZE;
+  const labelRow = LABEL_ROW * textScale;
   const extremes = seriesPrices(series);
   const prices = priceRange(
     baseline === undefined ? extremes.settled : [...extremes.settled, baseline],
@@ -172,7 +173,12 @@ export function PriceChart({
   );
   const top = EDGE + labelRow;
   const bottom = Math.max(top, size.height - EDGE - labelRow);
-  const priceLabels = priceAxis(prices, bottom - top, { formatPrice, smallestPriceStep }, scale);
+  const priceLabels = priceAxis(
+    prices,
+    bottom - top,
+    { formatPrice, smallestPriceStep },
+    textScale,
+  );
   const start = priceLabels.width;
   const end = Math.max(start, size.width);
   const plot = {
@@ -247,7 +253,7 @@ export function PriceChart({
             </g>
           ))}
 
-          {spacedMarks(timeMarks, plot.x.at, size.width, scale).map((mark) => (
+          {spacedMarks(timeMarks, plot.x.at, size.width, textScale).map((mark) => (
             <text
               key={mark.at}
               x={plot.x.at(mark.at)}
@@ -290,7 +296,7 @@ export function PriceChart({
               timeTag={series.timeTag}
               chartWidth={size.width}
               labelRow={labelRow}
-              scale={scale}
+              textScale={textScale}
             />
           )}
 
@@ -313,7 +319,7 @@ export function PriceChart({
           plotEnd={plot.end}
           plotTop={plot.top}
           chartWidth={size.width}
-          scale={scale}
+          textScale={textScale}
         >
           {series.box(shownIndex)}
         </PointBox>

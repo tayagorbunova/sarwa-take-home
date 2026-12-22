@@ -9,7 +9,7 @@ type PointBoxProps = {
   plotEnd: number;
   plotTop: number;
   chartWidth: number;
-  scale: number;
+  textScale: number;
   children: ReactNode;
 };
 
@@ -21,13 +21,13 @@ export function PointBox({
   plotEnd,
   plotTop,
   chartWidth,
-  scale,
+  textScale,
   children,
 }: PointBoxProps) {
   const ref = useRef<HTMLDivElement>(null);
   const size = useElementSize(ref);
   const direction = useDirection();
-  const gap = BOX_GAP * scale;
+  const gap = BOX_GAP * textScale;
   const before = cursorX - gap - size.width;
   const after = cursorX + gap;
   const fitsBefore = before >= 0;

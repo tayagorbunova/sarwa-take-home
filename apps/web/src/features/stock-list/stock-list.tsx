@@ -1,5 +1,5 @@
 import type { Stock } from "@sarwa-take-home/contracts";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { m } from "@/paraglide/messages.js";
 import { isolate } from "@/shared/bidi-isolate.ts";
 import { useAnnouncement } from "@/shared/use-announcement.ts";
@@ -12,6 +12,7 @@ import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
 import { PlaceholderRows } from "./placeholder-rows.tsx";
 import styles from "./stock-list.module.css";
 import { type RowLink, StockRow } from "./stock-row.tsx";
+import { useRowFocus } from "./use-row-focus.ts";
 
 export const LIST_VIEWS = ["all", "watchlist"] as const;
 
@@ -211,45 +212,18 @@ export function StockList({
   onLoadMore,
 }: StockListProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const rowsRef = useRef<HTMLUListElement>(null);
-  const removedRowIndex = useRef<number | null>(null);
-  const firstNewRowIndex = useRef<number | null>(null);
   const shown = shownFor(status, view, watchlist, query);
   const announcement = useAnnouncement(announcementFor(shown));
   const rememberFailureFocus = useRefocusAfterFailure(headingRef, shown.kind === "failed");
   const rowCount = shown.kind === "rows" ? shown.stocks.length : 0;
-
-  useEffect(() => {
-    const index = removedRowIndex.current;
-    removedRowIndex.current = null;
-
-    if (index === null || document.activeElement !== document.body) {
-      return;
-    }
-
-    const rows = rowsRef.current?.children ?? [];
-    const nextRow = rows[Math.min(index, rows.length - 1)];
-    const nextStar = nextRow?.querySelector<HTMLElement>(`.${styles.star} button`);
-
-    (nextStar ?? headingRef.current)?.focus();
-  }, [watchlist]);
-
-  useEffect(() => {
-    const index = firstNewRowIndex.current;
-
-    if (index === null || rowCount <= index) {
-      return;
-    }
-
-    firstNewRowIndex.current = null;
-
-    if (document.activeElement === document.body) {
-      rowsRef.current?.children[index]?.querySelector("a")?.focus();
-    }
-  }, [rowCount]);
+  const { rowsRef, focusAfterRemoval, focusAfterLoad } = useRowFocus({
+    headingRef,
+    watchlist,
+    rowCount,
+  });
 
   function retryMore() {
-    firstNewRowIndex.current = rowCount;
+    focusAfterLoad();
     onLoadMore();
   }
 
@@ -259,7 +233,7 @@ export function StockList({
     const isSaved = onUnstar(stock);
 
     if (isSaved && view === "watchlist" && index !== -1) {
-      removedRowIndex.current = index;
+      focusAfterRemoval(index);
     }
 
     return isSaved;
