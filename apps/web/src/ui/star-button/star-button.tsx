@@ -29,8 +29,6 @@ export function StarButton({
     }
   }
 
-  const weight = isStarred ? "fill" : "bold";
-
   return (
     <Toggle
       aria-label={label}
@@ -39,7 +37,8 @@ export function StarButton({
       disabled={disabled}
       className={styles.star}
     >
-      <StarIcon aria-hidden="true" weight={weight} className={styles.icon} />
+      <StarIcon aria-hidden="true" weight="bold" className={`${styles.icon} ${styles.outline}`} />
+      <StarIcon aria-hidden="true" weight="fill" className={`${styles.icon} ${styles.filled}`} />
     </Toggle>
   );
 }

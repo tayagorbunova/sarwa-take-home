@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type ChartSelection, NO_SELECTION } from "@/ui/price-chart/chart-selection.ts";
+import { LoadingLine } from "@/ui/price-chart/loading-line.tsx";
 import {
   type ChartCandle,
   type ChartMark,
@@ -279,6 +280,11 @@ export function PriceChartExamples() {
           <ExampleChart example={example} />
         </GalleryExample>
       ))}
+      <GalleryExample caption="Loading">
+        <div className={styles.chart}>
+          <LoadingLine />
+        </div>
+      </GalleryExample>
     </GalleryExamples>
   );
 }

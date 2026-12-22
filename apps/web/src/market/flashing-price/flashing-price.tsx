@@ -50,7 +50,7 @@ export function FlashingPrice({
       data-frozen={isFrozen}
       data-caret-side={caretSide}
     >
-      <Caret aria-hidden="true" className={styles.caret} />
+      <Caret aria-hidden="true" weight="bold" className={styles.caret} />
       {text}
     </span>
   );

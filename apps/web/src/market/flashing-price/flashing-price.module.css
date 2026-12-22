@@ -1,8 +1,8 @@
 .caret {
   flex: none;
   align-self: center;
-  inline-size: 1em;
-  block-size: 1em;
+  inline-size: min(1em, var(--icon-size));
+  block-size: min(1em, var(--icon-size));
   opacity: 0;
 }
 

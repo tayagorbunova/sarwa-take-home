@@ -6,6 +6,8 @@ import {
 } from "@sarwa-take-home/contracts";
 import { create } from "zustand";
 
+const LONGEST_START_WAIT_MS = 2000;
+
 export type DemoHours = "new-york" | MarketState;
 
 export type DemoSettings = {
@@ -49,6 +51,15 @@ export async function chooseHours(hours: DemoHours) {
   if (clockVersion === latestVersion) {
     useDemoSettings.setState({ hours, clockVersion, clockOffset });
   }
+}
+
+export async function startInRegularHours() {
+  const started = chooseHours("regular").catch(reportError);
+  const waitedEnough = new Promise<void>((resolve) => {
+    setTimeout(resolve, LONGEST_START_WAIT_MS);
+  });
+
+  await Promise.race([started, waitedEnough]);
 }
 
 export function setDropConnection(dropConnection: boolean) {

@@ -1,11 +1,12 @@
-import { Navigation, NavigationLink } from "@/ui/navigation/navigation.tsx";
+import { ChartBarIcon, FileTextIcon, ListIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { Navigation, NavigationButton, NavigationLink } from "@/ui/navigation/navigation.tsx";
 import { GalleryExample, GalleryExamples, stayOnPage } from "./gallery.tsx";
 import styles from "./navigation-examples.module.css";
 
 const LINKS = [
-  { name: "App", isCurrent: true },
-  { name: "Components", isCurrent: false },
-  { name: "Docs", isCurrent: false },
+  { name: "App", icon: ChartBarIcon, isCurrent: true },
+  { name: "Components", icon: SquaresFourIcon, isCurrent: false },
+  { name: "Docs", icon: FileTextIcon, isCurrent: false },
 ];
 
 export function NavigationExamples() {
@@ -18,6 +19,7 @@ export function NavigationExamples() {
               <NavigationLink
                 key={link.name}
                 href="#"
+                icon={link.icon}
                 aria-current={link.isCurrent && "page"}
                 onClick={stayOnPage}
               >
@@ -26,6 +28,9 @@ export function NavigationExamples() {
             ))}
           </Navigation>
         </div>
+      </GalleryExample>
+      <GalleryExample caption="Button">
+        <NavigationButton icon={ListIcon}>Menu</NavigationButton>
       </GalleryExample>
     </GalleryExamples>
   );

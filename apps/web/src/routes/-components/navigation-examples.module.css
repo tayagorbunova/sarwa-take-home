@@ -1,5 +1,5 @@
 .frame {
-  max-inline-size: 100%;
+  inline-size: min(100%, 18rem);
 }
 
 @media (width >= 48rem) {

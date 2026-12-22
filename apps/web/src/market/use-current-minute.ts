@@ -1,26 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { serverNow, watchServerClock } from "./server-clock.ts";
+import { roundedClock } from "./rounded-clock.ts";
 
-const SECOND_MS = 1000;
-
-const MINUTE_MS = 60_000;
-
-function currentMinute() {
-  const now = serverNow();
-
-  return now - (now % MINUTE_MS);
-}
-
-function watchClock(onChange: () => void) {
-  const timer = setInterval(onChange, SECOND_MS);
-  const stopWatching = watchServerClock(onChange);
-
-  return () => {
-    clearInterval(timer);
-    stopWatching();
-  };
-}
+const MINUTE_CLOCK = roundedClock({ step: 60_000, checkEvery: 1000 });
 
 export function useCurrentMinute() {
-  return useSyncExternalStore(watchClock, currentMinute);
+  return useSyncExternalStore(MINUTE_CLOCK.watch, MINUTE_CLOCK.read);
 }

@@ -4,9 +4,9 @@ const META_SELECTOR = 'meta[name="color-scheme"]';
 
 const SYSTEM_COLOR_SCHEME = "light dark";
 
-const THEME_CHOICES = ["system", "light", "dark"] as const;
+export const THEME_CHOICES = ["system", "light", "dark"] as const;
 
-type ThemeChoice = (typeof THEME_CHOICES)[number];
+export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 export type Scheme = Exclude<ThemeChoice, "system">;
 

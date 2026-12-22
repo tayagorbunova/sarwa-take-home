@@ -1,5 +1,6 @@
-import { Button } from "@/ui/button/button.tsx";
-import { GalleryExample, GalleryExamples } from "./gallery.tsx";
+import { TranslateIcon } from "@phosphor-icons/react";
+import { Button, ButtonLink } from "@/ui/button/button.tsx";
+import { GalleryExample, GalleryExamples, stayOnPage } from "./gallery.tsx";
 
 export function ButtonExamples() {
   return (
@@ -12,6 +13,11 @@ export function ButtonExamples() {
       </GalleryExample>
       <GalleryExample caption="Disabled">
         <Button disabled>Try again</Button>
+      </GalleryExample>
+      <GalleryExample caption="Link">
+        <ButtonLink href="#" icon={TranslateIcon} onClick={stayOnPage}>
+          Arabic
+        </ButtonLink>
       </GalleryExample>
     </GalleryExamples>
   );

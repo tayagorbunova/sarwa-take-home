@@ -98,7 +98,16 @@ function ConnectionChoice() {
   );
 }
 
-function dismissHintOnOpen(open: boolean) {
+export function DemoSettings() {
+  return (
+    <>
+      <HoursChoice />
+      <ConnectionChoice />
+    </>
+  );
+}
+
+export function dismissHintOnOpen(open: boolean) {
   if (open) {
     dismissHint();
   }
@@ -116,8 +125,7 @@ export function DemoPanel({ trigger, side, align, positionMethod }: DemoPanelPro
       positionMethod={positionMethod}
       onOpenChange={dismissHintOnOpen}
     >
-      <HoursChoice />
-      <ConnectionChoice />
+      <DemoSettings />
     </Popover>
   );
 }

@@ -13,6 +13,10 @@ body {
   letter-spacing: var(--letter-spacing-body-large);
 }
 
+:is(h1, h2, h3, h4, h5, h6, b, strong, th) {
+  font-weight: var(--font-weight-semibold);
+}
+
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
