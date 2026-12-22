@@ -23,7 +23,6 @@
   }
 }
 
-.loading,
 .message {
   display: grid;
   place-content: center;
@@ -38,13 +37,13 @@
   text-align: center;
 }
 
-.loading {
-  background-color: var(--color-surface-soft);
-}
-
 .controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-3) var(--space-2);
+
+  @media (width >= 26rem) {
+    column-gap: var(--space-3);
+  }
 }

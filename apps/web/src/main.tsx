@@ -3,6 +3,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { shouldRetry } from "@/market/api.ts";
+import { startInRegularHours } from "@/market/demo/demo-settings.ts";
 import { m } from "@/paraglide/messages.js";
 import { getLocale, getTextDirection } from "@/paraglide/runtime.js";
 import { createAppRouter } from "./router.ts";
@@ -21,6 +22,8 @@ const container = document.getElementById("root");
 if (!container) {
   throw new Error("index.html has no #root element to render the app into");
 }
+
+await startInRegularHours();
 
 createRoot(container).render(
   <StrictMode>

@@ -1,5 +1,6 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import { type ChangeEvent, type ReactNode, useId, useRef, useState } from "react";
+import { useIsPhone } from "@/shared/use-is-phone.ts";
 import { type CandleColouring, CandleMarks } from "./candle-marks.tsx";
 import { type ChartSelection, NO_SELECTION } from "./chart-selection.ts";
 import { labelWidth, linearScale, niceTicks, priceRange, type Range } from "./chart-scale.ts";
@@ -156,6 +157,7 @@ export function PriceChart({
   const direction = useDirection();
   const [spoken, setSpoken] = useState<string | null>(null);
   const size = useElementSize(containerRef);
+  const showsPriceLabels = !useIsPhone();
   const places = seriesPlaces(series);
   const lastIndex = places.length - 1;
   const tone = series.kind === "line" ? series.tone : undefined;
@@ -179,7 +181,7 @@ export function PriceChart({
     { formatPrice, smallestPriceStep },
     textScale,
   );
-  const start = priceLabels.width;
+  const start = showsPriceLabels ? priceLabels.width : 0;
   const end = Math.max(start, size.width);
   const plot = {
     start,
@@ -242,14 +244,16 @@ export function PriceChart({
                 y2={plot.y.at(mark.price)}
                 className={styles.grid}
               />
-              <text
-                x={0}
-                y={plot.y.at(mark.price)}
-                dominantBaseline="middle"
-                className={styles.label}
-              >
-                {mark.label}
-              </text>
+              {showsPriceLabels && (
+                <text
+                  x={0}
+                  y={plot.y.at(mark.price)}
+                  dominantBaseline="middle"
+                  className={styles.label}
+                >
+                  {mark.label}
+                </text>
+              )}
             </g>
           ))}
 

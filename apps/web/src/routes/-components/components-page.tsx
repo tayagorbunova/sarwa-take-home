@@ -13,6 +13,7 @@ import { PopoverExamples } from "./popover-examples.tsx";
 import { PriceChartExamples } from "./price-chart-examples.tsx";
 import { SearchFieldExamples } from "./search-field-examples.tsx";
 import { SegmentedControlExamples } from "./segmented-control-examples.tsx";
+import { SheetExamples } from "./sheet-examples.tsx";
 import { SkeletonExamples } from "./skeleton-examples.tsx";
 import { SparklineExamples } from "./sparkline-examples.tsx";
 import { StarButtonExamples } from "./star-button-examples.tsx";
@@ -57,6 +58,7 @@ const GROUPS: readonly Group[] = [
       { name: "Price chart", Examples: PriceChartExamples },
       { name: "Search field", Examples: SearchFieldExamples },
       { name: "Segmented control", Examples: SegmentedControlExamples },
+      { name: "Sheet", Examples: SheetExamples },
       { name: "Skeleton", Examples: SkeletonExamples },
       { name: "Sparkline", Examples: SparklineExamples },
       { name: "Star button", Examples: StarButtonExamples },

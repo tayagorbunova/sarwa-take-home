@@ -1,12 +1,13 @@
 .root {
   --padding: var(--space-1);
-  --option-size: var(--control-size);
+  --option-size: 2.25rem;
   --option-padding: var(--space-3);
 
   position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   justify-content: center;
+  row-gap: calc(2 * var(--padding));
   max-inline-size: 100%;
   padding: var(--padding);
   border-radius: calc(var(--option-size) / 2 + var(--padding));
@@ -15,6 +16,12 @@
   @media (pointer: fine) {
     --option-size: 1.75rem;
     --option-padding: 0.625rem;
+  }
+
+  &[data-narrow-screen-padding="small"] {
+    @media (width < 26rem) {
+      --option-padding: var(--space-2);
+    }
   }
 
   &[data-disabled] {
@@ -43,6 +50,13 @@
   transition-duration: var(--duration-normal), var(--duration-fast);
   transition-timing-function: ease, var(--easing-out);
 
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: calc(-1 * var(--padding));
+    inset-inline: 0;
+  }
+
   &[data-checked] {
     background-color: var(--color-surface-inverse);
     color: var(--color-text-inverse);
@@ -68,6 +82,26 @@
     &[data-checked] {
       background-color: SelectedItem;
       color: SelectedItemText;
+    }
+  }
+}
+
+.icon {
+  display: none;
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+}
+
+@media (width < 48rem) {
+  .option[data-has-icon="true"] {
+    padding-inline: 0;
+
+    .icon {
+      display: block;
+    }
+
+    .label {
+      display: none;
     }
   }
 }

@@ -6,10 +6,13 @@ import { useAnnouncement } from "@/shared/use-announcement.ts";
 import { useRefocusAfterFailure } from "@/shared/use-refocus-after-failure.ts";
 import { Button } from "@/ui/button/button.tsx";
 import { type ChartSelection, NO_SELECTION } from "@/ui/price-chart/chart-selection.ts";
+import { LoadingLine } from "@/ui/price-chart/loading-line.tsx";
 import { PriceChart } from "@/ui/price-chart/price-chart.tsx";
 import { SegmentedControl } from "@/ui/segmented-control/segmented-control.tsx";
 import { VisuallyHidden } from "@/ui/visually-hidden/visually-hidden.tsx";
+import { CandlesIcon } from "./candles-icon.tsx";
 import { type ChartData, type ChartView, chartView } from "./chart-view.tsx";
+import { LineIcon } from "./line-icon.tsx";
 import { PriceReadout, type PriceReadoutProps } from "./price-readout.tsx";
 import styles from "./stock-chart.module.css";
 
@@ -62,9 +65,9 @@ const CENT = toCents("0.01");
 const PERIOD_OPTIONS = periodSchema.options.map((period) => ({ value: period, label: period }));
 
 const KIND_OPTIONS = [
-  { value: "line", label: m.stock_chart_line() },
-  { value: "candles", label: m.stock_chart_candles() },
-] as const satisfies readonly { value: ChartKind; label: string }[];
+  { value: "line", label: m.stock_chart_line(), narrowScreenIcon: LineIcon },
+  { value: "candles", label: m.stock_chart_candles(), narrowScreenIcon: CandlesIcon },
+] as const;
 
 function axisPrice(price: number, step: number) {
   return step >= DOLLAR ? formatWholeDollars(price) : formatPrice(price);
@@ -144,9 +147,10 @@ function Plot({
   }
 
   return (
-    <div className={styles.loading}>
+    <>
       <VisuallyHidden>{m.stock_chart_loading()}</VisuallyHidden>
-    </div>
+      <LoadingLine />
+    </>
   );
 }
 
@@ -206,12 +210,14 @@ export function StockChart(props: StockChartProps) {
           options={PERIOD_OPTIONS}
           value={period}
           onValueChange={onPeriodChange}
+          narrowScreenPadding="small"
         />
         <SegmentedControl
           label={m.stock_chart_kind_label()}
           options={KIND_OPTIONS}
           value={kind}
           onValueChange={onKindChange}
+          narrowScreenPadding="small"
         />
       </div>
     </div>

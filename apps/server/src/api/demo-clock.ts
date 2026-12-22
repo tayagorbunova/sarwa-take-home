@@ -9,7 +9,7 @@ import { latestStateStart } from "../market/calendar.ts";
 
 const SECOND_MS = 1000;
 
-const TIME_INTO_STATE_MS = 30 * 60 * SECOND_MS;
+const TIME_INTO_STATE_MS = 32 * 60 * SECOND_MS;
 
 export const demoClockRoutes: FastifyPluginCallback = (scope, _options, done) => {
   scope.get(DEMO_CLOCK_PATH, (request): DemoClock => {

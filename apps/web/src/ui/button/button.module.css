@@ -55,6 +55,7 @@
   font-size: var(--font-size-label-large);
   line-height: var(--line-height-label-large);
   letter-spacing: var(--letter-spacing-label-large);
+  text-decoration: none;
   background-color: var(--color-surface-soft);
 
   &:active:not([data-disabled]),

@@ -12,11 +12,13 @@
   --green: light-dark(oklch(52% 0.164 145), oklch(64.93% 0.1673 150.1));
   --green-bright: light-dark(oklch(61.7% 0.192 145), var(--green));
   --red: light-dark(oklch(56.1% 0.208 29.48), oklch(70.86% 0.1699 26.47));
+  --yellow: light-dark(oklch(66% 0.135 80), oklch(85% 0.17 88));
 
   --color-text: var(--ink-100);
   --color-text-muted: var(--ink-60);
   --color-text-inverse: var(--paper);
   --color-background: var(--paper);
+  --color-backdrop: color-mix(in oklab, var(--paper) 80%, transparent);
   --color-surface-soft: var(--ink-5);
   --color-surface-soft-hover: var(--ink-10);
   --color-surface-soft-opaque: color-mix(in oklab, var(--ink-100) 5%, var(--paper));
@@ -25,6 +27,7 @@
   --color-divider: var(--ink-3);
   --color-feedback-gain: var(--green);
   --color-feedback-loss: var(--red);
+  --color-starred: var(--yellow);
   --color-chart-gain: var(--green-bright);
   --color-chart-loss: var(--red);
   --color-chart-flat: var(--ink-60);
@@ -91,10 +94,17 @@
 
   --icon-size: 1.25rem;
   --icon-size-small: 1rem;
+  --icon-size-extra-small: 0.875rem;
 
   --opacity-disabled: 0.4;
 
+  --tab-size: 3.25rem;
+  --bar-size: calc(var(--tab-size) + 2 * var(--space-1));
+  --bar-max-inline-size: 24rem;
+  --bar-offset: calc(var(--space-4) + env(safe-area-inset-bottom));
+
   --content-inline-size: 44rem;
+  --page-padding-block-start: var(--space-6);
   --page-padding-inline: clamp(var(--space-4), 4vw, var(--space-8));
 
   --z-navigation: 1;

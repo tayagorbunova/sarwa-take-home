@@ -1,0 +1,60 @@
+.loadingLine {
+  --resting-opacity: 0.45;
+  --edge-fade: 8%;
+
+  block-size: 15.5rem;
+  overflow: hidden;
+  color: var(--color-chart-flat);
+  opacity: var(--resting-opacity);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--edge-fade) calc(100% - var(--edge-fade)),
+    transparent
+  );
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+}
+
+.wave {
+  display: block;
+  inline-size: 300%;
+  block-size: 100%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: drift 20s linear infinite;
+  }
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.3;
+  }
+
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(calc(-200% / 3));
+  }
+}
+
+@media (forced-colors: active) {
+  .line {
+    stroke: CanvasText;
+  }
+}

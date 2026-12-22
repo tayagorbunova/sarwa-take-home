@@ -29,9 +29,12 @@ async function chooseHours(page: Page, hours: string, status: RegExp) {
   await expect(stockRows(page).filter({ hasText: "Apple" })).toBeVisible();
 }
 
-test("choosing Closed stops price updates", async ({ page }) => {
+test("prices move when the app opens, and choosing Closed stops them", async ({ page }) => {
   await page.goto("/");
-  await chooseHours(page, "Regular", /Market open/);
+  await expect(page.getByRole("region", { name: "Market status" }).getByRole("status")).toHaveText(
+    /Market open/,
+  );
+  await expect(stockRows(page).filter({ hasText: "Apple" })).toBeVisible();
   const moving = await listedPrices(page);
 
   await expect.poll(() => listedPrices(page), { timeout: PRICES_MOVE_MS }).not.toEqual(moving);
@@ -41,4 +44,11 @@ test("choosing Closed stops price updates", async ({ page }) => {
   await page.waitForTimeout(QUIET_SPELL_MS);
 
   expect(await listedPrices(page)).toEqual(before);
+});
+
+test("the stock list still opens when the demo clock never answers", async ({ page }) => {
+  await page.route("**/api/demo-clock?*", () => new Promise(() => {}));
+  await page.goto("/", { waitUntil: "commit" });
+
+  await expect(stockRows(page).filter({ hasText: "Apple" })).toBeVisible();
 });

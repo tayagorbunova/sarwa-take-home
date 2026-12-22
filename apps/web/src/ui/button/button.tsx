@@ -26,6 +26,11 @@ type IconLinkProps = Omit<ComponentProps<"a">, "className" | "style" | "children
   icon: PhosphorIcon;
 };
 
+type ButtonLinkProps = Omit<ComponentProps<"a">, "className" | "style" | "children"> & {
+  children: string;
+  icon: PhosphorIcon;
+};
+
 const ICON_WEIGHTS = {
   medium: "regular",
   small: "bold",
@@ -43,6 +48,15 @@ export function Button({ children, disabled = false, pending = false, ...props }
       {pending && <CircleNotchIcon aria-hidden="true" className={styles.spinner} />}
       {children}
     </BaseButton>
+  );
+}
+
+export function ButtonLink({ children, icon: Icon, ...props }: ButtonLinkProps) {
+  return (
+    <a {...props} className={`${styles.button} ${styles.text}`}>
+      <Icon aria-hidden="true" className={styles.icon} />
+      {children}
+    </a>
   );
 }
 
