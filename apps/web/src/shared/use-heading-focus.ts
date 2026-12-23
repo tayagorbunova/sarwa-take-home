@@ -1,5 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { moveFocus } from "./move-focus.ts";
 
 export function useHeadingFocus() {
   const router = useRouter();
@@ -7,7 +8,7 @@ export function useHeadingFocus() {
 
   function headingRef(heading: HTMLHeadingElement | null) {
     if (heading !== null && isFocusDue && document.activeElement === document.body) {
-      heading.focus();
+      moveFocus(heading);
     }
   }
 

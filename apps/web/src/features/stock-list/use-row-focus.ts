@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
+import { moveFocus } from "@/shared/move-focus.ts";
 
 type RowFocusOptions = {
   headingRef: RefObject<HTMLElement | null>;
@@ -21,9 +22,11 @@ export function useRowFocus({ headingRef, watchlist, rowCount }: RowFocusOptions
 
     const rows = rowsRef.current?.children ?? [];
     const nextRow = rows[Math.min(index, rows.length - 1)];
-    const nextStar = nextRow?.querySelector("button");
+    const target = nextRow?.querySelector("button") ?? headingRef.current;
 
-    (nextStar ?? headingRef.current)?.focus();
+    if (target !== null) {
+      moveFocus(target);
+    }
   }, [headingRef, watchlist]);
 
   useEffect(() => {
@@ -35,8 +38,10 @@ export function useRowFocus({ headingRef, watchlist, rowCount }: RowFocusOptions
 
     firstNewRowIndex.current = null;
 
-    if (document.activeElement === document.body) {
-      rowsRef.current?.children[index]?.querySelector("a")?.focus();
+    const link = rowsRef.current?.children[index]?.querySelector("a");
+
+    if (link && document.activeElement === document.body) {
+      moveFocus(link);
     }
   }, [rowCount]);
 

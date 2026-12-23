@@ -44,6 +44,10 @@
   padding-inline: var(--fill-overhang);
   isolation: isolate;
 
+  &:focus-within {
+    content-visibility: visible;
+  }
+
   &::before {
     content: "";
     position: absolute;

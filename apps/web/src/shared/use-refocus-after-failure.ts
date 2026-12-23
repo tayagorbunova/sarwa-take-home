@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
+import { moveFocus } from "./move-focus.ts";
 
 export function useRefocusAfterFailure(heading: RefObject<HTMLElement | null>, isFailed: boolean) {
   const focusWasInFailure = useRef(false);
@@ -8,8 +9,12 @@ export function useRefocusAfterFailure(heading: RefObject<HTMLElement | null>, i
       return;
     }
 
-    if (focusWasInFailure.current && document.activeElement === document.body) {
-      heading.current?.focus();
+    if (
+      focusWasInFailure.current &&
+      heading.current !== null &&
+      document.activeElement === document.body
+    ) {
+      moveFocus(heading.current);
     }
 
     focusWasInFailure.current = false;
