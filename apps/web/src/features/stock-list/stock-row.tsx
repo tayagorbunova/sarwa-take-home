@@ -8,6 +8,7 @@ import { StockLogo } from "@/market/stock-logo/stock-logo.tsx";
 import { stockTransitionName } from "@/market/stock-transition.ts";
 import { useSubscriptionWhileShown } from "@/market/stream-subscriptions.ts";
 import { m } from "@/paraglide/messages.js";
+import { moveFocus } from "@/shared/move-focus.ts";
 import { Sparkline } from "@/ui/sparkline/sparkline.tsx";
 import {
   STAR_AFTER_TEXT_CLASS,
@@ -49,7 +50,7 @@ function trendLine(trend: Trend, latest: Quote) {
 
 function focusUnlessFocusIsElsewhere(link: HTMLAnchorElement | null) {
   if (link !== null && document.activeElement === document.body) {
-    link.focus();
+    moveFocus(link);
   }
 }
 

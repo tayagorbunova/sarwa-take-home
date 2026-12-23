@@ -7,7 +7,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--font-size-body-large);
-  font-size-adjust: from-font;
+  font-size-adjust: 0.517;
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-body-large);
   letter-spacing: var(--letter-spacing-body-large);
